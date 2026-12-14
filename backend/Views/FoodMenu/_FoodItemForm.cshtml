@@ -1,0 +1,98 @@
+@model Dotnetdashboard.Models.FoodItem
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<div class="row">
+    <div class="col-md-6">
+        <div class="form-group">
+            <label asp-for="Name"></label>
+            <input asp-for="Name" class="form-control" placeholder="Paneer Tikka, Club Sandwich" />
+            <span asp-validation-for="Name" class="text-danger"></span>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="form-group">
+            <label asp-for="Category"></label>
+            <input asp-for="Category" class="form-control" list="foodCategoryOptions" placeholder="Breakfast, Main Course" />
+            <datalist id="foodCategoryOptions">
+                <option value="Beverage"></option>
+                <option value="Breakfast"></option>
+                <option value="Snacks"></option>
+                <option value="Starters"></option>
+                <option value="Non-Veg Starters"></option>
+                <option value="Main Course"></option>
+                <option value="Non-Veg Main Course"></option>
+                <option value="Rice & Biryani"></option>
+                <option value="Breads"></option>
+                <option value="Dessert"></option>
+                <option value="Chef Special"></option>
+                <option value="Kids Menu"></option>
+            </datalist>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="form-group">
+            <label asp-for="MealPeriod">Meal Period</label>
+            <select asp-for="MealPeriod" class="form-control">
+                <option>All Day</option>
+                <option>Breakfast</option>
+                <option>Lunch</option>
+                <option>Dinner</option>
+                <option>Late Night</option>
+            </select>
+        </div>
+    </div>
+</div>
+
+<div class="form-group">
+    <label asp-for="Description"></label>
+    <textarea asp-for="Description" class="form-control" rows="3" placeholder="Short menu description shown to guest"></textarea>
+</div>
+
+<div class="row">
+    <div class="col-md-3">
+        <div class="form-group">
+            <label asp-for="Price"></label>
+            <input asp-for="Price" type="number" step="0.01" min="0" class="form-control" />
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="form-group">
+            <label asp-for="PrepMinutes">Prep Time</label>
+            <input asp-for="PrepMinutes" type="number" min="0" class="form-control" />
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="form-group">
+            <label asp-for="SortOrder">Display Order</label>
+            <input asp-for="SortOrder" type="number" class="form-control" />
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="form-group">
+            <label asp-for="ImageFile">Menu Image</label>
+            <input asp-for="ImageFile" type="file" accept="image/*" class="form-control" />
+        </div>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.ImagePath))
+{
+    <div class="mb-3">
+        <img src="@Model.ImagePath" alt="Food image" style="width:140px;height:90px;object-fit:cover;border-radius:6px;" />
+    </div>
+}
+
+<div class="form-row">
+    <div class="form-group form-check col-md-3 ml-3">
+        <input asp-for="IsVegetarian" class="form-check-input" />
+        <label asp-for="IsVegetarian" class="form-check-label">Vegetarian</label>
+    </div>
+    <div class="form-group form-check col-md-3">
+        <input asp-for="IsFeatured" class="form-check-input" />
+        <label asp-for="IsFeatured" class="form-check-label">Featured</label>
+    </div>
+    <div class="form-group form-check col-md-3">
+        <input asp-for="IsAvailable" class="form-check-input" />
+        <label asp-for="IsAvailable" class="form-check-label">Show in guest menu</label>
+    </div>
+</div>

@@ -1,0 +1,455 @@
+@model IEnumerable<Dotnetdashboard.Application.Breakfast.DailyBreakfastRosterItemViewModel>
+@{
+    ViewData["Title"] = "Daily Breakfast Roster & Entitlements";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+
+    var bizDate = ViewBag.BusinessDate as string ?? DateTime.UtcNow.ToString("yyyy-MM-dd");
+    var settings = ViewBag.Settings as Dotnetdashboard.Domain.Operations.PropertyBreakfastSettings;
+    var adultRate = settings?.AdultExtraBreakfastRate ?? 1250m;
+    var childRate = settings?.ChildExtraBreakfastRate ?? 650m;
+}
+
+<div class="sh-page-header mb-4">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;">
+        <div>
+            <h1 class="sh-page-title" style="margin:0;font-family:var(--sh-font-serif);color:var(--sh-brand-burgundy);font-weight:700;">
+                <i class="fa fa-coffee" style="color:var(--sh-brass-500);margin-right:8px;"></i> Resident Breakfast Roster
+            </h1>
+            <p class="sh-page-subtitle" style="margin:4px 0 0 0;color:var(--sh-text-muted);font-size:0.9rem;">
+                Hotel Business Date: <strong>@bizDate</strong> &bull; Board-plan entitlement tracking, live cover seating &amp; folio billing.
+            </p>
+        </div>
+        <div style="display:flex;gap:10px;">
+            <button type="button" class="sh-btn-ghost" data-toggle="modal" data-target="#settingsModal" style="padding:10px 18px;font-size:0.88rem;">
+                <i class="fa fa-sliders"></i> Pricing &amp; Rules
+            </button>
+        </div>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="sh-alert-success mb-3">
+        <i class="fa fa-check-circle"></i> @Html.Raw(TempData["SuccessMessage"])
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger mb-3" style="border-radius:8px;">
+        <i class="fa fa-exclamation-triangle"></i> @TempData["ErrorMessage"]
+    </div>
+}
+
+<!-- COMMERCIAL PRICING STRIP -->
+<div class="sh-ops-card mb-4" style="background:#FFFFFF;border:1px solid var(--sh-border-light);padding:16px 20px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;">
+            <div>
+                <span style="font-size:0.75rem;text-transform:uppercase;color:var(--sh-text-muted);">Adult Extra Breakfast</span>
+                <div style="font-weight:700;color:var(--sh-brand-burgundy);font-size:1.05rem;">
+                    &#8377;@adultRate.ToString("N0") <span style="font-size:0.75rem;color:var(--sh-text-muted);">+ 5% GST</span>
+                </div>
+            </div>
+            <div style="border-left:1px solid var(--sh-border-light);height:30px;"></div>
+            <div>
+                <span style="font-size:0.75rem;text-transform:uppercase;color:var(--sh-text-muted);">Child Extra Breakfast</span>
+                <div style="font-weight:700;color:var(--sh-brand-burgundy);font-size:1.05rem;">
+                    &#8377;@childRate.ToString("N0") <span style="font-size:0.75rem;color:var(--sh-text-muted);">+ 5% GST</span>
+                </div>
+            </div>
+            <div style="border-left:1px solid var(--sh-border-light);height:30px;"></div>
+            <div>
+                <span style="font-size:0.75rem;text-transform:uppercase;color:var(--sh-text-muted);">Child Age Policy</span>
+                <div style="font-weight:600;color:var(--sh-text-primary);font-size:0.95rem;">
+                    Under @(settings?.ChildComplimentaryAgeLimit ?? 5) Complimentary &bull; Up to @(settings?.ChildChargeableMaxAge ?? 12) Child Rate
+                </div>
+            </div>
+        </div>
+        <span style="background:var(--sh-bg-canvas);border:1px solid var(--sh-border-light);padding:6px 14px;border-radius:20px;font-size:0.8rem;color:var(--sh-text-muted);">
+            <i class="fa fa-shield" style="color:var(--sh-brand-burgundy);"></i> Authoritative TaxService GST Engine
+        </span>
+    </div>
+</div>
+
+<!-- DAILY ROSTER TABLE -->
+<div class="sh-ops-card">
+    <div class="sh-ops-header" style="background:var(--sh-brand-burgundy);color:#FAF8F5;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <h5 style="margin:0;font-family:var(--sh-font-serif);color:#FAF8F5;font-weight:600;">
+            <i class="fa fa-users" style="color:var(--sh-brass-400);margin-right:8px;"></i> In-House Resident Guests (@Model.Count())
+        </h5>
+        <div style="position:relative;width:100%;max-width:280px;">
+            <i class="fa fa-search" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:rgba(255,255,255,0.6);font-size:0.85rem;" aria-hidden="true"></i>
+            <input type="text" id="shRosterSearchInput" class="form-control" placeholder="Search room, guest, board plan..." aria-label="Search breakfast roster by room, guest, or board plan" style="padding-left:30px;height:32px;font-size:0.8rem;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.25);color:#FAF8F5;border-radius:4px;" />
+        </div>
+    </div>
+    <div class="sh-ops-card-body" style="padding:0;">
+        @if (!Model.Any())
+        {
+            <div style="text-align:center;padding:48px;color:var(--sh-text-muted);">
+                <i class="fa fa-coffee fa-2x mb-2" style="color:var(--sh-brass-400);"></i>
+                <p>No active resident stays currently in-house. Check-in guests under European Plan (EP) or Continental Plan (CP) to populate breakfast roster.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" style="font-size:0.88rem;">
+                    <thead style="background:var(--sh-bg-canvas);color:var(--sh-brand-burgundy);">
+                        <tr>
+                            <th>Room / Suite</th>
+                            <th>Guest Profile</th>
+                            <th>Board Plan</th>
+                            <th>Included Entitlement</th>
+                            <th>Seated Today</th>
+                            <th>Extra / Comp Covers</th>
+                            <th>Status</th>
+                            <th style="text-align:right;">Front Desk / Dining Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr class="sh-roster-row" data-roster-search="@item.RoomName @item.GuestName @item.MobileNo @item.BoardPlan @item.VipTier">
+                                <td>
+                                    <strong style="color:var(--sh-brand-burgundy);font-size:1.05rem;">Room @item.RoomName</strong>
+                                    <div style="font-size:0.78rem;color:var(--sh-text-muted);">@item.RoomType</div>
+                                </td>
+                                <td>
+                                    <div style="font-weight:700;color:var(--sh-text-primary);">@item.GuestName</div>
+                                    <div style="display:flex;align-items:center;gap:6px;margin-top:2px;">
+                                        @if (item.VipTier != "Standard")
+                                        {
+                                            <span style="background:var(--sh-brand-burgundy);color:#FAF8F5;padding:2px 6px;border-radius:4px;font-size:0.72rem;font-weight:700;">
+                                                <i class="fa fa-star"></i> @item.VipTier
+                                            </span>
+                                        }
+                                        <span style="color:var(--sh-text-muted);font-size:0.78rem;">@item.MobileNo</span>
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(item.DietaryRequirements))
+                                    {
+                                        <div style="font-size:0.75rem;color:#856404;background:#fff3cd;padding:2px 6px;border-radius:4px;margin-top:4px;display:inline-block;">
+                                            <i class="fa fa-leaf"></i> @item.DietaryRequirements
+                                        </div>
+                                    }
+                                </td>
+                                <td>
+                                    <span style="background:var(--sh-bg-canvas);color:var(--sh-brand-burgundy);border:1px solid var(--sh-border-light);padding:4px 8px;border-radius:4px;font-weight:700;font-size:0.8rem;">
+                                        @item.BoardPlan
+                                    </span>
+                                </td>
+                                <td>
+                                    @if (item.IncludedAdultCovers > 0 || item.IncludedChildCovers > 0)
+                                    {
+                                        <div style="font-weight:600;color:var(--sh-text-primary);">
+                                            @item.IncludedAdultCovers Adult(s), @item.IncludedChildCovers Child(ren)
+                                        </div>
+                                        <div style="font-size:0.75rem;color:var(--sh-text-muted);">
+                                            Remaining: <strong>@item.RemainingAdultCovers Adults, @item.RemainingChildCovers Children</strong>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span style="color:var(--sh-text-muted);font-size:0.82rem;">0 Included (Room Only)</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div style="font-weight:700;color:@(item.SeatedAdultCoversToday + item.SeatedChildCoversToday > 0 ? "#28a745" : "var(--sh-text-muted)");">
+                                        @item.SeatedAdultCoversToday Adult(s), @item.SeatedChildCoversToday Child(ren)
+                                    </div>
+                                </td>
+                                <td>
+                                    @if (item.ExtraAdultCoversToday > 0 || item.ExtraChildCoversToday > 0)
+                                    {
+                                        <div style="font-size:0.78rem;color:#dc3545;font-weight:600;">
+                                            <i class="fa fa-inr"></i> Extra: @item.ExtraAdultCoversToday A, @item.ExtraChildCoversToday C
+                                        </div>
+                                    }
+                                    @if (item.ComplimentaryAdultCoversToday > 0 || item.ComplimentaryChildCoversToday > 0)
+                                    {
+                                        <div style="font-size:0.78rem;color:var(--sh-brass-600);font-weight:600;">
+                                            <i class="fa fa-gift"></i> Comp: @item.ComplimentaryAdultCoversToday A, @item.ComplimentaryChildCoversToday C
+                                        </div>
+                                    }
+                                    @if (item.ExtraAdultCoversToday == 0 && item.ExtraChildCoversToday == 0 && item.ComplimentaryAdultCoversToday == 0 && item.ComplimentaryChildCoversToday == 0)
+                                    {
+                                        <span style="color:var(--sh-text-muted);font-size:0.8rem;">&mdash;</span>
+                                    }
+                                </td>
+                                <td>
+                                    <span style="padding:4px 8px;border-radius:4px;font-size:0.75rem;font-weight:700;
+                                        @(item.SeatingStatus == "Fully Seated" ? "background:#d4edda;color:#155724;" :
+                                          item.SeatingStatus == "Partially Seated" ? "background:#fff3cd;color:#856404;" :
+                                          item.SeatingStatus == "Extra Covers Seated" ? "background:#f8d7da;color:#721c24;" : "background:#e2e3e5;color:#383d41;")">
+                                        @item.SeatingStatus
+                                    </span>
+                                </td>
+                                <td style="text-align:right;">
+                                    <div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;">
+                                        @if (item.RemainingAdultCovers > 0 || item.RemainingChildCovers > 0)
+                                        {
+                                            <button type="button" class="sh-btn-primary" style="padding:5px 10px;font-size:0.78rem;"
+                                                    onclick="openSeatModal(@item.CheckInId, '@item.GuestName', '@item.RoomName', @item.RemainingAdultCovers, @item.RemainingChildCovers)">
+                                                <i class="fa fa-check"></i> Seat Included
+                                            </button>
+                                        }
+                                        <button type="button" class="sh-btn-ghost" style="padding:5px 10px;font-size:0.78rem;"
+                                                onclick="openExtraModal(@item.CheckInId, '@item.GuestName', '@item.RoomName')">
+                                            <i class="fa fa-plus"></i> Charge Extra
+                                        </button>
+                                        <button type="button" class="sh-btn-ghost" style="padding:5px 10px;font-size:0.78rem;color:var(--sh-brass-600);"
+                                                onclick="openOverrideModal(@item.CheckInId, '@item.GuestName', '@item.RoomName')">
+                                            <i class="fa fa-gift"></i> Comp Override
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- MODAL 1: SEAT INCLUDED COVERS -->
+<div class="modal fade" id="seatIncludedModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content" style="border-radius:8px;border:none;">
+            <div class="modal-header" style="background:var(--sh-brand-burgundy);color:#FAF8F5;">
+                <h5 class="modal-title" style="font-family:var(--sh-font-serif);color:#FAF8F5;">Seat Included Breakfast Covers</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close" style="opacity:0.8;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form asp-action="SeatIncluded" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="checkInId" id="seatCheckInId" />
+                <input type="hidden" name="clientOperationId" id="seatClientOpId" />
+                <div class="modal-body" style="padding:20px;">
+                    <div style="background:var(--sh-bg-canvas);border:1px solid var(--sh-border-light);border-radius:6px;padding:12px;margin-bottom:16px;">
+                        <div style="font-weight:700;color:var(--sh-brand-burgundy);" id="seatModalGuestRoom"></div>
+                    </div>
+                    <div class="row">
+                        <div class="col-6 form-group mb-3">
+                            <label class="sh-form-label font-weight-600">Adult Covers</label>
+                            <input type="number" name="adultCovers" id="seatAdultCovers" min="0" class="form-control" value="1" required />
+                        </div>
+                        <div class="col-6 form-group mb-3">
+                            <label class="sh-form-label font-weight-600">Child Covers</label>
+                            <input type="number" name="childCovers" id="seatChildCovers" min="0" class="form-control" value="0" required />
+                        </div>
+                    </div>
+                    <div style="font-size:0.8rem;color:var(--sh-text-muted);">
+                        <i class="fa fa-info-circle"></i> Included covers are deducted from the stay's daily board entitlement. Zero folio charge.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="sh-btn-ghost" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="sh-btn-primary">Confirm Seating</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 2: CHARGE EXTRA BREAKFAST -->
+<div class="modal fade" id="chargeExtraModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content" style="border-radius:8px;border:none;">
+            <div class="modal-header" style="background:var(--sh-brand-burgundy);color:#FAF8F5;">
+                <h5 class="modal-title" style="font-family:var(--sh-font-serif);color:#FAF8F5;">Charge Extra Breakfast to Folio</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close" style="opacity:0.8;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form asp-action="ChargeExtra" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="checkInId" id="extraCheckInId" />
+                <input type="hidden" name="clientOperationId" id="extraClientOpId" />
+                <div class="modal-body" style="padding:20px;">
+                    <div style="background:var(--sh-bg-canvas);border:1px solid var(--sh-border-light);border-radius:6px;padding:12px;margin-bottom:16px;">
+                        <div style="font-weight:700;color:var(--sh-brand-burgundy);" id="extraModalGuestRoom"></div>
+                    </div>
+                    <div class="row">
+                        <div class="col-6 form-group mb-3">
+                            <label class="sh-form-label font-weight-600">Extra Adults (&#8377;@adultRate.ToString("N0"))</label>
+                            <input type="number" name="extraAdults" id="extraAdultsInput" min="0" class="form-control" value="1" oninput="calculateExtraEstimate()" required />
+                        </div>
+                        <div class="col-6 form-group mb-3">
+                            <label class="sh-form-label font-weight-600">Extra Children (&#8377;@childRate.ToString("N0"))</label>
+                            <input type="number" name="extraChildren" id="extraChildrenInput" min="0" class="form-control" value="0" oninput="calculateExtraEstimate()" required />
+                        </div>
+                    </div>
+                    <div style="background:var(--sh-bg-canvas);border:1px solid var(--sh-border-light);border-radius:6px;padding:12px;">
+                        <div style="display:flex;justify-content:space-between;font-size:0.85rem;color:var(--sh-text-muted);">
+                            <span>Base Charge:</span>
+                            <span id="extraBasePreview">&#8377;@adultRate.ToString("N2")</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;font-size:0.85rem;color:var(--sh-text-muted);margin-top:4px;">
+                            <span>Authoritative GST (5%):</span>
+                            <span id="extraTaxPreview">&#8377;@(Math.Round(adultRate * 0.05m, 2).ToString("N2"))</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;font-weight:700;color:var(--sh-brand-burgundy);margin-top:6px;border-top:1px solid var(--sh-border-light);padding-top:6px;">
+                            <span>Total Billed to Room Folio:</span>
+                            <span id="extraTotalPreview">&#8377;@(Math.Round(adultRate * 1.05m, 2).ToString("N2"))</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="sh-btn-ghost" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="sh-btn-primary">Post Charge to Folio</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 3: COMPLIMENTARY OVERRIDE -->
+<div class="modal fade" id="overrideModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content" style="border-radius:8px;border:none;">
+            <div class="modal-header" style="background:var(--sh-brand-burgundy);color:#FAF8F5;">
+                <h5 class="modal-title" style="font-family:var(--sh-font-serif);color:#FAF8F5;">Manager Complimentary Breakfast Override</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close" style="opacity:0.8;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form asp-action="OverrideComplimentary" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="checkInId" id="overrideCheckInId" />
+                <input type="hidden" name="clientOperationId" id="overrideClientOpId" />
+                <div class="modal-body" style="padding:20px;">
+                    <div style="background:var(--sh-bg-canvas);border:1px solid var(--sh-border-light);border-radius:6px;padding:12px;margin-bottom:16px;">
+                        <div style="font-weight:700;color:var(--sh-brand-burgundy);" id="overrideModalGuestRoom"></div>
+                    </div>
+                    <div class="row">
+                        <div class="col-6 form-group mb-3">
+                            <label class="sh-form-label font-weight-600">Comp Adults</label>
+                            <input type="number" name="compAdults" min="0" class="form-control" value="1" required />
+                        </div>
+                        <div class="col-6 form-group mb-3">
+                            <label class="sh-form-label font-weight-600">Comp Children</label>
+                            <input type="number" name="compChildren" min="0" class="form-control" value="0" required />
+                        </div>
+                    </div>
+                    <div class="form-group mb-3">
+                        <label class="sh-form-label font-weight-600">Override Reason *</label>
+                        <input type="text" name="reason" class="form-control" placeholder="e.g. VIP arrival welcome gesture / General Manager approval" required />
+                    </div>
+                    <div class="form-group mb-0">
+                        <label class="sh-form-label font-weight-600">Authorized By (Manager Name / Claim) *</label>
+                        <input type="text" name="authorizedBy" class="form-control" value="@(User.Identity?.Name ?? "DutyManager")" required />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="sh-btn-ghost" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="sh-btn-primary">Authorize &amp; Seat</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 4: PROPERTY BREAKFAST SETTINGS -->
+<div class="modal fade" id="settingsModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content" style="border-radius:8px;border:none;">
+            <div class="modal-header" style="background:var(--sh-brand-burgundy);color:#FAF8F5;">
+                <h5 class="modal-title" style="font-family:var(--sh-font-serif);color:#FAF8F5;">Property Breakfast Configuration</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close" style="opacity:0.8;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form asp-action="UpdateSettings" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body" style="padding:20px;">
+                    <div class="form-group mb-3">
+                        <label class="sh-form-label font-weight-600">Adult Extra Breakfast Tariff (&#8377;) *</label>
+                        <input type="number" step="0.01" name="AdultExtraBreakfastRate" class="form-control" value="@adultRate" required />
+                    </div>
+                    <div class="form-group mb-3">
+                        <label class="sh-form-label font-weight-600">Child Extra Breakfast Tariff (&#8377;) *</label>
+                        <input type="number" step="0.01" name="ChildExtraBreakfastRate" class="form-control" value="@childRate" required />
+                    </div>
+                    <div class="row">
+                        <div class="col-6 form-group mb-3">
+                            <label class="sh-form-label font-weight-600">Complimentary Age Limit</label>
+                            <input type="number" name="ChildComplimentaryAgeLimit" class="form-control" value="@(settings?.ChildComplimentaryAgeLimit ?? 5)" required />
+                        </div>
+                        <div class="col-6 form-group mb-3">
+                            <label class="sh-form-label font-weight-600">Child Max Chargeable Age</label>
+                            <input type="number" name="ChildChargeableMaxAge" class="form-control" value="@(settings?.ChildChargeableMaxAge ?? 12)" required />
+                        </div>
+                    </div>
+                    <div style="font-size:0.8rem;color:var(--sh-text-muted);">
+                        <i class="fa fa-info-circle"></i> Rates are exclusive of authoritative GST. Taxes are automatically calculated via the central TaxService.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="sh-btn-ghost" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="sh-btn-primary">Save Settings</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function generateUuid() {
+        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+            var r = Math.random() * 16 | 0, v = c == 'x' ? r : (r & 0x3 | 0x8);
+            return v.toString(16);
+        });
+    }
+
+    function openSeatModal(checkInId, guest, room, remAdults, remChildren) {
+        document.getElementById('seatCheckInId').value = checkInId;
+        document.getElementById('seatClientOpId').value = generateUuid();
+        document.getElementById('seatModalGuestRoom').innerText = guest + ' (' + room + ')';
+        document.getElementById('seatAdultCovers').value = remAdults > 0 ? remAdults : 1;
+        document.getElementById('seatChildCovers').value = remChildren;
+        $('#seatIncludedModal').modal('show');
+    }
+
+    function openExtraModal(checkInId, guest, room) {
+        document.getElementById('extraCheckInId').value = checkInId;
+        document.getElementById('extraClientOpId').value = generateUuid();
+        document.getElementById('extraModalGuestRoom').innerText = guest + ' (' + room + ')';
+        document.getElementById('extraAdultsInput').value = 1;
+        document.getElementById('extraChildrenInput').value = 0;
+        calculateExtraEstimate();
+        $('#chargeExtraModal').modal('show');
+    }
+
+    function openOverrideModal(checkInId, guest, room) {
+        document.getElementById('overrideCheckInId').value = checkInId;
+        document.getElementById('overrideClientOpId').value = generateUuid();
+        document.getElementById('overrideModalGuestRoom').innerText = guest + ' (' + room + ')';
+        $('#overrideModal').modal('show');
+    }
+
+    var adultPrice = @adultRate;
+    var childPrice = @childRate;
+
+    function calculateExtraEstimate() {
+        var adults = parseInt(document.getElementById('extraAdultsInput').value) || 0;
+        var children = parseInt(document.getElementById('extraChildrenInput').value) || 0;
+        var base = (adults * adultPrice) + (children * childPrice);
+        var tax = Math.round((base * 0.05) * 100) / 100;
+        var total = base + tax;
+
+        document.getElementById('extraBasePreview').innerText = '₹' + base.toFixed(2);
+        document.getElementById('extraTaxPreview').innerText = '₹' + tax.toFixed(2);
+        document.getElementById('extraTotalPreview').innerText = '₹' + total.toFixed(2);
+    }
+
+    document.getElementById('shRosterSearchInput')?.addEventListener('input', function () {
+        var query = (this.value || '').toLowerCase().trim();
+        document.querySelectorAll('.sh-roster-row').forEach(function (row) {
+            var search = (row.getAttribute('data-roster-search') || '').toLowerCase();
+            row.style.display = (!query || search.includes(query)) ? '' : 'none';
+        });
+    });
+</script>
+}

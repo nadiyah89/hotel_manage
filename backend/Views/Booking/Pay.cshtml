@@ -1,0 +1,67 @@
+@model Dotnetdashboard.Domain.Reservations.ReservationPaymentIntent
+@{
+    Layout = "_PalaceLayout";
+    ViewData["Title"] = "Secure Reservation Payment · SharannOS";
+    var returned = ViewBag.PaymentReturned == true;
+    var holdExpired = ViewBag.HoldExpired == true;
+    var mode = (ViewBag.CashfreeMode as string) ?? "sandbox";
+}
+
+<section class="booking-journey-container booking-payment-page">
+    <div class="booking-stepper-header">
+        <span class="booking-property-badge">Secure reservation checkout</span>
+        <h1 class="booking-stepper-title">Complete Your Stay</h1>
+        <p class="booking-stepper-subtitle">Your quoted total is ₹@Model.Amount.ToString("N2") @Model.Currency.</p>
+    </div>
+
+    <div class="booking-card-main booking-payment-card">
+        @if (Model.Status == Dotnetdashboard.Domain.Reservations.ReservationPaymentIntent.ReviewRequired)
+        {
+            <h2>Our team is reviewing your payment</h2>
+            <p>Payment was reported, but the reservation could not be confirmed safely. Please do not pay again. The hotel team will arrange a refund or resolve your booking.</p>
+        }
+        else if (returned)
+        {
+            <h2>Waiting for payment confirmation</h2>
+            <p>We will confirm your reservation after Cashfree sends a verified payment update. Please do not start another payment while this one is being checked.</p>
+            <a asp-action="PaymentReturn" asp-route-id="@Model.InventoryHoldId" class="booking-primary-btn">Check Status</a>
+        }
+        else if (holdExpired)
+        {
+            <h2>Your room hold has expired</h2>
+            <p>Please start a new search. If a payment was already made, our team will review it and contact you.</p>
+            <a asp-action="Index" asp-route-propertyId="@Model.PropertyId" class="booking-primary-btn">Search Rooms Again</a>
+        }
+        else if (Model.Status == Dotnetdashboard.Domain.Reservations.ReservationPaymentIntent.Ready)
+        {
+            <h2>Pay securely with Cashfree</h2>
+            <p>The full quoted amount will be charged now. Your booking is confirmed only after verified payment and room availability checks.</p>
+            <button type="button" id="startReservationPayment" class="booking-primary-btn">Pay ₹@Model.Amount.ToString("N2")</button>
+        }
+        else
+        {
+            <h2>Checkout is being prepared</h2>
+            <p>Your payment session could not be opened. No payment has been requested.</p>
+            <form asp-action="RetryPayment" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <button type="submit" class="booking-primary-btn">Try Again</button>
+            </form>
+        }
+    </div>
+</section>
+
+@if (!returned && !holdExpired && Model.Status == Dotnetdashboard.Domain.Reservations.ReservationPaymentIntent.Ready)
+{
+    @section Scripts {
+        <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
+        <script>
+            document.getElementById('startReservationPayment').addEventListener('click', function () {
+                Cashfree({ mode: '@mode' }).checkout({
+                    paymentSessionId: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.PaymentSessionId)),
+                    redirectTarget: '_self'
+                });
+            });
+        </script>
+    }
+}

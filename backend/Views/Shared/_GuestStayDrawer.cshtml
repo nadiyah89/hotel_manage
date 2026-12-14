@@ -1,0 +1,298 @@
+@*
+    SHARANNOS — UNIFIED GUEST / STAY DRAWER COMPONENT
+    Standardized operational slide-over drawer for stay context, room info, folio review, requests, and QR passes.
+*@
+
+<div class="sh-fo-drawer-backdrop" id="shStayDrawerBackdrop" aria-hidden="true"></div>
+
+<aside class="sh-fo-drawer" id="shStayDrawer" aria-label="Guest Stay Operational Dossier" aria-hidden="true" role="dialog">
+    <div class="sh-fo-drawer-header">
+        <div>
+            <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--sh-fo-brass);">
+                <i class="fa fa-id-card-o"></i> Resident Stay Dossier
+            </div>
+            <h3 id="shDrawerGuestName" style="margin:2px 0 0 0;">Resident Guest</h3>
+            <div id="shDrawerStaySubtitle" style="font-size:0.78rem;color:var(--sh-fo-text-secondary);">Room -- &bull; Stay #--</div>
+        </div>
+        <button type="button" class="sh-fo-drawer-close" id="shBtnCloseStayDrawer" aria-label="Close stay dossier">
+            <i class="fa fa-times" aria-hidden="true"></i>
+        </button>
+    </div>
+
+    <!-- Drawer Navigation Tabs -->
+    <nav class="sh-fo-drawer-nav" aria-label="Stay Dossier Sections">
+        <button type="button" class="sh-fo-drawer-tab active" data-tab="tabStay">Stay Details</button>
+        <button type="button" class="sh-fo-drawer-tab" data-tab="tabRoom">Room Status</button>
+        <button type="button" class="sh-fo-drawer-tab" data-tab="tabFolio">Folio &amp; Ledger</button>
+        <button type="button" class="sh-fo-drawer-tab" data-tab="tabLaundry">Laundry</button>
+        <button type="button" class="sh-fo-drawer-tab" data-tab="tabSpa">Spa</button>
+        <button type="button" class="sh-fo-drawer-tab" data-tab="tabRequests">Guest Requests</button>
+        <button type="button" class="sh-fo-drawer-tab" data-tab="tabQr">Room Passes</button>
+    </nav>
+
+    <!-- Drawer Body -->
+    <div class="sh-fo-drawer-body">
+        <!-- Tab 1: Stay Details -->
+        <div class="sh-fo-drawer-pane" id="paneStay">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+                <div style="background:var(--sh-fo-bg-ivory);padding:10px 12px;border-radius:4px;border:1px solid var(--sh-fo-border);">
+                    <small style="color:var(--sh-fo-text-muted);display:block;">Check-In Date</small>
+                    <strong id="shDrawerCheckInDate" style="font-size:0.9rem;">--</strong>
+                </div>
+                <div style="background:var(--sh-fo-bg-ivory);padding:10px 12px;border-radius:4px;border:1px solid var(--sh-fo-border);">
+                    <small style="color:var(--sh-fo-text-muted);display:block;">Expected Check-Out</small>
+                    <strong id="shDrawerCheckOutDate" style="font-size:0.9rem;">--</strong>
+                </div>
+            </div>
+
+            <div style="margin-bottom:16px;">
+                <div style="font-size:0.75rem;font-weight:700;color:var(--sh-fo-text-muted);text-transform:uppercase;margin-bottom:6px;">Guest Contact &amp; Party</div>
+                <div style="background:var(--sh-fo-surface);border:1px solid var(--sh-fo-border);border-radius:4px;padding:12px;">
+                    <div style="margin-bottom:6px;"><strong>Phone:</strong> <span id="shDrawerPhone">--</span></div>
+                    <div style="margin-bottom:6px;"><strong>Email:</strong> <span id="shDrawerEmail">--</span></div>
+                    <div style="margin-bottom:6px;"><strong>Occupancy:</strong> <span id="shDrawerParty">1 Adult</span></div>
+                    <div><strong>Board Plan:</strong> <span id="shDrawerBoardPlan" class="sh-fo-badge confirmed">EP</span></div>
+                </div>
+            </div>
+
+            <div style="margin-bottom:16px;">
+                <div style="font-size:0.75rem;font-weight:700;color:var(--sh-fo-text-muted);text-transform:uppercase;margin-bottom:6px;">Special Preferences &amp; Remarks</div>
+                <div id="shDrawerRemarks" style="background:var(--sh-fo-bg-ivory);border:1px dashed var(--sh-fo-border);border-radius:4px;padding:10px;font-size:0.82rem;font-style:italic;">
+                    No special requests recorded for this stay.
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 2: Room Status -->
+        <div class="sh-fo-drawer-pane" id="paneRoom" style="display:none;">
+            <div style="background:var(--sh-fo-surface);border:1px solid var(--sh-fo-border);border-radius:4px;padding:14px;margin-bottom:14px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                    <div>
+                        <h4 id="shDrawerRoomTitle" style="margin:0;color:var(--sh-fo-burgundy);">Room #--</h4>
+                        <small id="shDrawerRoomType" style="color:var(--sh-fo-text-muted);">Palace Suite</small>
+                    </div>
+                    <span id="shDrawerRoomCleaning" class="sh-fo-badge occupied">Occupied</span>
+                </div>
+                <div style="font-size:0.82rem;color:var(--sh-fo-text-secondary);line-height:1.5;">
+                    Floor: <strong id="shDrawerRoomFloor">1</strong> &bull;
+                    Tariff: <strong id="shDrawerRoomPrice">₹--</strong>/night
+                </div>
+            </div>
+            <div style="display:flex;gap:8px;">
+                <a href="/Housekeeping/Index" class="sh-fo-btn sh-fo-btn-secondary" style="flex:1;font-size:0.78rem;">
+                    <i class="fa fa-broom"></i> Housekeeping Board
+                </a>
+                <a href="/ManageRoom/Index" class="sh-fo-btn sh-fo-btn-secondary" style="flex:1;font-size:0.78rem;">
+                    <i class="fa fa-bed"></i> Room Board
+                </a>
+            </div>
+        </div>
+
+        <!-- Tab 3: Folio & Ledger -->
+        <div class="sh-fo-drawer-pane" id="paneFolio" style="display:none;">
+            <div style="background:var(--sh-fo-surface);border:1px solid var(--sh-fo-border);border-radius:4px;padding:16px;margin-bottom:16px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                    <span style="font-weight:700;color:var(--sh-fo-text-primary);">Folio Balance Due</span>
+                    <span id="shDrawerFolioSettledBadge" class="sh-fo-badge pending">Unsettled</span>
+                </div>
+                <div id="shDrawerFolioBalance" style="font-size:1.8rem;font-weight:800;color:var(--sh-fo-burgundy);font-feature-settings:'tnum';">₹0.00</div>
+                <div style="font-size:0.76rem;color:var(--sh-fo-text-secondary);margin-top:4px;">
+                    Advance Recorded: <span id="shDrawerAdvancePaid">₹0.00</span>
+                </div>
+            </div>
+            <div style="display:flex;gap:8px;">
+                <a id="shDrawerFolioLink" href="#" aria-disabled="true" class="sh-fo-btn sh-fo-btn-primary" style="flex:1;">
+                    <i class="fa fa-file-text-o"></i> View Complete Folio
+                </a>
+            </div>
+        </div>
+
+        <!-- Tab 4: Guest Requests -->
+        <div class="sh-fo-drawer-pane" id="paneRequests" style="display:none;">
+            <div id="shDrawerRequestsList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+                <div style="text-align:center;padding:20px;color:var(--sh-fo-text-muted);font-size:0.84rem;">
+                    No pending guest service requests.
+                </div>
+            </div>
+            <a href="/GuestServices/Index" class="sh-fo-btn sh-fo-btn-secondary" style="width:100%;">
+                <i class="fa fa-concierge-bell"></i> Open Guest Services Desk
+            </a>
+        </div>
+
+        <!-- Tab 4: Laundry Care -->
+        <div class="sh-fo-drawer-pane" id="paneLaundry" style="display:none;">
+            <div style="background:var(--sh-fo-surface);border:1px solid var(--sh-fo-border);border-radius:4px;padding:14px;margin-bottom:14px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                    <h4 style="margin:0;color:var(--sh-fo-burgundy);font-size:0.95rem;"><i class="fa fa-tshirt"></i> Laundry &amp; Valet Care</h4>
+                    <span id="shDrawerLaundryBadge" class="sh-fo-badge confirmed">In House</span>
+                </div>
+                <div id="shDrawerLaundryInfo" style="font-size:0.82rem;color:var(--sh-fo-text-secondary);line-height:1.5;">
+                    Track garments in collection, processing, and ready for delivery.
+                </div>
+            </div>
+            <a href="/Laundry" class="sh-fo-btn sh-fo-btn-secondary" style="width:100%;font-size:0.8rem;">
+                <i class="fa fa-tshirt"></i> Open Laundry Operations Board
+            </a>
+        </div>
+
+        <!-- Tab 5: Spa & Wellness -->
+        <div class="sh-fo-drawer-pane" id="paneSpa" style="display:none;">
+            <div style="background:var(--sh-fo-surface);border:1px solid var(--sh-fo-border);border-radius:4px;padding:14px;margin-bottom:14px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                    <h4 style="margin:0;color:var(--sh-fo-burgundy);font-size:0.95rem;"><i class="fa fa-spa"></i> Wellness &amp; Spa</h4>
+                    <span id="shDrawerSpaBadge" class="sh-fo-badge confirmed">Available</span>
+                </div>
+                <div id="shDrawerSpaInfo" style="font-size:0.82rem;color:var(--sh-fo-text-secondary);line-height:1.5;">
+                    Holistic treatments, therapy appointments and therapist scheduling.
+                </div>
+            </div>
+            <a href="/Spa" class="sh-fo-btn sh-fo-btn-secondary" style="width:100%;font-size:0.8rem;">
+                <i class="fa fa-calendar-check-o"></i> Open Spa Desk
+            </a>
+        </div>
+
+        <!-- Tab 6: Room Passes / QR -->
+        <div class="sh-fo-drawer-pane" id="paneQr" style="display:none;">
+            <div style="background:var(--sh-fo-bg-ivory);border:1px solid var(--sh-fo-border);border-radius:4px;padding:14px;margin-bottom:14px;text-align:center;">
+                <div style="font-size:0.8rem;font-weight:700;color:var(--sh-fo-burgundy);text-transform:uppercase;margin-bottom:6px;">Room QR Access</div>
+                <p style="font-size:0.78rem;color:var(--sh-fo-text-secondary);margin-bottom:12px;">
+                    Authoritative encrypted QR passes for in-room dining, housekeeping, concierge, and spa.
+                </p>
+                <div style="display:flex;justify-content:center;gap:10px;">
+                    <a href="/GuestPortal/QrDirectory" class="sh-fo-btn sh-fo-btn-primary" style="font-size:0.8rem;">
+                        <i class="fa fa-qrcode"></i> View Multi-QR Directory
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Drawer Footer Actions -->
+    <div class="sh-fo-drawer-footer">
+        <a id="shDrawerCheckoutBtn" href="/RoomService/Departures" class="sh-fo-btn sh-fo-btn-secondary">
+            <i class="fa fa-sign-out"></i> Departure Desk
+        </a>
+        <button type="button" class="sh-fo-btn sh-fo-btn-primary" id="shBtnCloseStayDrawerFooter">
+            Close
+        </button>
+    </div>
+</aside>
+
+<script>
+    (function () {
+        const backdrop = document.getElementById('shStayDrawerBackdrop');
+        const drawer = document.getElementById('shStayDrawer');
+        const closeBtns = [document.getElementById('shBtnCloseStayDrawer'), document.getElementById('shBtnCloseStayDrawerFooter')];
+        const tabs = document.querySelectorAll('.sh-fo-drawer-tab');
+        const panes = {
+            tabStay: document.getElementById('paneStay'),
+            tabRoom: document.getElementById('paneRoom'),
+            tabFolio: document.getElementById('paneFolio'),
+            tabLaundry: document.getElementById('paneLaundry'),
+            tabSpa: document.getElementById('paneSpa'),
+            tabRequests: document.getElementById('paneRequests'),
+            tabQr: document.getElementById('paneQr')
+        };
+
+        function closeDrawer() {
+            if (backdrop) backdrop.classList.remove('active');
+            if (drawer) {
+                drawer.classList.remove('active');
+                drawer.setAttribute('aria-hidden', 'true');
+            }
+        }
+
+        closeBtns.forEach(btn => {
+            if (btn) btn.addEventListener('click', closeDrawer);
+        });
+
+        if (backdrop) {
+            backdrop.addEventListener('click', closeDrawer);
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && drawer && drawer.classList.contains('active')) {
+                closeDrawer();
+            }
+        });
+
+        tabs.forEach(tab => {
+            tab.addEventListener('click', function () {
+                tabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                const targetKey = tab.getAttribute('data-tab');
+                Object.keys(panes).forEach(k => {
+                    if (panes[k]) {
+                        panes[k].style.display = (k === targetKey) ? 'block' : 'none';
+                    }
+                });
+            });
+        });
+
+        // Global opener function for Front Office views
+        window.shOpenGuestStayDrawer = function (stay) {
+            if (!stay || !drawer) return;
+            const stayId = stay.id || stay.checkInId || stay.stayId;
+            const checkInVal = stay.checkInDate || stay.checkIn;
+            const checkOutVal = stay.checkOutDate || stay.checkOut;
+            document.getElementById('shDrawerGuestName').textContent = stay.guestName || 'Resident Guest';
+            document.getElementById('shDrawerStaySubtitle').textContent = `Room ${stay.roomName || stay.roomId} • Stay #${stayId ?? '--'}`;
+            document.getElementById('shDrawerCheckInDate').textContent = checkInVal ? new Date(checkInVal).toLocaleDateString() : '--';
+            document.getElementById('shDrawerCheckOutDate').textContent = checkOutVal ? new Date(checkOutVal).toLocaleDateString() : '--';
+            document.getElementById('shDrawerPhone').textContent = stay.mobileNo || stay.mobile || '--';
+            document.getElementById('shDrawerEmail').textContent = stay.email || '--';
+            document.getElementById('shDrawerParty').textContent = `${stay.adults || 1} Adult(s), ${stay.children || 0} Child(ren)`;
+            document.getElementById('shDrawerBoardPlan').textContent = stay.boardPlan || 'EP';
+            document.getElementById('shDrawerRemarks').textContent = stay.remarks || stay.specialRequest || 'No special requests recorded for this stay.';
+            
+            // Room
+            document.getElementById('shDrawerRoomTitle').textContent = `Room #${stay.roomName || stay.roomId}`;
+            document.getElementById('shDrawerRoomType').textContent = stay.roomType || stay.category || 'Hotel Room';
+            document.getElementById('shDrawerRoomFloor').textContent = stay.floor || 1;
+            document.getElementById('shDrawerRoomPrice').textContent = stay.price ? '₹' + Number(stay.price).toLocaleString() : '₹--';
+            
+            // Folio
+            const bal = stay.balanceDue !== undefined
+                ? stay.balanceDue
+                : (stay.outstandingBalance !== undefined
+                    ? stay.outstandingBalance
+                    : (stay.folioBalance !== undefined
+                        ? stay.folioBalance
+                        : ((Number(stay.totalAmount) || 0) - (Number(stay.advancePaid) || 0))));
+            document.getElementById('shDrawerFolioBalance').textContent = '₹' + (Number(bal) || 0).toLocaleString(undefined, {minimumFractionDigits: 2});
+            document.getElementById('shDrawerAdvancePaid').textContent = '₹' + (Number(stay.advancePaid) || 0).toLocaleString(undefined, {minimumFractionDigits: 2});
+            const badge = document.getElementById('shDrawerFolioSettledBadge');
+            if (badge) {
+                if (bal <= 0) {
+                    badge.className = 'sh-fo-badge settled';
+                    badge.textContent = 'Settled';
+                } else {
+                    badge.className = 'sh-fo-badge pending';
+                    badge.textContent = 'Balance Due';
+                }
+            }
+            const folioLink = document.getElementById('shDrawerFolioLink');
+            if (folioLink) {
+                const folioStayId = Number(stayId);
+                const validStay = Number.isSafeInteger(folioStayId) && folioStayId > 0;
+                folioLink.href = validStay ? `/Finance/Index?tab=ledger&stayId=${folioStayId}` : '#';
+                folioLink.setAttribute('aria-disabled', validStay ? 'false' : 'true');
+                folioLink.onclick = function (event) {
+                    if (!validStay) {
+                        event.preventDefault();
+                        return;
+                    }
+                    if (typeof window.openFolioDrawerByStay === 'function') {
+                        event.preventDefault();
+                        closeDrawer();
+                        window.openFolioDrawerByStay(folioStayId);
+                    }
+                };
+            }
+
+            if (backdrop) backdrop.classList.add('active');
+            drawer.classList.add('active');
+            drawer.setAttribute('aria-hidden', 'false');
+        };
+    })();
+</script>

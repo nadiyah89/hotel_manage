@@ -1,0 +1,114 @@
+@model Dotnetdashboard.ViewModels.Minibar.MinibarViewModel
+@{
+    ViewData["Title"] = "Minibar Charges";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+<link rel="stylesheet" href="~/css/sharannos-minibar.css" asp-append-version="true" />
+
+<main class="mb-workspace">
+    <header class="mb-heading">
+        <div>
+            <p class="mb-eyebrow">Guest Services</p>
+            <h1>Minibar charges</h1>
+            <p>Record a consumed item against an active stay. The charge appears on that stay’s folio.</p>
+        </div>
+    </header>
+
+    @if (TempData["ErrorMessage"] is string error)
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+    @if (TempData["SuccessMessage"] is string success)
+    {
+        <div class="alert alert-success" role="status">@success</div>
+    }
+
+    <section class="mb-summary" aria-label="Minibar overview">
+        <div class="mb-summary-card"><span>Active stays</span><strong>@Model.ActiveStays.Count</strong></div>
+        <div class="mb-summary-card"><span>Charges, last 7 days</span><strong>@Model.ChargesLastSevenDays</strong></div>
+        <div class="mb-summary-card"><span>Posted amount, last 7 days</span><strong>₹@Model.TotalLastSevenDays.ToString("N2")</strong></div>
+    </section>
+
+    <div class="mb-columns">
+        <section class="mb-panel" aria-labelledby="mb-new-charge">
+            <div class="mb-panel-heading">
+                <h2 id="mb-new-charge">New charge</h2>
+                <p>Use the item’s approved selling price and tax amount.</p>
+            </div>
+            @if (!Model.IsEnabled)
+            {
+                <div class="mb-empty">Minibar is off in Property Settings. Existing charges remain visible.</div>
+            }
+            else if (Model.ActiveStays.Count == 0)
+            {
+                <div class="mb-empty">No active stays are available for a minibar charge.</div>
+            }
+            else
+            {
+                <form asp-action="PostCharge" method="post" class="mb-form">
+                    <input type="hidden" asp-for="RequestKey" />
+                    <div class="mb-field">
+                        <label asp-for="StayId">Active stay</label>
+                        <select asp-for="StayId" required>
+                            <option value="">Select a room and guest</option>
+                            @foreach (var stay in Model.ActiveStays)
+                            {
+                                <option value="@stay.StayId">Room @stay.RoomName · @stay.GuestName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-field">
+                        <label asp-for="ItemName">Item</label>
+                        <input asp-for="ItemName" maxlength="120" required placeholder="e.g. Sparkling water" />
+                    </div>
+                    <div class="mb-form-grid">
+                        <div class="mb-field">
+                            <label asp-for="Quantity">Quantity</label>
+                            <input asp-for="Quantity" type="number" min="1" max="100" required />
+                        </div>
+                        <div class="mb-field">
+                            <label asp-for="UnitPrice">Price per item (₹)</label>
+                            <input asp-for="UnitPrice" type="number" min="0" max="100000" step="0.01" required />
+                        </div>
+                    </div>
+                    <div class="mb-field">
+                        <label asp-for="TaxAmount">Total tax amount (₹)</label>
+                        <input asp-for="TaxAmount" type="number" min="0" max="100000" step="0.01" required />
+                    </div>
+                    <p class="mb-hint">Tax is entered as the total amount for this charge. Check the hotel’s applicable tax before posting.</p>
+                    <button type="submit" class="mb-submit">Post to folio</button>
+                </form>
+            }
+        </section>
+
+        <section class="mb-panel" aria-labelledby="mb-recent">
+            <div class="mb-panel-heading">
+                <h2 id="mb-recent">Recent posted charges</h2>
+                <p>Latest 50 charges for this hotel.</p>
+            </div>
+            @if (Model.RecentCharges.Count == 0)
+            {
+                <div class="mb-empty">No minibar charges have been posted yet.</div>
+            }
+            else
+            {
+                <div class="mb-table-scroll">
+                    <table class="mb-table">
+                        <thead><tr><th scope="col">Room / guest</th><th scope="col">Item</th><th scope="col">Amount</th><th scope="col">Posted</th></tr></thead>
+                        <tbody>
+                        @foreach (var charge in Model.RecentCharges)
+                        {
+                            <tr>
+                                <td><strong>@charge.RoomName</strong><small>@charge.GuestName</small></td>
+                                <td>@charge.Quantity × @charge.ItemName</td>
+                                <td>₹@charge.TotalAmount.ToString("N2")</td>
+                                <td><time datetime="@charge.PostedAt.ToString("O")">@charge.PostedAt.ToLocalTime().ToString("dd MMM, HH:mm")</time><small>Folio item #@charge.FolioItemId</small></td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    </div>
+</main>

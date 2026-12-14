@@ -1,0 +1,84 @@
+@{
+    Layout = "~/Views/Shared/_PalaceLayout.cshtml";
+    ViewData["Title"] = "Local Experiences — Sharann, Udaipur";
+    ViewData["Description"] = "Discover curated cultural excursions, lakeside outings, and heritage walks arranged through Sharann in Udaipur.";
+}
+
+<main class="sp-page" data-public-site>
+    <section class="sp-hero-cinematic" style="height: 50vh; min-height: 420px;">
+        <div class="sp-hero-cinematic__media">
+            <img src="/uploads/palace/public/sharann-location-experiences.png" alt="Udaipur experiences" class="is-active" />
+        </div>
+        <div class="sp-hero-cinematic__overlay"></div>
+        <div class="sp-hero-cinematic__content sp-reveal">
+            <div class="sp-hero-cinematic__badge">
+                <span>Curated Experiences</span> &bull; <span>Udaipur Discovery</span>
+            </div>
+            <h1 class="sp-hero-cinematic__title" style="font-size: clamp(34px, 5vw, 68px);">Curated Experiences</h1>
+            <p class="sp-hero-cinematic__lead">
+                Thoughtfully arranged local itineraries, lakeside excursions, and cultural encounters coordinated by our team.
+            </p>
+        </div>
+    </section>
+
+    <section class="sp-section" aria-label="Curated Excursions">
+        <div style="max-width: 1200px; margin: 0 auto;">
+            <div style="text-align: center; max-width: 720px; margin: 0 auto 48px auto;" class="sp-reveal">
+                <span class="sp-eyebrow">Personalized Arrangements</span>
+                <h2 class="sp-display-title">Explore Udaipur at your own pace.</h2>
+                <p class="sp-subtitle" style="margin: 0 auto;">
+                    Our guest services team coordinates bespoke transport, local guide services, and reservations for guests looking to experience the historic city.
+                </p>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 32px;">
+                <article class="sp-journey-card sp-reveal">
+                    <div class="sp-journey-card__media">
+                        <img src="/uploads/palace/public/sharann-exterior-hero.png" alt="Lake excursions" loading="lazy" />
+                    </div>
+                    <div class="sp-journey-card__body">
+                        <span class="sp-journey-card__number">ON THE WATER</span>
+                        <h3 class="sp-journey-card__title">Lake Excursions</h3>
+                        <p class="sp-journey-card__desc">
+                            Boat crossings and sunset lake views arranged directly from local docks, taking in the historic island palaces and waterfront ghats.
+                        </p>
+                    </div>
+                </article>
+
+                <article class="sp-journey-card sp-reveal">
+                    <div class="sp-journey-card__media">
+                        <img src="/uploads/palace/public/sharann-bar-lounge.png" alt="Heritage walks" loading="lazy" />
+                    </div>
+                    <div class="sp-journey-card__body">
+                        <span class="sp-journey-card__number">HERITAGE</span>
+                        <h3 class="sp-journey-card__title">Old City Heritage Walks</h3>
+                        <p class="sp-journey-card__desc">
+                            Guided visits through the historic bazaar lanes, traditional craft ateliers, and architectural courtyards of the old quarter.
+                        </p>
+                    </div>
+                </article>
+
+                <article class="sp-journey-card sp-reveal">
+                    <div class="sp-journey-card__media">
+                        <img src="/uploads/palace/public/sharann-twilight-garden-facade.png" alt="Private dining" loading="lazy" />
+                    </div>
+                    <div class="sp-journey-card__body">
+                        <span class="sp-journey-card__number">PRIVATE OCCASIONS</span>
+                        <h3 class="sp-journey-card__title">Private Dining Occasions</h3>
+                        <p class="sp-journey-card__desc">
+                            Special celebratory dinners prepared in quiet courtyard niches or private balconies upon prior request.
+                        </p>
+                    </div>
+                </article>
+            </div>
+
+            <div style="text-align: center; margin-top: 48px;">
+                <a asp-controller="Palace" asp-action="Contact" class="sp-button">
+                    <span>Contact Concierge for Arrangements</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <partial name="_PalaceFooter" />
+</main>

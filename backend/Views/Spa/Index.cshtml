@@ -1,0 +1,2750 @@
+@model Dotnetdashboard.Models.Wellness.SpaDeskViewModel
+@{
+    ViewData["Title"] = "Spa & Wellness — SharannOS";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+
+    var activeTab = (Model.ActiveTab ?? "timeline").ToLowerInvariant();
+    bool isScheduleTab = activeTab == "timeline" || activeTab == "schedule" || string.IsNullOrWhiteSpace(activeTab);
+    bool isCatalogueTab = activeTab == "catalogue";
+    bool isTherapistsTab = activeTab == "therapists";
+    bool isRoomsTab = activeTab == "rooms" || activeTab == "facilities";
+
+    var recentActivities = Model.Appointments
+        .Where(a => a.Status == "Completed" || a.Status == "InService")
+        .OrderByDescending(a => a.CompletedAt ?? a.ScheduledStartTime)
+        .Take(5)
+        .ToList();
+}
+
+<div class="sh-spa-container">
+    @if (!Model.IsSpaModuleEnabled)
+    {
+        <!-- FEATURE DISABLED BANNER (Correction #2) -->
+        <div class="sh-spa-disabled-card">
+            <div class="sh-disabled-icon">
+                <svg viewBox="0 0 32 32" width="48" height="48" fill="none" stroke="#590817" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16 4C14 8.5 13.5 14 16 23C18.5 14 18 8.5 16 4Z"/>
+                    <path d="M13.5 15.5C9.5 13.5 6 15 4 19C7.5 20.5 11.5 19.5 14 17.5"/>
+                    <path d="M18.5 15.5C22.5 13.5 26 15 28 19C24.5 20.5 20.5 19.5 18 17.5"/>
+                    <path d="M10 20.5C6.5 21 4 23.5 3 26C7 27 11 25.5 13 23"/>
+                    <path d="M22 20.5C25.5 21 28 23.5 29 26C25 27 21 25.5 19 23"/>
+                </svg>
+            </div>
+            <h2>Spa &amp; Wellness is Disabled</h2>
+            <p>The Spa &amp; Wellness operational desk is currently disabled in this property's configuration. Treatment scheduling, therapist assignment, and guest wellness folio postings are paused.</p>
+            @if (User.IsInRole("Admin"))
+            {
+                <div class="sh-disabled-action">
+                    <a href="@Url.Action("Index", "Profile")" class="sh-btn sh-btn-primary">
+                        <i class="fa fa-sliders"></i> Open Property Settings
+                    </a>
+                </div>
+            }
+            else
+            {
+                <p class="sh-disabled-note">Please contact the Hotel Administrator to activate the Spa module.</p>
+            }
+        </div>
+    }
+    else
+    {
+        <!-- BREADCRUMB -->
+        <nav class="sh-spa-breadcrumb">
+            <a href="@Url.Action("Index", "Dashboard")">Home</a>
+            <span class="sep">&gt;</span>
+            <span class="current">Spa &amp; Wellness</span>
+        </nav>
+
+        <!-- TOP HERO SECTION -->
+        <header class="sh-spa-hero-header">
+            <div class="sh-spa-hero-left">
+                <div class="sh-lotus-title-wrap">
+                    <!-- Refined Lotus Mark (Imperial Burgundy #590817) -->
+                    <svg class="sh-hero-lotus" viewBox="0 0 32 32" width="38" height="38" fill="none" stroke="#590817" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M16 4C14 8.5 13.5 14 16 23C18.5 14 18 8.5 16 4Z"/>
+                        <path d="M13.5 15.5C9.5 13.5 6 15 4 19C7.5 20.5 11.5 19.5 14 17.5"/>
+                        <path d="M18.5 15.5C22.5 13.5 26 15 28 19C24.5 20.5 20.5 19.5 18 17.5"/>
+                        <path d="M10 20.5C6.5 21 4 23.5 3 26C7 27 11 25.5 13 23"/>
+                        <path d="M22 20.5C25.5 21 28 23.5 29 26C25 27 21 25.5 19 23"/>
+                    </svg>
+                    <div>
+                        <h1 class="sh-hero-title">Spa &amp; Wellness</h1>
+                        <p class="sh-hero-subtitle">Treatment Operations &bull; Therapist Scheduling &bull; Guest Wellness</p>
+                    </div>
+                </div>
+            </div>
+            <div class="sh-spa-hero-right">
+                <div class="sh-hero-meta-pill">
+                    <i class="fa fa-calendar-o meta-icon"></i>
+                    <div class="meta-inner">
+                        <span class="meta-label">BUSINESS DATE</span>
+                        <span class="meta-value sh-nums">@Model.SelectedDate.ToString("dd-MMM-yyyy")</span>
+                    </div>
+                </div>
+                <div class="sh-hero-meta-pill">
+                    <i class="fa fa-user-o meta-icon"></i>
+                    <div class="meta-inner">
+                        <span class="meta-label">OPERATOR</span>
+                        <span class="meta-value">@(User.Identity?.Name ?? "admin@hotel.local")</span>
+                    </div>
+                </div>
+                <div class="sh-hero-meta-pill">
+                    <i class="fa fa-clock-o meta-icon"></i>
+                    <div class="meta-inner">
+                        <span class="meta-label">LAST REFRESH</span>
+                        <span class="meta-value" id="lastRefreshTime">@DateTime.Now.ToString("HH:mm:ss")</span>
+                    </div>
+                </div>
+                @if (Model.CanBook)
+                {
+                    <button type="button" class="sh-hero-btn-book" onclick="openNewAppointmentModal()">
+                        <i class="fa fa-plus"></i> New Appointment
+                    </button>
+                }
+            </div>
+        </header>
+
+        <!-- ALERTS -->
+        @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+        {
+            <div class="sh-alert sh-alert-danger" role="alert">
+                <i class="fa fa-exclamation-circle"></i>
+                <div class="sh-alert-content">@Model.ErrorMessage</div>
+                <button type="button" class="sh-alert-close" onclick="this.parentElement.remove()">&times;</button>
+            </div>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.SuccessMessage))
+        {
+            <div class="sh-alert sh-alert-success" role="alert">
+                <i class="fa fa-check-circle"></i>
+                <div class="sh-alert-content">@Model.SuccessMessage</div>
+                <button type="button" class="sh-alert-close" onclick="this.parentElement.remove()">&times;</button>
+            </div>
+        }
+
+        @if (Model.BookingRequests.Count > 0)
+        {
+            <section class="sh-spa-booking-requests" aria-label="Spa requests from reservations">
+                <div class="sh-spa-booking-requests-heading">
+                    <h2>Requests from reservations (@Model.BookingRequests.Count)</h2>
+                    <a asp-controller="OperationalAttention" asp-action="Index" asp-route-department="Wellness">View Wellness tasks</a>
+                </div>
+                @foreach (var request in Model.BookingRequests)
+                {
+                    var activeStay = request.CheckInId.HasValue &&
+                        Model.InHouseStays.Any(s => s.CheckInId == request.CheckInId.Value);
+                    <div class="sh-spa-booking-request">
+                        <div>
+                            <strong>@request.GuestName — @request.Treatment</strong>
+                            <span>Arrival @request.ArrivalDate.ToString("dd MMM yyyy")</span>
+                            @if (!string.IsNullOrWhiteSpace(request.GuestNotes))
+                            {
+                                <span>@request.GuestNotes</span>
+                            }
+                        </div>
+                        @if (activeStay)
+                        {
+                            <button type="button" class="sh-hero-btn-book"
+                                    onclick="scheduleSpaRequest(@request.SnapshotId, @request.CheckInId)">Schedule</button>
+                        }
+                        else
+                        {
+                            <span class="sh-spa-request-waiting">Contact guest; schedule after check-in</span>
+                        }
+                    </div>
+                }
+            </section>
+        }
+
+        <!-- HORIZONTAL 7-KPI RIBBON (One single row, consistent height, no floating card) -->
+        <section class="sh-kpi-ribbon">
+            <!-- 1. Appointments Today -->
+            <div class="sh-kpi-card">
+                <div class="kpi-icon-box">
+                    <i class="fa fa-calendar-o"></i>
+                </div>
+                <div class="kpi-body">
+                    <span class="kpi-title">Appointments Today</span>
+                    <span class="kpi-num sh-nums">@Model.Pulse.AppointmentsToday</span>
+                    <span class="kpi-subtext">@Model.Pulse.Upcoming upcoming</span>
+                </div>
+            </div>
+
+            <!-- 2. In Service -->
+            <div class="sh-kpi-card">
+                <div class="kpi-icon-box">
+                    <i class="fa fa-hourglass-o"></i>
+                </div>
+                <div class="kpi-body">
+                    <span class="kpi-title">In Service</span>
+                    <span class="kpi-num sh-nums">@Model.Pulse.InService</span>
+                    <span class="kpi-subtext">@Model.Pulse.InService in progress</span>
+                </div>
+            </div>
+
+            <!-- 3. Completed Today -->
+            <div class="sh-kpi-card">
+                <div class="kpi-icon-box">
+                    <i class="fa fa-check-circle-o"></i>
+                </div>
+                <div class="kpi-body">
+                    <span class="kpi-title">Completed Today</span>
+                    <span class="kpi-num sh-nums">@Model.Pulse.CompletedToday</span>
+                    <span class="kpi-subtext">@(Model.Pulse.AppointmentsToday > 0 ? $"{(Model.Pulse.CompletedToday * 100 / Model.Pulse.AppointmentsToday)}% completion" : "100% completion")</span>
+                </div>
+            </div>
+
+            <!-- 4. Upcoming -->
+            <div class="sh-kpi-card">
+                <div class="kpi-icon-box">
+                    <i class="fa fa-clock-o"></i>
+                </div>
+                <div class="kpi-body">
+                    <span class="kpi-title">Upcoming</span>
+                    <span class="kpi-num sh-nums">@Model.Pulse.Upcoming</span>
+                    <span class="kpi-subtext">@(Model.Pulse.Upcoming == 0 ? "No upcoming" : $"{Model.Pulse.Upcoming} upcoming")</span>
+                </div>
+            </div>
+
+            <!-- 5. Active Therapists -->
+            <div class="sh-kpi-card">
+                <div class="kpi-icon-box">
+                    <i class="fa fa-users"></i>
+                </div>
+                <div class="kpi-body">
+                    <span class="kpi-title">Active Therapists</span>
+                    <span class="kpi-num sh-nums">@Model.Pulse.ActiveTherapists</span>
+                    <span class="kpi-subtext">of @Model.Therapists.Count available</span>
+                </div>
+            </div>
+
+            <!-- 6. Treatment Rooms -->
+            <div class="sh-kpi-card">
+                <div class="kpi-icon-box">
+                    <i class="fa fa-bed"></i>
+                </div>
+                <div class="kpi-body">
+                    <span class="kpi-title">Treatment Rooms</span>
+                    <span class="kpi-num sh-nums">@Model.Pulse.ActiveTreatmentRooms</span>
+                    <span class="kpi-subtext">of @Model.TreatmentRooms.Count available</span>
+                </div>
+            </div>
+
+            <!-- 7. Spa Charges Posted -->
+            <div class="sh-kpi-card">
+                <div class="kpi-icon-box">
+                    <span class="kpi-currency-symbol">₹</span>
+                </div>
+                <div class="kpi-body">
+                    <span class="kpi-title">Spa Charges Posted</span>
+                    <span class="kpi-num sh-nums">₹@Model.Pulse.SpaChargesPosted.ToString("N2")</span>
+                    <span class="kpi-subtext">Today (folio charges)</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- OPERATIONAL NAVIGATION TABS (4 Distinct Tabs matching Reference) -->
+        <nav class="sh-spa-nav-tabs">
+            <a href="@Url.Action("Index", new { date = Model.SelectedDate.ToString("yyyy-MM-dd"), tab = "timeline" })"
+               class="sh-tab-btn @(isScheduleTab ? "active" : "")">
+                <i class="fa fa-calendar"></i> Daily Schedule
+            </a>
+            <a href="@Url.Action("Index", new { date = Model.SelectedDate.ToString("yyyy-MM-dd"), tab = "catalogue" })"
+               class="sh-tab-btn @(isCatalogueTab ? "active" : "")">
+                <svg class="tab-lotus-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3C10.5 6.5 10 11 12 18C14 11 13.5 6.5 12 3Z"/>
+                    <path d="M10.5 12C7.5 10.5 4.5 11.5 3 15C5.5 16 9 15 11 13.5"/>
+                    <path d="M13.5 12C16.5 10.5 19.5 11.5 21 15C18.5 16 15 15 13 13.5"/>
+                </svg>
+                Treatment Catalogue
+            </a>
+            <a href="@Url.Action("Index", new { date = Model.SelectedDate.ToString("yyyy-MM-dd"), tab = "therapists" })"
+               class="sh-tab-btn @(isTherapistsTab ? "active" : "")">
+                <i class="fa fa-user-o"></i> Therapists
+            </a>
+            <a href="@Url.Action("Index", new { date = Model.SelectedDate.ToString("yyyy-MM-dd"), tab = "rooms" })"
+               class="sh-tab-btn @(isRoomsTab ? "active" : "")">
+                <i class="fa fa-bed"></i> Treatment Rooms
+            </a>
+        </nav>
+
+        <!-- MAIN DESKTOP GRID (Hero Workspace + Right Operational Rail) -->
+        <div class="sh-spa-workspace-grid">
+            <!-- LEFT MAIN WORKSPACE -->
+            <main class="sh-workspace-main">
+                @if (isScheduleTab)
+                {
+                    <!-- HERO WORKSPACE: TODAY'S APPOINTMENTS -->
+                    <div class="sh-schedule-panel">
+                        <!-- PANEL HEADER & CONTROLS -->
+                        <div class="sh-panel-header">
+                            <div class="sh-panel-title-area">
+                                <h2 class="sh-panel-title">Today's Appointments</h2>
+                                <span class="sh-panel-date">@Model.SelectedDate.ToString("dddd, dd MMMM yyyy")</span>
+                            </div>
+                            <div class="sh-panel-controls">
+                                <div class="sh-date-stepper">
+                                    <a href="@Url.Action("Index", new { date = Model.SelectedDate.AddDays(-1).ToString("yyyy-MM-dd"), tab = "timeline" })" class="sh-btn-step" title="Previous Day">
+                                        <i class="fa fa-chevron-left"></i>
+                                    </a>
+                                    <form method="get" action="@Url.Action("Index")" class="d-inline-flex m-0">
+                                        <input type="hidden" name="tab" value="timeline" />
+                                        <div class="sh-date-input-wrap">
+                                            <input type="date" name="date" class="sh-stepper-input" value="@Model.SelectedDate.ToString("yyyy-MM-dd")" onchange="this.form.submit()" />
+                                            <i class="fa fa-calendar input-cal-icon"></i>
+                                        </div>
+                                    </form>
+                                    <a href="@Url.Action("Index", new { date = Model.SelectedDate.AddDays(1).ToString("yyyy-MM-dd"), tab = "timeline" })" class="sh-btn-step" title="Next Day">
+                                        <i class="fa fa-chevron-right"></i>
+                                    </a>
+                                    <a href="@Url.Action("Index", new { tab = "timeline" })" class="sh-btn-today">
+                                        Today
+                                    </a>
+                                </div>
+
+                                <div class="sh-filter-dropdown-wrap">
+                                    <select id="statusFilterSelect" class="sh-status-select" onchange="filterAppointmentsByStatus(this.value)">
+                                        <option value="all">All Status</option>
+                                        <option value="InService">In Service</option>
+                                        <option value="Confirmed">Confirmed</option>
+                                        <option value="Completed">Completed</option>
+                                        <option value="Cancelled">Cancelled</option>
+                                        <option value="NoShow">No-Show</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- APPOINTMENT CARDS LIST -->
+                        @if (Model.ServiceCatalogue.Count == 0)
+                        {
+                            <div class="sh-empty-state">
+                                <div class="empty-icon"><i class="fa fa-spa"></i></div>
+                                <h3>No Treatment Services Configured</h3>
+                                <p>Before appointments can be scheduled, at least one active Spa Service must be added to the catalogue.</p>
+                            </div>
+                        }
+                        else if (Model.Appointments.Count == 0)
+                        {
+                            <div class="sh-empty-state">
+                                <div class="empty-icon"><i class="fa fa-calendar-o"></i></div>
+                                <h3>No Appointments Scheduled</h3>
+                                <p>There are no wellness treatments scheduled for @Model.SelectedDate.ToString("dd MMMM yyyy").</p>
+                                @if (Model.CanBook)
+                                {
+                                    <button type="button" class="sh-btn sh-btn-primary mt-3" onclick="openNewAppointmentModal()">
+                                        <i class="fa fa-plus"></i> Schedule First Appointment
+                                    </button>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="sh-appointment-list" id="appointmentListContainer">
+                                @foreach (var appt in Model.Appointments)
+                                {
+                                    var statusLower = appt.Status.ToLowerInvariant();
+                                    var isCompleted = statusLower == "completed";
+                                    var isInService = statusLower == "inservice";
+                                    var isCancelled = statusLower == "cancelled";
+                                    var isNoShow = statusLower == "noshow";
+
+                                    <div class="sh-appointment-row status-@statusLower"
+                                         data-id="@appt.Id"
+                                         data-guest="@appt.GuestName"
+                                         data-room="@appt.RoomName"
+                                         data-service="@appt.ServiceName"
+                                         data-therapist="@appt.TherapistName"
+                                         data-roomname="@appt.TreatmentRoomName"
+                                         data-status="@appt.Status"
+                                         data-time="@appt.ScheduledStartTime.ToString("HH:mm") - @appt.ScheduledEndTime.ToString("HH:mm")"
+                                         data-duration="@appt.DurationMinutes"
+                                         data-buffer="@appt.BufferMinutes"
+                                         data-price="@appt.Price"
+                                         data-tax="@appt.TaxAmount"
+                                         data-total="@appt.TotalAmount"
+                                         data-notes="@appt.Notes"
+                                         data-isinhouse="@(appt.IsInHouse ? "true" : "false")"
+                                         data-checkinid="@(appt.CheckInId ?? 0)"
+                                         data-isbilled="@(appt.IsBilledToFolio ? "true" : "false")"
+                                         data-folioitemid="@(appt.FolioItemId ?? 0)"
+                                         onclick="openAppointmentDrawer(this)">
+
+                                        <!-- LEFT: TIME STRIP -->
+                                        <div class="app-time-cell">
+                                            <div class="app-time-main sh-nums">@appt.ScheduledStartTime.ToString("HH:mm")</div>
+                                            <div class="app-time-sub sh-nums">to @appt.ScheduledEndTime.ToString("HH:mm")</div>
+                                            <div class="app-time-duration">(@appt.DurationMinutes min)</div>
+                                        </div>
+
+                                        <!-- VERTICAL STATUS ACCENT BAR -->
+                                        <div class="app-accent-bar @(isCompleted ? "bar-green" : (isInService ? "bar-burgundy" : "bar-brass"))"></div>
+
+                                        <!-- CENTER: GUEST & TREATMENT DETAILS -->
+                                        <div class="app-info-cell">
+                                            <div class="app-header-line">
+                                                <span class="app-guest-name">@appt.GuestName</span>
+                                                @if (appt.IsInHouse)
+                                                {
+                                                    <span class="app-stay-tag">
+                                                        <i class="fa fa-bed"></i> @appt.RoomName (Stay #@appt.CheckInId)
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="app-stay-tag walkin">
+                                                        <i class="fa fa-user"></i> Walk-In
+                                                    </span>
+                                                }
+                                            </div>
+
+                                            <div class="app-service-name">@appt.ServiceName</div>
+
+                                            <div class="app-meta-line">
+                                                <span class="meta-chunk">
+                                                    <i class="fa fa-user-circle-o"></i> Therapist: <strong>@(string.IsNullOrWhiteSpace(appt.TherapistName) ? "Unassigned" : appt.TherapistName)</strong>
+                                                </span>
+                                                <span class="meta-chunk">
+                                                    <i class="fa fa-door-open"></i> Room: <strong>@(string.IsNullOrWhiteSpace(appt.TreatmentRoomName) ? "Suite" : appt.TreatmentRoomName)</strong>
+                                                </span>
+                                                @if (!string.IsNullOrWhiteSpace(appt.Notes))
+                                                {
+                                                    <span class="meta-chunk note-chunk">
+                                                        <i class="fa fa-sticky-note-o"></i> @appt.Notes
+                                                    </span>
+                                                }
+                                            </div>
+                                        </div>
+
+                                        <!-- RIGHT: STATUS & FINANCIAL BREAKDOWN -->
+                                        <div class="app-pricing-cell">
+                                            <div class="app-status-badge status-@statusLower">
+                                                @if (isInService)
+                                                {
+                                                    <span class="sh-pulse-dot"></span>
+                                                }
+                                                @appt.Status.ToUpperInvariant()
+                                            </div>
+
+                                            <div class="app-total-price sh-nums">
+                                                ₹@appt.TotalAmount.ToString("N2")
+                                            </div>
+                                            <div class="app-price-breakdown">
+                                                Base: ₹@appt.Price.ToString("N0") + GST ₹@appt.TaxAmount.ToString("N0")
+                                            </div>
+
+                                            <div class="app-billing-line">
+                                                @if (appt.IsInHouse)
+                                                {
+                                                    if (appt.IsBilledToFolio)
+                                                    {
+                                                        <span class="app-billing-tag billed">
+                                                            <i class="fa fa-check"></i> Billed to Folio
+                                                        </span>
+                                                    }
+                                                    else if (appt.Status == "Completed")
+                                                    {
+                                                        <span class="app-billing-tag pending">
+                                                            <i class="fa fa-clock-o"></i> Folio Unbilled
+                                                        </span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="app-billing-tag room-charge">
+                                                            <i class="fa fa-credit-card"></i> Ready to Bill
+                                                        </span>
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    <span class="app-billing-tag walkin">
+                                                        <i class="fa fa-ticket"></i> Walk-In Desk
+                                                    </span>
+                                                }
+
+                                                <button type="button" class="app-overflow-btn" title="View Details" onclick="event.stopPropagation(); openAppointmentDrawer(this.closest('.sh-appointment-row'))">
+                                                    <i class="fa fa-ellipsis-v"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+
+                                <!-- BOTTOM FINISHED STATE -->
+                                <div class="sh-list-footer-indicator">
+                                    <i class="fa fa-calendar-check-o"></i>
+                                    <div class="footer-indicator-text">
+                                        <strong>No more appointments for this date.</strong>
+                                        <span>Create a new appointment or select another date.</span>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else if (isCatalogueTab)
+                {
+                    <!-- TAB 2: TREATMENT CATALOGUE -->
+                    <div class="sh-catalogue-panel">
+                        <div class="sh-panel-header">
+                            <div>
+                                <h2 class="sh-panel-title">Treatment &amp; Wellness Catalogue</h2>
+                                <span class="sh-panel-date">Authoritative luxury service pricing and durations derived from system records.</span>
+                            </div>
+                        </div>
+
+                        @if (Model.ServiceCatalogue.Count == 0)
+                        {
+                            <div class="sh-empty-state">
+                                <div class="empty-icon"><i class="fa fa-book"></i></div>
+                                <h3>No Treatment Services Configured</h3>
+                                <p>No active spa service items exist in the database. Master catalogue administration is deferred.</p>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="sh-table-responsive">
+                                <table class="sh-data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Treatment Name</th>
+                                            <th>Category</th>
+                                            <th>Duration</th>
+                                            <th>Buffer</th>
+                                            <th>Room Required</th>
+                                            <th class="text-right">Base Price</th>
+                                            <th class="text-right">GST (18%)</th>
+                                            <th class="text-right">Total Payable</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var item in Model.ServiceCatalogue)
+                                        {
+                                            <tr>
+                                                <td class="font-bold">@item.Name</td>
+                                                <td><span class="sh-tag-category">@item.Category</span></td>
+                                                <td>@item.DurationMinutes min</td>
+                                                <td>@item.BufferMinutes min</td>
+                                                <td>@(item.RequiresTreatmentRoom ? "Yes" : "No")</td>
+                                                <td class="text-right sh-nums">₹@item.BasePrice.ToString("N2")</td>
+                                                <td class="text-right sh-nums">₹@item.TaxAmount.ToString("N2")</td>
+                                                <td class="text-right sh-nums font-bold">₹@item.TotalAmount.ToString("N2")</td>
+                                                <td><span class="sh-badge-active">Active</span></td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                    </div>
+                }
+                else if (isTherapistsTab)
+                {
+                    <!-- TAB 3: THERAPISTS VIEW -->
+                    <div class="sh-therapists-panel">
+                        <div class="sh-panel-header">
+                            <div>
+                                <h2 class="sh-panel-title">Therapists Operations Desk</h2>
+                                <span class="sh-panel-date">Active certified wellness practitioners and daily scheduling roster.</span>
+                            </div>
+                            <span class="sh-nums count-badge">@Model.Therapists.Count Active</span>
+                        </div>
+
+                        @if (Model.Therapists.Count == 0)
+                        {
+                            <div class="sh-empty-state">
+                                <div class="empty-icon"><i class="fa fa-users"></i></div>
+                                <h3>No Therapists Configured</h3>
+                                <p>No active wellness practitioners are currently configured in the hotel database.</p>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="sh-roster-grid">
+                                @foreach (var t in Model.Therapists)
+                                {
+                                    var assignedAppts = Model.Appointments.Where(a => a.TherapistId == t.Id).ToList();
+                                    <div class="sh-roster-card">
+                                        <div class="roster-header">
+                                            <div class="roster-avatar"><i class="fa fa-user"></i></div>
+                                            <div class="roster-id">
+                                                <h3 class="roster-name">@t.Name</h3>
+                                                <span class="roster-spec">@t.Specialization</span>
+                                            </div>
+                                            <span class="sh-badge-active">Active</span>
+                                        </div>
+                                        <div class="roster-body">
+                                            <div class="roster-stat-line">
+                                                <span>Assigned Today:</span>
+                                                <strong class="sh-nums">@t.TodayAppointmentsCount appointments</strong>
+                                            </div>
+                                            @if (assignedAppts.Count > 0)
+                                            {
+                                                <div class="roster-schedule-snippet">
+                                                    <span class="snippet-label">Next Today:</span>
+                                                    <span class="snippet-val">@assignedAppts[0].ScheduledStartTime.ToString("HH:mm") &mdash; @assignedAppts[0].ServiceName (@assignedAppts[0].GuestName)</span>
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <div class="roster-schedule-snippet muted">
+                                                    <span>No appointments assigned for @Model.SelectedDate.ToString("dd-MMM").</span>
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+                else if (isRoomsTab)
+                {
+                    <!-- TAB 4: TREATMENT ROOMS VIEW -->
+                    <div class="sh-rooms-panel">
+                        <div class="sh-panel-header">
+                            <div>
+                                <h2 class="sh-panel-title">Treatment Rooms &amp; Suites</h2>
+                                <span class="sh-panel-date">Authoritative luxury treatment facilities and operational room allocation.</span>
+                            </div>
+                            <span class="sh-nums count-badge">@Model.TreatmentRooms.Count Suites</span>
+                        </div>
+
+                        @if (Model.TreatmentRooms.Count == 0)
+                        {
+                            <div class="sh-empty-state">
+                                <div class="empty-icon"><i class="fa fa-bed"></i></div>
+                                <h3>No Treatment Rooms Configured</h3>
+                                <p>No treatment suites are currently configured in the hotel database.</p>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="sh-roster-grid">
+                                @foreach (var r in Model.TreatmentRooms)
+                                {
+                                    var roomAppts = Model.Appointments.Where(a => a.TreatmentRoomId == r.Id).ToList();
+                                    <div class="sh-roster-card">
+                                        <div class="roster-header">
+                                            <div class="roster-avatar room"><i class="fa fa-door-open"></i></div>
+                                            <div class="roster-id">
+                                                <h3 class="roster-name">@r.RoomName</h3>
+                                                <span class="roster-spec">Guest Capacity: @r.Capacity</span>
+                                            </div>
+                                            <span class="sh-badge-active">@r.Status</span>
+                                        </div>
+                                        <div class="roster-body">
+                                            <div class="roster-stat-line">
+                                                <span>Bookings Today:</span>
+                                                <strong class="sh-nums">@r.TodayAppointmentsCount bookings</strong>
+                                            </div>
+                                            @if (roomAppts.Count > 0)
+                                            {
+                                                <div class="roster-schedule-snippet">
+                                                    <span class="snippet-label">Next Today:</span>
+                                                    <span class="snippet-val">@roomAppts[0].ScheduledStartTime.ToString("HH:mm") &mdash; @roomAppts[0].ServiceName (@roomAppts[0].GuestName)</span>
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <div class="roster-schedule-snippet muted">
+                                                    <span>Available for booking on @Model.SelectedDate.ToString("dd-MMM").</span>
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </main>
+
+            <!-- RIGHT OPERATIONAL RAIL (Desktop Rail matching reference) -->
+            <aside class="sh-workspace-rail">
+                <!-- 1. QUICK ACTIONS CARD -->
+                <div class="sh-rail-card">
+                    <h3 class="sh-rail-card-title">Quick Actions</h3>
+                    <div class="sh-rail-action-stack">
+                        @if (Model.CanBook)
+                        {
+                            <button type="button" class="sh-rail-btn-primary" onclick="openNewAppointmentModal()">
+                                <i class="fa fa-plus"></i> New Appointment
+                            </button>
+                        }
+                        <a href="@Url.Action("Index", new { date = Model.SelectedDate.ToString("yyyy-MM-dd"), tab = "timeline" })" class="sh-rail-link-btn">
+                            <i class="fa fa-calendar-o"></i> View Today's Schedule
+                        </a>
+                        <a href="@Url.Action("Index", new { date = Model.SelectedDate.ToString("yyyy-MM-dd"), tab = "therapists" })" class="sh-rail-link-btn">
+                            <i class="fa fa-user-o"></i> Manage Therapists
+                        </a>
+                        <a href="@Url.Action("Index", new { date = Model.SelectedDate.ToString("yyyy-MM-dd"), tab = "rooms" })" class="sh-rail-link-btn">
+                            <i class="fa fa-bed"></i> Manage Treatment Rooms
+                        </a>
+                        <a href="@Url.Action("Index", new { date = Model.SelectedDate.ToString("yyyy-MM-dd"), tab = "catalogue" })" class="sh-rail-link-btn">
+                            <svg class="rail-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 3C10.5 6.5 10 11 12 18C14 11 13.5 6.5 12 3Z"/>
+                                <path d="M10.5 12C7.5 10.5 4.5 11.5 3 15C5.5 16 9 15 11 13.5"/>
+                                <path d="M13.5 12C16.5 10.5 19.5 11.5 21 15C18.5 16 15 15 13 13.5"/>
+                            </svg>
+                            Treatment Catalogue
+                        </a>
+                    </div>
+                </div>
+
+                <!-- 2. TODAY'S AVAILABILITY CARD -->
+                <div class="sh-rail-card">
+                    <h3 class="sh-rail-card-title">Today's Availability</h3>
+                    <div class="sh-rail-avail-list">
+                        <a href="@Url.Action("Index", new { date = Model.SelectedDate.ToString("yyyy-MM-dd"), tab = "therapists" })" class="sh-rail-avail-item">
+                            <div class="avail-icon"><i class="fa fa-users"></i></div>
+                            <div class="avail-info">
+                                <span class="avail-name">Active Therapists</span>
+                                <span class="avail-count">@Model.Pulse.ActiveTherapists of @Model.Therapists.Count available</span>
+                            </div>
+                            <i class="fa fa-chevron-right avail-arrow"></i>
+                        </a>
+
+                        <a href="@Url.Action("Index", new { date = Model.SelectedDate.ToString("yyyy-MM-dd"), tab = "rooms" })" class="sh-rail-avail-item">
+                            <div class="avail-icon"><i class="fa fa-bed"></i></div>
+                            <div class="avail-info">
+                                <span class="avail-name">Treatment Rooms</span>
+                                <span class="avail-count">@Model.Pulse.ActiveTreatmentRooms of @Model.TreatmentRooms.Count available</span>
+                            </div>
+                            <i class="fa fa-chevron-right avail-arrow"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- 3. RECENT ACTIVITY CARD -->
+                <div class="sh-rail-card">
+                    <h3 class="sh-rail-card-title">Recent Activity</h3>
+                    @if (recentActivities.Count == 0)
+                    {
+                        <div class="sh-rail-empty-note">
+                            <i class="fa fa-clock-o"></i> No treatment actions completed yet today.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="sh-rail-activity-list">
+                            @foreach (var act in recentActivities)
+                            {
+                                var isActCompleted = act.Status == "Completed";
+                                <div class="sh-rail-activity-item">
+                                    <span class="activity-dot @(isActCompleted ? "dot-completed" : "dot-service")"></span>
+                                    <div class="activity-text">
+                                        <div class="activity-title">
+                                            @(isActCompleted ? "Appointment completed" : "Treatment in service")
+                                        </div>
+                                        <div class="activity-sub">@act.GuestName &mdash; @act.ServiceName</div>
+                                    </div>
+                                    <div class="activity-time sh-nums">
+                                        @((act.CompletedAt ?? act.ScheduledStartTime).ToString("HH:mm"))
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </aside>
+        </div>
+    }
+</div>
+
+<!-- =============================================================
+     NEW APPOINTMENT MODAL (SLIDE-IN LUXURY DRAWER / MODAL)
+     ============================================================= -->
+<div id="newAppointmentModal" class="sh-modal-backdrop" style="display: none;">
+    <div class="sh-modal-container">
+        <div class="sh-modal-header">
+            <h3>
+                <svg class="modal-lotus" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#590817" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3C10.5 6.5 10 11 12 18C14 11 13.5 6.5 12 3Z"/>
+                    <path d="M10.5 12C7.5 10.5 4.5 11.5 3 15C5.5 16 9 15 11 13.5"/>
+                    <path d="M13.5 12C16.5 10.5 19.5 11.5 21 15C18.5 16 15 15 13 13.5"/>
+                </svg>
+                Schedule Spa Appointment
+            </h3>
+            <button type="button" class="sh-modal-close" onclick="closeNewAppointmentModal()">&times;</button>
+        </div>
+
+        <form id="newAppointmentForm" method="post" action="@Url.Action("Book", "Spa")">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="AppointmentDate" value="@Model.SelectedDate.ToString("yyyy-MM-dd")" />
+            <input type="hidden" id="enhancementSnapshotId" name="EnhancementSnapshotId" />
+
+            <div class="sh-modal-body">
+                <!-- GUEST TYPE TOGGLE -->
+                <div class="sh-form-group">
+                    <label class="sh-form-label">Guest Classification</label>
+                    <div class="sh-segmented-control">
+                        <button type="button" id="btnInHouse" class="segment-btn active" onclick="setGuestType('InHouse')">
+                            <i class="fa fa-hotel"></i> In-House Guest (Folio Billing)
+                        </button>
+                        <button type="button" id="btnWalkIn" class="segment-btn" onclick="setGuestType('WalkIn')">
+                            <i class="fa fa-user"></i> Walk-In Guest (Desk Settlement)
+                        </button>
+                    </div>
+                    <input type="hidden" id="GuestTypeInput" name="GuestType" value="InHouse" />
+                </div>
+
+                <!-- IN-HOUSE GUEST PICKER -->
+                <div id="inHouseSection" class="sh-form-group">
+                    <label class="sh-form-label" for="stayPicker">Select Active In-House Stay</label>
+                    @if (Model.InHouseStays.Count == 0)
+                    {
+                        <div class="sh-info-callout">
+                            <i class="fa fa-info-circle"></i> No currently checked-in guests found for room folio billing.
+                        </div>
+                    }
+                    else
+                    {
+                        <select id="stayPicker" name="CheckInId" class="sh-select" onchange="onStaySelected(this)">
+                            <option value="">-- Choose In-House Stay --</option>
+                            @foreach (var stay in Model.InHouseStays)
+                            {
+                                <option value="@stay.CheckInId"
+                                        data-name="@stay.GuestName"
+                                        data-mobile="@stay.MobileNo"
+                                        data-room="@stay.RoomName"
+                                        data-roomid="@stay.RoomId">
+                                    @stay.RoomName &mdash; @stay.GuestName (Stay #@stay.CheckInId)
+                                </option>
+                            }
+                        </select>
+                    }
+                </div>
+
+                <!-- GUEST CONTACT FIELDS -->
+                <div class="sh-form-row">
+                    <div class="sh-form-group col-6">
+                        <label class="sh-form-label" for="guestNameInput">Guest Name *</label>
+                        <input type="text" id="guestNameInput" name="GuestName" class="sh-input" required placeholder="Guest full name" />
+                    </div>
+                    <div class="sh-form-group col-6">
+                        <label class="sh-form-label" for="guestMobileInput">Mobile Number</label>
+                        <input type="text" id="guestMobileInput" name="MobileNo" class="sh-input" placeholder="e.g. 9876543210" />
+                    </div>
+                </div>
+
+                <!-- TREATMENT SELECTION -->
+                <div class="sh-form-group">
+                    <label class="sh-form-label" for="servicePicker">Treatment / Service *</label>
+                    <select id="servicePicker" name="ServiceItemId" class="sh-select" required onchange="onServiceChanged(this)">
+                        <option value="">-- Select Wellness Treatment --</option>
+                        @foreach (var s in Model.ServiceCatalogue)
+                        {
+                            <option value="@s.Id"
+                                    data-price="@s.BasePrice"
+                                    data-tax="@s.TaxAmount"
+                                    data-total="@s.TotalAmount"
+                                    data-duration="@s.DurationMinutes"
+                                    data-buffer="@s.BufferMinutes"
+                                    data-requiresroom="@(s.RequiresTreatmentRoom ? "true" : "false")">
+                                @s.Name (@s.DurationMinutes min) &mdash; ₹@s.TotalAmount.ToString("N0")
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <!-- APPOINTMENT SCHEDULE & FACILITY -->
+                <div class="sh-form-row">
+                    <div class="sh-form-group col-6">
+                        <label class="sh-form-label" for="startTimeInput">Start Time *</label>
+                        <input type="time" id="startTimeInput" name="StartTime" class="sh-input" value="10:00" required />
+                    </div>
+                    <div class="sh-form-group col-6">
+                        <label class="sh-form-label" for="therapistPicker">Assigned Therapist</label>
+                        <select id="therapistPicker" name="TherapistId" class="sh-select">
+                            <option value="">-- Any Available Therapist --</option>
+                            @foreach (var t in Model.Therapists)
+                            {
+                                <option value="@t.Id">@t.Name (@t.Specialization)</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <div class="sh-form-group">
+                    <label class="sh-form-label" for="roomPicker">Treatment Room</label>
+                    <select id="roomPicker" name="TreatmentRoomId" class="sh-select">
+                        <option value="">-- Select Treatment Room --</option>
+                        @foreach (var r in Model.TreatmentRooms)
+                        {
+                            <option value="@r.Id">@r.RoomName (Capacity: @r.Capacity)</option>
+                        }
+                    </select>
+                </div>
+
+                <!-- SERVICE NOTES / GUEST PREFERENCES (Correction #8) -->
+                <div class="sh-form-group">
+                    <label class="sh-form-label" for="notesInput">Service Notes / Guest Preferences (Optional)</label>
+                    <textarea id="notesInput" name="Notes" class="sh-textarea" rows="2" placeholder="e.g. Focus on shoulder tension, prefers mild pressure..."></textarea>
+                </div>
+
+                <!-- LIVE AUTHORITATIVE PRICE PREVIEW (Correction #3) -->
+                <div class="sh-price-summary-box">
+                    <div class="price-line">
+                        <span>Base Treatment Price:</span>
+                        <span class="val sh-nums" id="lblBasePrice">₹0.00</span>
+                    </div>
+                    <div class="price-line">
+                        <span>Wellness GST (18%):</span>
+                        <span class="val sh-nums" id="lblTaxAmount">₹0.00</span>
+                    </div>
+                    <div class="price-line total-line">
+                        <span>Total Payable / Folio Charge:</span>
+                        <span class="val sh-nums font-bold" id="lblTotalAmount">₹0.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sh-modal-footer">
+                <button type="button" class="sh-btn sh-btn-outline" onclick="closeNewAppointmentModal()">Cancel</button>
+                <button type="submit" class="sh-btn sh-btn-primary"><i class="fa fa-calendar-check-o"></i> Confirm Appointment</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- =============================================================
+     APPOINTMENT DETAILS DRAWER
+     ============================================================= -->
+<div id="appointmentDrawerBackdrop" class="sh-drawer-backdrop" style="display: none;" onclick="closeAppointmentDrawer()"></div>
+<div id="appointmentDrawer" class="sh-drawer" style="display: none;">
+    <div class="sh-drawer-header">
+        <div class="drawer-header-left">
+            <span class="drawer-badge" id="drawerStatusBadge">CONFIRMED</span>
+            <h3 id="drawerGuestName">Guest Details</h3>
+        </div>
+        <button type="button" class="sh-drawer-close" onclick="closeAppointmentDrawer()">&times;</button>
+    </div>
+
+    <div class="sh-drawer-body">
+        <div class="drawer-section">
+            <h5 class="drawer-section-title">Stay &amp; Identity</h5>
+            <div class="drawer-grid">
+                <div class="drawer-field">
+                    <span class="field-label">Guest Classification</span>
+                    <span class="field-val font-bold" id="drawerStayTag">In-House Stay</span>
+                </div>
+                <div class="drawer-field">
+                    <span class="field-label">Scheduled Time</span>
+                    <span class="field-val sh-nums" id="drawerScheduleTime">--:--</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="drawer-section">
+            <h5 class="drawer-section-title">Treatment Particulars</h5>
+            <div class="drawer-grid">
+                <div class="drawer-field">
+                    <span class="field-label">Service / Treatment</span>
+                    <span class="field-val font-bold" id="drawerServiceName">Ayurvedic Treatment</span>
+                </div>
+                <div class="drawer-field">
+                    <span class="field-label">Session Duration</span>
+                    <span class="field-val" id="drawerDuration">60 min</span>
+                </div>
+                <div class="drawer-field">
+                    <span class="field-label">Therapist</span>
+                    <span class="field-val" id="drawerTherapist">Unassigned</span>
+                </div>
+                <div class="drawer-field">
+                    <span class="field-label">Treatment Room</span>
+                    <span class="field-val" id="drawerRoom">Suite</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="drawer-section">
+            <h5 class="drawer-section-title">Billing &amp; Folio Ledger</h5>
+            <div class="drawer-price-card">
+                <div class="price-line">
+                    <span>Base Amount:</span>
+                    <span class="sh-nums" id="drawerBasePrice">₹0.00</span>
+                </div>
+                <div class="price-line">
+                    <span>GST (18%):</span>
+                    <span class="sh-nums" id="drawerTax">₹0.00</span>
+                </div>
+                <div class="price-line total-line">
+                    <span>Net Total:</span>
+                    <span class="sh-nums font-bold" id="drawerTotal">₹0.00</span>
+                </div>
+                <div class="mt-2" id="drawerBillingBadge">
+                    <!-- Dynamic billing tag -->
+                </div>
+            </div>
+        </div>
+
+        <div class="drawer-section" id="drawerNotesSection">
+            <h5 class="drawer-section-title">Service Notes / Preferences</h5>
+            <div class="drawer-notes-box" id="drawerNotes">
+                None provided.
+            </div>
+        </div>
+    </div>
+
+    <div class="sh-drawer-footer">
+        <div id="drawerActionContainer" class="d-flex flex-column gap-2 w-100">
+            <!-- Dynamic contextual action buttons populated by JS -->
+        </div>
+    </div>
+</div>
+
+<style>
+.sh-spa-booking-requests {
+    margin: 0 0 18px;
+    padding: 18px;
+    border: 1px solid #e8ded2;
+    border-radius: 10px;
+    background: #fff;
+}
+.sh-spa-booking-requests-heading,
+.sh-spa-booking-request {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+}
+.sh-spa-booking-requests-heading h2 { margin: 0 0 12px; font-size: 1.1rem; }
+.sh-spa-booking-request { border-top: 1px solid #eee8e1; padding: 12px 0; }
+.sh-spa-booking-request span { display: block; margin-top: 3px; color: #6c625b; }
+.sh-spa-request-waiting { text-align: right; }
+@@media (max-width: 700px) {
+    .sh-spa-booking-requests-heading,
+    .sh-spa-booking-request { flex-direction: column; gap: 4px; }
+    .sh-spa-request-waiting { text-align: left; }
+}
+/* =============================================================
+   SHARANNOS LUXURY SPA & WELLNESS DESK — PALACE DESIGN SYSTEM
+   Atmosphere: Warm Ivory (#FAF8F5), Travertine (#EDE6DC),
+   Fluted Walnut (#2A1810), Imperial Burgundy (#590817),
+   Champagne Brass (#C69654), Semantic Emerald (#15803D)
+   ============================================================= */
+
+.sh-spa-container {
+    padding: 20px 32px 48px 32px;
+    max-width: 1600px;
+    margin: 0 auto;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #2A1810;
+    background: transparent;
+}
+
+/* BREADCRUMB */
+.sh-spa-breadcrumb {
+    font-size: 12px;
+    color: #8E8478;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sh-spa-breadcrumb a {
+    color: #8E8478;
+    text-decoration: none;
+    transition: color 0.15s;
+}
+
+.sh-spa-breadcrumb a:hover {
+    color: #590817;
+}
+
+.sh-spa-breadcrumb .sep {
+    color: #C69654;
+    font-size: 10px;
+}
+
+.sh-spa-breadcrumb .current {
+    color: #590817;
+    font-weight: 600;
+}
+
+/* HERO HEADER */
+.sh-spa-hero-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 22px;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.sh-lotus-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.sh-hero-lotus {
+    flex-shrink: 0;
+}
+
+.sh-hero-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 30px;
+    font-weight: 700;
+    color: #2A1810;
+    margin: 0 0 2px 0;
+    letter-spacing: -0.01em;
+}
+
+.sh-hero-subtitle {
+    font-size: 13px;
+    font-style: italic;
+    color: #8E8478;
+    margin: 0;
+}
+
+.sh-spa-hero-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.sh-hero-meta-pill {
+    background: #FAF8F5;
+    border: 1px solid #EDE6DC;
+    padding: 6px 14px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 1px 2px rgba(42, 24, 16, 0.03);
+}
+
+.sh-hero-meta-pill .meta-icon {
+    font-size: 15px;
+    color: #C69654;
+}
+
+.sh-hero-meta-pill .meta-inner {
+    display: flex;
+    flex-direction: column;
+}
+
+.sh-hero-meta-pill .meta-label {
+    font-size: 9.5px;
+    color: #8E8478;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 700;
+}
+
+.sh-hero-meta-pill .meta-value {
+    font-size: 12px;
+    font-weight: 700;
+    color: #2A1810;
+}
+
+.sh-hero-btn-book {
+    background: #590817;
+    color: #FAF8F5;
+    border: 1px solid #3B030C;
+    padding: 10px 20px;
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(89, 8, 23, 0.2);
+    transition: all 0.15s ease;
+}
+
+.sh-hero-btn-book:hover {
+    background: #721422;
+    color: #FFFFFF;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(89, 8, 23, 0.28);
+}
+
+/* HORIZONTAL 7-KPI RIBBON */
+.sh-kpi-ribbon {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.sh-kpi-card {
+    background: #FFFFFF;
+    border: 1px solid #EDE6DC;
+    border-radius: 12px;
+    padding: 14px 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    box-shadow: 0 1px 3px rgba(42, 24, 16, 0.04);
+    min-height: 84px;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.sh-kpi-card:hover {
+    border-color: #C69654;
+    box-shadow: 0 4px 14px rgba(42, 24, 16, 0.08);
+    transform: translateY(-1px);
+}
+
+.kpi-icon-box {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: #FAF8F5;
+    border: 1px solid #EDE6DC;
+    color: #590817;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+}
+
+.kpi-currency-symbol {
+    font-size: 16px;
+    font-weight: 800;
+    color: #590817;
+}
+
+.kpi-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.kpi-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: #585047;
+    line-height: 1.25;
+    margin-bottom: 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    overflow: visible;
+}
+
+.kpi-num {
+    font-size: 20px;
+    font-weight: 800;
+    color: #2A1810;
+    line-height: 1.15;
+}
+
+.kpi-subtext {
+    font-size: 11px;
+    color: #8E8478;
+    margin-top: 3px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    overflow: visible;
+}
+
+/* OPERATIONAL NAVIGATION TABS */
+.sh-spa-nav-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 22px;
+    border-bottom: 1px solid #EDE6DC;
+    padding-bottom: 12px;
+}
+
+.sh-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #585047;
+    border-radius: 9999px;
+    text-decoration: none;
+    background: #FAF8F5;
+    border: 1px solid #EDE6DC;
+    transition: all 0.15s ease;
+}
+
+.sh-tab-btn:hover {
+    color: #590817;
+    border-color: #C69654;
+    background: #FFFFFF;
+}
+
+.sh-tab-btn.active {
+    background: #590817;
+    color: #FAF8F5;
+    border-color: #590817;
+    box-shadow: 0 2px 6px rgba(89, 8, 23, 0.2);
+}
+
+.sh-tab-btn.active svg,
+.sh-tab-btn.active i {
+    color: #FAF8F5;
+}
+
+.tab-lotus-icon {
+    flex-shrink: 0;
+}
+
+/* MAIN WORKSPACE + OPERATIONAL RAIL GRID */
+.sh-spa-workspace-grid {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 24px;
+    align-items: start;
+}
+
+/* MAIN WORKSPACE */
+.sh-workspace-main {
+    min-width: 0;
+}
+
+.sh-schedule-panel,
+.sh-catalogue-panel,
+.sh-therapists-panel,
+.sh-rooms-panel {
+    background: #FFFFFF;
+    border: 1px solid #EDE6DC;
+    border-radius: 14px;
+    padding: 24px 28px;
+    box-shadow: 0 2px 8px rgba(42, 24, 16, 0.03);
+}
+
+/* PANEL HEADER */
+.sh-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    gap: 16px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid #FAF8F5;
+    padding-bottom: 12px;
+}
+
+.sh-panel-title-area {
+    display: flex;
+    flex-direction: column;
+}
+
+.sh-panel-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: #2A1810;
+    margin: 0 0 2px 0;
+}
+
+.sh-panel-date {
+    font-size: 13px;
+    color: #8E8478;
+}
+
+.sh-panel-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.sh-date-stepper {
+    display: inline-flex;
+    align-items: center;
+    background: #FAF8F5;
+    border: 1px solid #EDE6DC;
+    border-radius: 8px;
+    padding: 3px 6px;
+    gap: 6px;
+}
+
+.sh-btn-step {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    border: none;
+    background: #FFFFFF;
+    color: #585047;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    text-decoration: none;
+    transition: all 0.15s;
+    box-shadow: 0 1px 2px rgba(42, 24, 16, 0.05);
+}
+
+.sh-btn-step:hover {
+    color: #590817;
+    background: #EDE6DC;
+}
+
+.sh-date-input-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.sh-stepper-input {
+    border: none;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 700;
+    color: #2A1810;
+    padding: 4px 26px 4px 6px;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.sh-stepper-input:focus {
+    outline: none;
+}
+
+.input-cal-icon {
+    position: absolute;
+    right: 6px;
+    font-size: 12px;
+    color: #C69654;
+    pointer-events: none;
+}
+
+.sh-btn-today {
+    background: #FFFFFF;
+    border: 1px solid #EDE6DC;
+    padding: 4px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #585047;
+    text-decoration: none;
+    transition: all 0.15s;
+    box-shadow: 0 1px 2px rgba(42, 24, 16, 0.04);
+}
+
+.sh-btn-today:hover {
+    background: #590817;
+    color: #FAF8F5;
+    border-color: #590817;
+}
+
+.sh-filter-dropdown-wrap {
+    display: inline-flex;
+}
+
+.sh-status-select {
+    background: #FAF8F5;
+    border: 1px solid #EDE6DC;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #2A1810;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.sh-status-select:focus {
+    outline: none;
+    border-color: #590817;
+}
+
+/* APPOINTMENT ROW CARDS (Clean horizontal card matching reference) */
+.sh-appointment-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.sh-appointment-row {
+    background: #FAF8F5;
+    border: 1px solid #EDE6DC;
+    border-radius: 12px;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    box-shadow: 0 1px 2px rgba(42, 24, 16, 0.02);
+}
+
+.sh-appointment-row:hover {
+    background: #FFFFFF;
+    border-color: #C69654;
+    box-shadow: 0 6px 18px rgba(42, 24, 16, 0.08);
+    transform: translateY(-1px);
+}
+
+/* LEFT: TIME CELL */
+.app-time-cell {
+    min-width: 90px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+}
+
+.app-time-main {
+    font-size: 18px;
+    font-weight: 800;
+    color: #2A1810;
+    line-height: 1.15;
+}
+
+.app-time-sub {
+    font-size: 12px;
+    color: #8E8478;
+    margin-top: 2px;
+}
+
+.app-time-duration {
+    font-size: 11px;
+    color: #8E8478;
+    margin-top: 4px;
+}
+
+/* VERTICAL ACCENT BAR */
+.app-accent-bar {
+    width: 3px;
+    align-self: stretch;
+    border-radius: 2px;
+    flex-shrink: 0;
+}
+
+.app-accent-bar.bar-green {
+    background: #15803D;
+}
+
+.app-accent-bar.bar-burgundy {
+    background: #590817;
+}
+
+.app-accent-bar.bar-brass {
+    background: #C69654;
+}
+
+/* CENTER: INFO CELL */
+.app-info-cell {
+    flex: 1;
+    min-width: 0;
+}
+
+.app-header-line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 4px;
+    flex-wrap: wrap;
+}
+
+.app-guest-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: #2A1810;
+}
+
+.app-stay-tag {
+    font-size: 11.5px;
+    color: #585047;
+    background: #EDE6DC;
+    border: 1px solid #E2D9CE;
+    padding: 2px 8px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.app-stay-tag.walkin {
+    background: #FAF8F5;
+    color: #8E8478;
+}
+
+.app-service-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #585047;
+    margin-bottom: 6px;
+}
+
+.app-meta-line {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 12px;
+    color: #585047;
+    flex-wrap: wrap;
+}
+
+.meta-chunk {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.meta-chunk i {
+    color: #C69654;
+}
+
+.meta-chunk.note-chunk {
+    color: #8E8478;
+    font-style: italic;
+}
+
+/* RIGHT: PRICING & STATUS CELL */
+.app-pricing-cell {
+    min-width: 200px;
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    flex-shrink: 0;
+}
+
+.app-status-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    letter-spacing: 0.04em;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+
+.app-status-badge.status-completed {
+    background: #EAF7EE;
+    color: #15803D;
+    border: 1px solid rgba(21, 128, 61, 0.25);
+}
+
+.app-status-badge.status-inservice {
+    background: rgba(89, 8, 23, 0.08);
+    color: #590817;
+    border: 1px solid rgba(89, 8, 23, 0.25);
+}
+
+.app-status-badge.status-confirmed {
+    background: #FAF8F5;
+    color: #2A1810;
+    border: 1px solid #EDE6DC;
+}
+
+.app-status-badge.status-cancelled {
+    background: #EDE6DC;
+    color: #8E8478;
+    border: 1px solid #E2D9CE;
+}
+
+.app-status-badge.status-noshow {
+    background: #FAF8F5;
+    color: #590817;
+    border: 1px solid #EDE6DC;
+}
+
+.sh-pulse-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #590817;
+    animation: shPulse 1.5s infinite;
+}
+
+@@keyframes shPulse {
+    0% { transform: scale(0.95); opacity: 0.8; }
+    50% { transform: scale(1.2); opacity: 1; }
+    100% { transform: scale(0.95); opacity: 0.8; }
+}
+
+.app-total-price {
+    font-size: 18px;
+    font-weight: 800;
+    color: #2A1810;
+    line-height: 1.15;
+}
+
+.app-price-breakdown {
+    font-size: 11px;
+    color: #8E8478;
+    margin-top: 2px;
+}
+
+.app-billing-line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.app-billing-tag {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.app-billing-tag.billed {
+    background: #EAF7EE;
+    color: #15803D;
+    border: 1px solid rgba(21, 128, 61, 0.25);
+}
+
+.app-billing-tag.pending {
+    background: rgba(89, 8, 23, 0.08);
+    color: #590817;
+    border: 1px solid rgba(89, 8, 23, 0.2);
+}
+
+.app-billing-tag.room-charge {
+    background: #FAF8F5;
+    color: #585047;
+    border: 1px solid #EDE6DC;
+}
+
+.app-billing-tag.walkin {
+    background: #EDE6DC;
+    color: #8E8478;
+}
+
+.app-overflow-btn {
+    background: transparent;
+    border: none;
+    color: #8E8478;
+    font-size: 14px;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: color 0.15s;
+}
+
+.app-overflow-btn:hover {
+    color: #590817;
+    background: #EDE6DC;
+}
+
+/* LIST FOOTER INDICATOR */
+.sh-list-footer-indicator {
+    border: 1px dashed #EDE6DC;
+    border-radius: 12px;
+    padding: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    color: #8E8478;
+    margin-top: 8px;
+    background: #FAF8F5;
+}
+
+.sh-list-footer-indicator i {
+    font-size: 22px;
+    color: #C69654;
+}
+
+.footer-indicator-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.footer-indicator-text strong {
+    color: #2A1810;
+    font-size: 13px;
+}
+
+.footer-indicator-text span {
+    font-size: 12px;
+}
+
+/* RIGHT OPERATIONAL RAIL */
+.sh-workspace-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.sh-rail-card {
+    background: #FFFFFF;
+    border: 1px solid #EDE6DC;
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(42, 24, 16, 0.03);
+}
+
+.sh-rail-card-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: #2A1810;
+    margin: 0 0 16px 0;
+    border-bottom: 1px solid #FAF8F5;
+    padding-bottom: 8px;
+}
+
+.sh-rail-action-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.sh-rail-btn-primary {
+    background: #2A1810;
+    color: #FAF8F5;
+    border: 1px solid #1C100A;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+}
+
+.sh-rail-btn-primary:hover {
+    background: #590817;
+    color: #FFFFFF;
+    border-color: #3B030C;
+    transform: translateY(-1px);
+}
+
+.sh-rail-link-btn {
+    background: #FAF8F5;
+    border: 1px solid #EDE6DC;
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #585047;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    transition: all 0.15s ease;
+}
+
+.sh-rail-link-btn:hover {
+    background: #FFFFFF;
+    color: #590817;
+    border-color: #C69654;
+}
+
+.sh-rail-link-btn i,
+.rail-icon {
+    color: #C69654;
+    font-size: 13px;
+    flex-shrink: 0;
+}
+
+.sh-rail-avail-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.sh-rail-avail-item {
+    background: #FAF8F5;
+    border: 1px solid #EDE6DC;
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    transition: all 0.15s ease;
+}
+
+.sh-rail-avail-item:hover {
+    background: #FFFFFF;
+    border-color: #C69654;
+}
+
+.avail-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: #EDE6DC;
+    color: #590817;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+}
+
+.avail-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.avail-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #2A1810;
+}
+
+.avail-count {
+    font-size: 11.5px;
+    color: #8E8478;
+}
+
+.avail-arrow {
+    color: #C69654;
+    font-size: 11px;
+}
+
+.sh-rail-activity-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.sh-rail-activity-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 12px;
+    border-bottom: 1px solid #FAF8F5;
+    padding-bottom: 10px;
+}
+
+.activity-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-top: 5px;
+    flex-shrink: 0;
+}
+
+.activity-dot.dot-completed {
+    background: #15803D;
+}
+
+.activity-dot.dot-service {
+    background: #590817;
+}
+
+.activity-text {
+    flex: 1;
+}
+
+.activity-title {
+    font-weight: 700;
+    color: #2A1810;
+    font-size: 12px;
+}
+
+.activity-sub {
+    font-size: 11px;
+    color: #8E8478;
+    margin-top: 1px;
+}
+
+.activity-time {
+    font-size: 11px;
+    color: #8E8478;
+    flex-shrink: 0;
+}
+
+.sh-rail-empty-note {
+    font-size: 12px;
+    color: #8E8478;
+    text-align: center;
+    padding: 16px 8px;
+}
+
+/* DATA TABLES & ROSTERS */
+.sh-table-responsive {
+    overflow-x: auto;
+}
+
+.sh-data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.sh-data-table th {
+    background: #FAF8F5;
+    color: #590817;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 11px;
+    padding: 12px 16px;
+    border-bottom: 2px solid #EDE6DC;
+    text-align: left;
+}
+
+.sh-data-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid #EDE6DC;
+    color: #2A1810;
+}
+
+.sh-data-table tr:hover td {
+    background: #FAF8F5;
+}
+
+.sh-tag-category {
+    background: #EDE6DC;
+    color: #585047;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.sh-badge-active {
+    background: #EAF7EE;
+    color: #15803D;
+    border: 1px solid rgba(21, 128, 61, 0.25);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    text-transform: uppercase;
+    display: inline-block;
+}
+
+.sh-roster-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+}
+
+.sh-roster-card {
+    background: #FAF8F5;
+    border: 1px solid #EDE6DC;
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: 0 1px 3px rgba(42, 24, 16, 0.03);
+}
+
+.roster-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid #EDE6DC;
+    padding-bottom: 10px;
+}
+
+.roster-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #EDE6DC;
+    color: #590817;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+}
+
+.roster-avatar.room {
+    border-radius: 8px;
+}
+
+.roster-id {
+    flex: 1;
+}
+
+.roster-name {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: #2A1810;
+    margin: 0;
+}
+
+.roster-spec {
+    font-size: 12px;
+    color: #8E8478;
+}
+
+.roster-stat-line {
+    font-size: 12.5px;
+    color: #585047;
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+}
+
+.roster-schedule-snippet {
+    background: #FFFFFF;
+    border: 1px solid #EDE6DC;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 11.5px;
+    color: #2A1810;
+}
+
+.roster-schedule-snippet.muted {
+    color: #8E8478;
+    font-style: italic;
+}
+
+.count-badge {
+    background: #EDE6DC;
+    color: #590817;
+    border: 1px solid #C69654;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 12px;
+}
+
+/* MODAL & DRAWER */
+.sh-modal-backdrop, .sh-drawer-backdrop {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(42, 24, 16, 0.55);
+    z-index: 1050;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    overflow: hidden;
+}
+
+.sh-modal-container {
+    background: #FFFFFF;
+    width: 90%;
+    max-width: 640px;
+    border-radius: 14px;
+    border: 1px solid #C69654;
+    box-shadow: 0 16px 36px rgba(42, 24, 16, 0.15);
+    max-height: calc(100vh - 32px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.sh-modal-header, .sh-drawer-header {
+    padding: 16px 24px;
+    background: #FAF8F5;
+    border-bottom: 1px solid #EDE6DC;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex: 0 0 auto;
+}
+
+.sh-modal-header h3, .sh-drawer-header h3 {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 19px;
+    font-weight: 700;
+    color: #590817;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sh-modal-close, .sh-drawer-close {
+    background: transparent;
+    border: none;
+    font-size: 24px;
+    line-height: 1;
+    color: #8E8478;
+    cursor: pointer;
+    transition: color 0.15s;
+}
+
+.sh-modal-close:hover, .sh-drawer-close:hover {
+    color: #590817;
+}
+
+.sh-modal-body, .sh-drawer-body {
+    padding: 20px 24px;
+    overflow-y: auto;
+    background: #FFFFFF;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.sh-modal-footer, .sh-drawer-footer {
+    padding: 14px 24px;
+    background: #FAF8F5;
+    border-top: 1px solid #EDE6DC;
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    flex: 0 0 auto;
+}
+
+.sh-drawer {
+    position: fixed;
+    top: 0; right: 0; bottom: 0;
+    width: 440px;
+    max-width: 100vw;
+    background: #FFFFFF;
+    border-left: 1px solid #C69654;
+    box-shadow: -4px 0 24px rgba(42, 24, 16, 0.15);
+    z-index: 1060;
+    display: flex;
+    flex-direction: column;
+}
+
+.drawer-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    letter-spacing: 0.04em;
+    background: #FAF8F5;
+    color: #590817;
+    border: 1px solid #EDE6DC;
+    display: inline-block;
+    margin-bottom: 4px;
+}
+
+.drawer-section {
+    margin-bottom: 20px;
+}
+
+.drawer-section-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #590817;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 10px;
+    border-bottom: 1px solid #EDE6DC;
+    padding-bottom: 4px;
+}
+
+.drawer-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    font-size: 13px;
+}
+
+.drawer-field {
+    display: flex;
+    flex-direction: column;
+}
+
+.drawer-field .field-label {
+    font-size: 11px;
+    color: #8E8478;
+}
+
+.drawer-field .field-val {
+    font-size: 13px;
+    font-weight: 600;
+    color: #2A1810;
+}
+
+.drawer-price-card {
+    background: #FAF8F5;
+    border: 1px solid #EDE6DC;
+    border-radius: 8px;
+    padding: 14px;
+    font-size: 13px;
+}
+
+.drawer-notes-box {
+    background: #FAF8F5;
+    border: 1px solid #EDE6DC;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 13px;
+    color: #585047;
+}
+
+/* FORM CONTROLS */
+.sh-form-group {
+    margin-bottom: 16px;
+}
+
+.sh-form-row {
+    display: flex;
+    gap: 12px;
+}
+
+.sh-form-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #2A1810;
+    margin-bottom: 6px;
+}
+
+.sh-input, .sh-select, .sh-textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid #EDE6DC;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #2A1810;
+    background: #FFFFFF;
+    transition: all 0.15s;
+}
+
+.sh-input:focus, .sh-select:focus, .sh-textarea:focus {
+    outline: none;
+    border-color: #590817;
+    box-shadow: 0 0 0 3px rgba(89, 8, 23, 0.12);
+}
+
+.sh-segmented-control {
+    display: flex;
+    background: #FAF8F5;
+    border: 1px solid #EDE6DC;
+    border-radius: 8px;
+    padding: 3px;
+}
+
+.segment-btn {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #585047;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.segment-btn.active {
+    background: #590817;
+    color: #FAF8F5;
+}
+
+.sh-price-summary-box {
+    background: #FAF8F5;
+    border: 1px solid #EDE6DC;
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 13px;
+    margin-top: 16px;
+}
+
+.price-line {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+    color: #585047;
+}
+
+.total-line {
+    border-top: 1px solid #EDE6DC;
+    padding-top: 8px;
+    margin-top: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #590817;
+}
+
+/* BUTTONS */
+.sh-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.15s ease;
+}
+
+.sh-btn-primary {
+    background: #590817;
+    color: #FAF8F5;
+    border: 1px solid #3B030C;
+}
+
+.sh-btn-primary:hover {
+    background: #721422;
+    color: #FFFFFF;
+}
+
+.sh-btn-outline {
+    background: #FAF8F5;
+    border: 1px solid #EDE6DC;
+    color: #590817;
+}
+
+.sh-btn-outline:hover {
+    background: #EDE6DC;
+    border-color: #590817;
+    color: #590817;
+}
+
+/* ALERTS & EMPTY STATES */
+.sh-alert {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    font-size: 13px;
+}
+
+.sh-alert-success {
+    background: #EAF7EE;
+    border: 1px solid rgba(21, 128, 61, 0.25);
+    color: #15803D;
+}
+
+.sh-alert-danger {
+    background: rgba(89, 8, 23, 0.08);
+    border: 1px solid rgba(89, 8, 23, 0.25);
+    color: #590817;
+}
+
+.sh-alert-content {
+    flex: 1;
+}
+
+.sh-alert-close {
+    background: transparent;
+    border: none;
+    font-size: 18px;
+    color: inherit;
+    cursor: pointer;
+    opacity: 0.7;
+}
+
+.sh-empty-state {
+    background: #FAF8F5;
+    border: 1px dashed #EDE6DC;
+    border-radius: 12px;
+    padding: 48px 24px;
+    text-align: center;
+    color: #585047;
+}
+
+.sh-empty-state .empty-icon {
+    font-size: 36px;
+    color: #590817;
+    margin-bottom: 12px;
+}
+
+.sh-empty-state h3 {
+    font-family: 'Playfair Display', Georgia, serif;
+    color: #590817;
+    font-size: 20px;
+}
+
+.sh-spa-disabled-card {
+    background: #FFFFFF;
+    border: 1px solid #C69654;
+    border-radius: 14px;
+    padding: 48px 32px;
+    text-align: center;
+    max-width: 600px;
+    margin: 40px auto;
+    box-shadow: 0 4px 16px rgba(42, 24, 16, 0.08);
+}
+
+.sh-disabled-icon {
+    margin-bottom: 16px;
+}
+
+.sh-spa-disabled-card h2 {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 24px;
+    color: #590817;
+    margin-bottom: 12px;
+}
+
+.sh-info-callout {
+    background: #FAF8F5;
+    border: 1px solid #EDE6DC;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: #585047;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* RESPONSIVE LAYOUT (Requirement #14) */
+@@media (max-width: 1280px) {
+    .sh-kpi-ribbon {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+@@media (max-width: 1024px) {
+    .sh-spa-container { padding: 16px 20px; }
+    .sh-spa-workspace-grid {
+        grid-template-columns: 1fr;
+    }
+    .sh-kpi-ribbon {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    .sh-appointment-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+    .app-time-cell, .app-pricing-cell {
+        width: 100%;
+        text-align: left;
+        align-items: flex-start;
+    }
+    .app-accent-bar {
+        width: 100%;
+        height: 3px;
+    }
+    .app-billing-line {
+        width: 100%;
+        justify-content: space-between;
+    }
+}
+
+@@media (max-width: 640px) {
+    .sh-kpi-ribbon {
+        grid-template-columns: 1fr 1fr;
+    }
+    .sh-form-row {
+        flex-direction: column;
+        gap: 0;
+    }
+    .sh-form-group.col-6 {
+        width: 100%;
+    }
+    .sh-drawer {
+        width: 100%;
+    }
+    .sh-spa-nav-tabs {
+        flex-wrap: wrap;
+    }
+}
+</style>
+
+<script>
+// SPA DESK OPERATIONAL SCRIPTS
+function openNewAppointmentModal() {
+    document.getElementById('enhancementSnapshotId').value = '';
+    document.getElementById('newAppointmentModal').style.display = 'flex';
+}
+
+function scheduleSpaRequest(snapshotId, checkInId) {
+    openNewAppointmentModal();
+    setGuestType('InHouse');
+    const stayPicker = document.getElementById('stayPicker');
+    if (!stayPicker) return;
+    stayPicker.value = String(checkInId);
+    onStaySelected(stayPicker);
+    document.getElementById('enhancementSnapshotId').value = String(snapshotId);
+}
+
+function closeNewAppointmentModal() {
+    document.getElementById('newAppointmentModal').style.display = 'none';
+}
+
+function setGuestType(type) {
+    document.getElementById('GuestTypeInput').value = type;
+    const btnInHouse = document.getElementById('btnInHouse');
+    const btnWalkIn = document.getElementById('btnWalkIn');
+    const inHouseSection = document.getElementById('inHouseSection');
+    const guestNameInput = document.getElementById('guestNameInput');
+    const guestMobileInput = document.getElementById('guestMobileInput');
+
+    if (type === 'InHouse') {
+        btnInHouse.classList.add('active');
+        btnWalkIn.classList.remove('active');
+        inHouseSection.style.display = 'block';
+    } else {
+        btnWalkIn.classList.add('active');
+        btnInHouse.classList.remove('active');
+        inHouseSection.style.display = 'none';
+        guestNameInput.value = '';
+        guestMobileInput.value = '';
+        const stayPicker = document.getElementById('stayPicker');
+        if (stayPicker) stayPicker.value = '';
+    }
+}
+
+function onStaySelected(selectEl) {
+    const selected = selectEl.options[selectEl.selectedIndex];
+    if (!selected || !selected.value) return;
+
+    const guestName = selected.getAttribute('data-name');
+    const mobile = selected.getAttribute('data-mobile');
+
+    if (guestName) document.getElementById('guestNameInput').value = guestName;
+    if (mobile) document.getElementById('guestMobileInput').value = mobile;
+}
+
+// AUTHORITATIVE PRICING HANDLER (Correction #3)
+function onServiceChanged(selectEl) {
+    const selected = selectEl.options[selectEl.selectedIndex];
+    if (!selected || !selected.value) {
+        document.getElementById('lblBasePrice').innerText = '₹0.00';
+        document.getElementById('lblTaxAmount').innerText = '₹0.00';
+        document.getElementById('lblTotalAmount').innerText = '₹0.00';
+        return;
+    }
+
+    const basePrice = parseFloat(selected.getAttribute('data-price') || '0');
+    const taxAmount = parseFloat(selected.getAttribute('data-tax') || '0');
+    const totalAmount = parseFloat(selected.getAttribute('data-total') || '0');
+
+    document.getElementById('lblBasePrice').innerText = '₹' + basePrice.toLocaleString('en-IN', { minimumFractionDigits: 2 });
+    document.getElementById('lblTaxAmount').innerText = '₹' + taxAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 });
+    document.getElementById('lblTotalAmount').innerText = '₹' + totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 });
+}
+
+// STATUS FILTER FUNCTION
+function filterAppointmentsByStatus(selectedStatus) {
+    const rows = document.querySelectorAll('.sh-appointment-row');
+    rows.forEach(row => {
+        const rowStatus = row.getAttribute('data-status');
+        if (selectedStatus === 'all' || rowStatus.toLowerCase() === selectedStatus.toLowerCase()) {
+            row.style.display = 'flex';
+        } else {
+            row.style.display = 'none';
+        }
+    });
+}
+
+// APPOINTMENT DRAWER LOGIC
+function openAppointmentDrawer(cardEl) {
+    const id = cardEl.getAttribute('data-id');
+    const guest = cardEl.getAttribute('data-guest');
+    const room = cardEl.getAttribute('data-room');
+    const service = cardEl.getAttribute('data-service');
+    const therapist = cardEl.getAttribute('data-therapist');
+    const treatmentRoom = cardEl.getAttribute('data-roomname');
+    const status = cardEl.getAttribute('data-status');
+    const time = cardEl.getAttribute('data-time');
+    const duration = cardEl.getAttribute('data-duration');
+    const buffer = cardEl.getAttribute('data-buffer');
+    const price = parseFloat(cardEl.getAttribute('data-price') || '0');
+    const tax = parseFloat(cardEl.getAttribute('data-tax') || '0');
+    const total = parseFloat(cardEl.getAttribute('data-total') || '0');
+    const notes = cardEl.getAttribute('data-notes');
+    const isInHouse = cardEl.getAttribute('data-isinhouse') === 'true';
+    const isBilled = cardEl.getAttribute('data-isbilled') === 'true';
+    const folioItemId = cardEl.getAttribute('data-folioitemid');
+
+    document.getElementById('drawerGuestName').innerText = guest;
+    const statusBadge = document.getElementById('drawerStatusBadge');
+    statusBadge.innerText = status.toUpperCase();
+    statusBadge.className = 'drawer-badge status-' + status.toLowerCase();
+    document.getElementById('drawerStayTag').innerText = isInHouse ? (room + ' (In-House)') : 'Walk-In Guest';
+
+    document.getElementById('drawerServiceName').innerText = service;
+    document.getElementById('drawerScheduleTime').innerText = time;
+    document.getElementById('drawerDuration').innerText = duration + ' min (+ ' + buffer + ' min buffer)';
+    document.getElementById('drawerTherapist').innerText = therapist || 'Unassigned';
+    document.getElementById('drawerRoom').innerText = treatmentRoom || 'Suite';
+
+    document.getElementById('drawerBasePrice').innerText = '₹' + price.toLocaleString('en-IN', { minimumFractionDigits: 2 });
+    document.getElementById('drawerTax').innerText = '₹' + tax.toLocaleString('en-IN', { minimumFractionDigits: 2 });
+    document.getElementById('drawerTotal').innerText = '₹' + total.toLocaleString('en-IN', { minimumFractionDigits: 2 });
+    document.getElementById('drawerNotes').innerText = notes || 'None provided.';
+
+    // Billing badge
+    const billingBadgeContainer = document.getElementById('drawerBillingBadge');
+    if (isInHouse) {
+        if (isBilled) {
+            billingBadgeContainer.innerHTML = '<span class="app-billing-tag billed"><i class="fa fa-check"></i> Charged to Folio (Item #' + folioItemId + ')</span>';
+        } else if (status === 'Completed') {
+            billingBadgeContainer.innerHTML = '<span class="app-billing-tag pending"><i class="fa fa-warning"></i> Folio Posting Pending</span>';
+        } else {
+            billingBadgeContainer.innerHTML = '<span class="app-billing-tag room-charge"><i class="fa fa-credit-card"></i> Ready to Bill to Room Folio upon Completion</span>';
+        }
+    } else {
+        billingBadgeContainer.innerHTML = '<span class="app-billing-tag walkin"><i class="fa fa-ticket"></i> Walk-In (Settlement at Desk Deferred)</span>';
+    }
+
+    // Contextual actions
+    const canPerform = @(Model.CanPerformTreatmentActions ? "true" : "false");
+    const canCancel = @(Model.CanCancel ? "true" : "false");
+    const actionContainer = document.getElementById('drawerActionContainer');
+    actionContainer.innerHTML = '';
+
+    const antiForgery = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+
+    if (canPerform && (status === 'Confirmed' || status === 'Requested')) {
+        actionContainer.innerHTML += `
+            <form method="post" action="/Spa/StartTreatment">
+                <input type="hidden" name="__RequestVerificationToken" value="${antiForgery}" />
+                <input type="hidden" name="id" value="${id}" />
+                <button type="submit" class="sh-btn sh-btn-primary w-100"><i class="fa fa-play"></i> Start Treatment (In Service)</button>
+            </form>
+        `;
+    }
+
+    if (canPerform && status === 'InService') {
+        actionContainer.innerHTML += `
+            <form method="post" action="/Spa/CompleteTreatment">
+                <input type="hidden" name="__RequestVerificationToken" value="${antiForgery}" />
+                <input type="hidden" name="id" value="${id}" />
+                <button type="submit" class="sh-btn sh-btn-primary w-100"><i class="fa fa-check-circle"></i> Complete Treatment &amp; Post Folio</button>
+            </form>
+        `;
+    }
+
+    if (canPerform && isInHouse && status === 'Completed' && !isBilled) {
+        // Recovery-only action (Correction #6)
+        actionContainer.innerHTML += `
+            <form method="post" action="/Spa/RecoverFolioPosting">
+                <input type="hidden" name="__RequestVerificationToken" value="${antiForgery}" />
+                <input type="hidden" name="id" value="${id}" />
+                <button type="submit" class="sh-btn sh-btn-outline w-100"><i class="fa fa-refresh"></i> [Recovery] Post Pending Charge to Folio</button>
+            </form>
+        `;
+    }
+
+    if (canCancel && (status === 'Confirmed' || status === 'Requested' || status === 'InService')) {
+        actionContainer.innerHTML += `
+            <div class="d-flex gap-2">
+                <form method="post" action="/Spa/CancelOrNoShow" class="flex-1" onsubmit="return confirm('Confirm cancellation for this appointment?');">
+                    <input type="hidden" name="__RequestVerificationToken" value="${antiForgery}" />
+                    <input type="hidden" name="id" value="${id}" />
+                    <input type="hidden" name="targetStatus" value="Cancelled" />
+                    <button type="submit" class="sh-btn sh-btn-outline w-100"><i class="fa fa-times"></i> Cancel</button>
+                </form>
+                <form method="post" action="/Spa/CancelOrNoShow" class="flex-1" onsubmit="return confirm('Mark this guest as No-Show?');">
+                    <input type="hidden" name="__RequestVerificationToken" value="${antiForgery}" />
+                    <input type="hidden" name="id" value="${id}" />
+                    <input type="hidden" name="targetStatus" value="NoShow" />
+                    <button type="submit" class="sh-btn sh-btn-outline w-100"><i class="fa fa-user-times"></i> No-Show</button>
+                </form>
+            </div>
+        `;
+    }
+
+    if (status === 'Completed' || status === 'Cancelled' || status === 'NoShow') {
+        if (!actionContainer.innerHTML) {
+            actionContainer.innerHTML = '<div class="text-center text-muted small py-2"><i class="fa fa-lock"></i> Terminal State &mdash; Record is locked.</div>';
+        }
+    }
+
+    document.getElementById('appointmentDrawerBackdrop').style.display = 'block';
+    document.getElementById('appointmentDrawer').style.display = 'flex';
+}
+
+function closeAppointmentDrawer() {
+    document.getElementById('appointmentDrawerBackdrop').style.display = 'none';
+    document.getElementById('appointmentDrawer').style.display = 'none';
+}
+</script>

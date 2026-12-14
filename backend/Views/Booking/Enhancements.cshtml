@@ -1,0 +1,257 @@
+@model Dotnetdashboard.ViewModels.Booking.BookingEnhancementSelectionViewModel
+@{
+    Layout = "_PalaceLayout";
+    ViewData["Title"] = $"Enhance Your Stay · {Model.Search.PropertyName}";
+}
+
+<section class="booking-journey-container">
+    <div class="booking-stepper-header">
+        <div class="booking-stepper-brand">
+            <span class="booking-property-badge">@Model.Search.PropertyName · @Model.CategoryName</span>
+            <h1 class="booking-stepper-title">Curated Experiences &amp; Add-Ons</h1>
+            <p class="booking-stepper-subtitle">Tailor your stay with bespoke wellness rituals, airport chauffeurs, and artisanal dining packages.</p>
+        </div>
+
+        <div class="booking-stepper-nav" aria-label="Booking Progress">
+            <a asp-action="Index" asp-route-propertyId="@Model.Search.PropertyId" class="step-item completed">
+                <span class="step-num">✓</span>
+                <span class="step-label">Stay</span>
+            </a>
+            <div class="step-line active"></div>
+            <a asp-action="Rooms"
+               asp-route-propertyId="@Model.Search.PropertyId"
+               asp-route-checkIn="@Model.Search.CheckInDate.ToString("yyyy-MM-dd")"
+               asp-route-checkOut="@Model.Search.CheckOutDate.ToString("yyyy-MM-dd")"
+               asp-route-adults="@Model.Search.Adults"
+               asp-route-children="@Model.Search.Children"
+               class="step-item completed">
+                <span class="step-num">✓</span>
+                <span class="step-label">Suites</span>
+            </a>
+            <div class="step-line active"></div>
+            <div class="step-item active">
+                <span class="step-num">3</span>
+                <span class="step-label">Add-Ons</span>
+            </div>
+            <div class="step-line"></div>
+            <div class="step-item">
+                <span class="step-num">4</span>
+                <span class="step-label">Details</span>
+            </div>
+            <div class="step-line"></div>
+            <div class="step-item">
+                <span class="step-num">5</span>
+                <span class="step-label">Review</span>
+            </div>
+        </div>
+    </div>
+
+    <form asp-action="ProceedToGuestDetails" method="post" id="enhancementsForm">
+        <input type="hidden" name="propertyId" value="@Model.Search.PropertyId" />
+        <input type="hidden" name="categoryId" value="@Model.RoomCategoryId" />
+        <input type="hidden" name="checkIn" value="@Model.Search.CheckInDate.ToString("yyyy-MM-dd")" />
+        <input type="hidden" name="checkOut" value="@Model.Search.CheckOutDate.ToString("yyyy-MM-dd")" />
+        <input type="hidden" name="adults" value="@Model.Search.Adults" />
+        <input type="hidden" name="children" value="@Model.Search.Children" />
+        <input type="hidden" name="selectedEnhancementsJson" id="selectedEnhancementsJson" value="[]" />
+
+        <div class="booking-enhancements-layout">
+            <div class="enhancements-list">
+                @if (Model.AvailableEnhancements.Count == 0)
+                {
+                    <div class="enhancement-empty-box">
+                        <p>No additional enhancements are currently configured for this property. You may proceed to guest details.</p>
+                    </div>
+                }
+                else
+                {
+                    @foreach (var item in Model.AvailableEnhancements)
+                    {
+                        var pricingHint = item.PricingType switch
+                        {
+                            Dotnetdashboard.Domain.Configuration.BookingEnhancementPricingType.FixedPerBooking => "Fixed per booking",
+                            Dotnetdashboard.Domain.Configuration.BookingEnhancementPricingType.PerNight => "Per night",
+                            Dotnetdashboard.Domain.Configuration.BookingEnhancementPricingType.PerGuest => "Per guest",
+                            Dotnetdashboard.Domain.Configuration.BookingEnhancementPricingType.PerGuestPerNight => "Per guest / night",
+                            Dotnetdashboard.Domain.Configuration.BookingEnhancementPricingType.ComplimentaryOrRequest => "Complimentary Request",
+                            _ => ""
+                        };
+
+                        <div class="enhancement-card @(!item.IsGuaranteed ? "enhancement-card--request" : "")" data-enhancement-id="@item.Id">
+                            <div class="enhancement-card__left">
+                                <label class="enhancement-checkbox-label">
+                                    <input type="checkbox"
+                                           class="enhancement-toggle"
+                                           data-id="@item.Id"
+                                           data-code="@item.Code"
+                                           data-price="@item.Price"
+                                           data-pricing-type="@item.PricingType"
+                                           data-guaranteed="@item.IsGuaranteed.ToString().ToLowerInvariant()"
+                                           id="enhancementCheckbox_@item.Id" />
+                                    <span class="custom-checkbox"></span>
+                                </label>
+                            </div>
+
+                            <div class="enhancement-card__body">
+                                <div class="enhancement-card__header">
+                                    <div class="enhancement-card__title-row">
+                                        <h4 class="enhancement-title">@item.DisplayName</h4>
+                                        @if (item.IsGuaranteed)
+                                        {
+                                            <span class="badge-guaranteed">CONFIRMED UPON BOOKING</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge-request">REQUEST · SUBJECT TO AVAILABILITY</span>
+                                        }
+                                    </div>
+                                    <span class="enhancement-category-pill">@item.Category</span>
+                                </div>
+
+                                <p class="enhancement-desc">@item.Description</p>
+
+                                @if (!string.IsNullOrWhiteSpace(item.TermsAndNotes))
+                                {
+                                    <div class="enhancement-terms">✦ @item.TermsAndNotes</div>
+                                }
+
+                                <div class="enhancement-pricing-row">
+                                    <div class="enhancement-price-display">
+                                        @if (item.Price > 0)
+                                        {
+                                            <span class="price-val">₹@item.Price.ToString("N0")</span>
+                                            <span class="price-type">@pricingHint</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="price-free">Complimentary / Included</span>
+                                        }
+                                    </div>
+
+                                    @if (item.PricingType != Dotnetdashboard.Domain.Configuration.BookingEnhancementPricingType.ComplimentaryOrRequest)
+                                    {
+                                        <div class="enhancement-qty-control" style="display:none;" id="qtyWrap_@item.Id">
+                                            <label for="qtyInput_@item.Id" class="qty-label">Qty:</label>
+                                            <input type="number" id="qtyInput_@item.Id" class="enhancement-qty-input" min="1" max="10" value="1" data-id="@item.Id" />
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+
+            <!-- Sticky Summary Sidebar -->
+            <div class="booking-sidebar">
+                <div class="sidebar-card">
+                    <h3 class="sidebar-title">Stay Summary</h3>
+                    
+                    <div class="summary-line">
+                        <span class="summary-key">Suite</span>
+                        <span class="summary-val font-semibold">@Model.CategoryName</span>
+                    </div>
+                    <div class="summary-line">
+                        <span class="summary-key">Dates</span>
+                        <span class="summary-val">@Model.Search.CheckInDate.ToString("dd MMM") - @Model.Search.CheckOutDate.ToString("dd MMM yyyy")</span>
+                    </div>
+                    <div class="summary-line">
+                        <span class="summary-key">Duration</span>
+                        <span class="summary-val">@Model.Search.Nights Night(s)</span>
+                    </div>
+                    <div class="summary-line">
+                        <span class="summary-key">Guests</span>
+                        <span class="summary-val">@Model.Search.Adults Adult(s)@(Model.Search.Children > 0 ? $", {Model.Search.Children} Child(ren)" : "")</span>
+                    </div>
+
+                    <hr class="summary-divider" />
+
+                    <div class="summary-line">
+                        <span class="summary-key">Suite Tariff (@Model.Search.Nights nights)</span>
+                        <span class="summary-val">₹@Model.RoomTotalAmount.ToString("N0")</span>
+                    </div>
+
+                    <div id="selectedEnhancementsSummary">
+                        <!-- Populated by JS -->
+                    </div>
+
+                    <div class="summary-line" style="margin-top: 10px; font-size: 13px; color: #7a6e65;">
+                        <span class="summary-key">Statutory GST</span>
+                        <span class="summary-val">Calculated at Review</span>
+                    </div>
+
+                    <div class="sidebar-actions">
+                        <button type="submit" class="booking-primary-btn w-full" id="continueToGuestDetailsBtn">
+                            <span>Continue to Guest Details</span>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <div class="booking-footer-actions">
+        <a asp-action="Rooms"
+           asp-route-propertyId="@Model.Search.PropertyId"
+           asp-route-checkIn="@Model.Search.CheckInDate.ToString("yyyy-MM-dd")"
+           asp-route-checkOut="@Model.Search.CheckOutDate.ToString("yyyy-MM-dd")"
+           asp-route-adults="@Model.Search.Adults"
+           asp-route-children="@Model.Search.Children"
+           class="booking-back-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            <span>Back to Suite Selection</span>
+        </a>
+    </div>
+</section>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const checkboxes = document.querySelectorAll('.enhancement-toggle');
+        const qtyInputs = document.querySelectorAll('.enhancement-qty-input');
+        const jsonInput = document.getElementById('selectedEnhancementsJson');
+        const summaryContainer = document.getElementById('selectedEnhancementsSummary');
+
+        function updateSelection() {
+            const list = [];
+            summaryContainer.innerHTML = '';
+
+            checkboxes.forEach(cb => {
+                const id = parseInt(cb.dataset.id);
+                const qtyWrap = document.getElementById('qtyWrap_' + id);
+
+                if (cb.checked) {
+                    if (qtyWrap) qtyWrap.style.display = 'flex';
+                    const qtyInp = document.getElementById('qtyInput_' + id);
+                    const qty = qtyInp ? parseInt(qtyInp.value) || 1 : 1;
+
+                    list.push({
+                        EnhancementId: id,
+                        Quantity: qty,
+                        GuestNotes: ''
+                    });
+
+                    // Add line to summary
+                    const card = cb.closest('.enhancement-card');
+                    const name = card.querySelector('.enhancement-title').textContent;
+                    const price = parseFloat(cb.dataset.price) || 0;
+                    const isGuaranteed = cb.dataset.guaranteed === 'true';
+
+                    const row = document.createElement('div');
+                    row.className = 'summary-line text-sm';
+                    row.innerHTML = `<span class="summary-key">${name} (${isGuaranteed ? 'Confirmed' : 'Request'})</span>
+                                     <span class="summary-val">${price > 0 ? '₹' + price.toLocaleString() : 'Included'}</span>`;
+                    summaryContainer.appendChild(row);
+                } else {
+                    if (qtyWrap) qtyWrap.style.display = 'none';
+                }
+            });
+
+            jsonInput.value = JSON.stringify(list);
+        }
+
+        checkboxes.forEach(cb => cb.addEventListener('change', updateSelection));
+        qtyInputs.forEach(qi => qi.addEventListener('input', updateSelection));
+        updateSelection();
+    });
+</script>

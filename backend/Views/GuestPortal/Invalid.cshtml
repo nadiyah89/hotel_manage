@@ -1,0 +1,44 @@
+@model string
+@{
+    Layout = "~/Views/Shared/_GuestLayout.cshtml";
+    ViewData["Title"] = "Guest Access Unavailable";
+    var safeMessage = string.IsNullOrWhiteSpace(Model)
+        ? "This guest access link cannot be used right now."
+        : Model;
+}
+
+<section class="guest-invalid-shell">
+    <article class="guest-invalid-card" role="status" aria-live="polite">
+        <div class="guest-invalid-icon" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+                <circle cx="48" cy="48" r="44" stroke="#b8863b" stroke-width="4" stroke-dasharray="8 4" opacity=".5"/>
+                <circle cx="48" cy="48" r="32" fill="rgba(184,134,59,.10)"/>
+                <path d="M48 28 L48 54" stroke="#b8863b" stroke-width="5" stroke-linecap="round"/>
+                <circle cx="48" cy="66" r="3.5" fill="#b8863b"/>
+            </svg>
+        </div>
+        <img src="/uploads/brand/sharannos-logo-transparent.png" alt="SharannOS" class="guest-invalid-logo" />
+        <h1>Guest access unavailable</h1>
+        <p class="guest-invalid-message">@safeMessage</p>
+        <div class="guest-invalid-guidance">
+            <div class="guest-invalid-guidance-row">
+                <i class="fa fa-shield" aria-hidden="true"></i>
+                <div>
+                    <strong>Your privacy is protected</strong>
+                    <span>For your privacy, retired, expired, or malformed access links are never opened on this device.</span>
+                </div>
+            </div>
+            <div class="guest-invalid-guidance-row">
+                <i class="fa fa-bell-o" aria-hidden="true"></i>
+                <div>
+                    <strong>Contact Front Desk</strong>
+                    <span>Our team will issue a fresh room service QR or guest access link within moments.</span>
+                </div>
+            </div>
+        </div>
+        <div class="guest-invalid-footer">
+            <i class="fa fa-diamond" aria-hidden="true"></i>
+            <span>SharannOS — Premium Palace Services</span>
+        </div>
+    </article>
+</section>

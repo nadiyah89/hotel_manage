@@ -1,0 +1,986 @@
+@model Dotnetdashboard.ViewModels.GuestPortal.GuestPortalPageViewModel
+@using Dotnetdashboard.Domain.Dining
+@using Dotnetdashboard.Domain.Operations
+@{
+    Layout = "~/Views/Shared/_GuestLayout.cshtml";
+    ViewData["Title"] = $"{Model.Hotel.HotelName} Guest Portal";
+    var itemIndex = 0;
+    var stay = Model.Stay;
+    var room = Model.Room;
+    var currentHour = DateTime.Now.Hour;
+    var guestGreeting = currentHour switch
+    {
+        >= 5 and < 12 => "Good morning",
+        >= 12 and < 17 => "Good afternoon",
+        >= 17 and < 22 => "Good evening",
+        _ => "Welcome"
+    };
+    var activeOrderCount = Model.RecentOrders.Count(o =>
+        !string.Equals(o.Status, "Delivered", StringComparison.OrdinalIgnoreCase) &&
+        !string.Equals(o.Status, "Cancelled", StringComparison.OrdinalIgnoreCase));
+    var activeRequestCount = Model.RecentRequests.Count(r =>
+        !string.Equals(r.Status, GuestRequestStatus.Completed, StringComparison.OrdinalIgnoreCase) &&
+        !string.Equals(r.Status, GuestRequestStatus.Cancelled, StringComparison.OrdinalIgnoreCase));
+}
+
+<section class="guest-app-shell">
+    <header class="guest-mobile-topbar">
+        <a href="#home" aria-label="Back to home"><i class="fa fa-angle-left"></i></a>
+        <img src="/uploads/brand/sharannos-logo-transparent.png" alt="SharannOS" />
+            <span>@(room != null ? $"Room {room.Name}" : (Model.DiningTable != null ? $"Table {Model.DiningTable.TableCode}" : (Model.Venue?.Name ?? "Guest")))</span>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(Model.AlertSuccess))
+    {
+        <div class="guest-alert success"><i class="fa fa-check-circle"></i> @Model.AlertSuccess</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.AlertError))
+    {
+        <div class="guest-alert danger"><i class="fa fa-exclamation-triangle"></i> @Model.AlertError</div>
+    }
+
+    @if (Model.IsServiceDisabled)
+    {
+        <div class="guest-alert danger service-disabled">
+            <i class="fa fa-ban"></i> <strong>Service Unavailable</strong>: @(Model.DisabledReason ?? "This service is currently disabled for this property.")
+        </div>
+    }
+
+    <section class="guest-home-hero" id="home">
+        <div class="guest-hero-shade">
+            <img src="/uploads/brand/sharannos-logo-transparent.png" alt="SharannOS" />
+            <p>@guestGreeting. Luxury stays. Seamless experiences.</p>
+            <h1>@(Model.IsPublicHotelInfo ? "Hotel Information" : $"Welcome, {(stay?.GuestName ?? "Guest")}")</h1>
+            <span>
+                @if (Model.DiningTable != null)
+                {
+                    @($"{Model.Venue?.Name} • Table {Model.DiningTable.TableCode}")
+                }
+                else if (Model.Venue != null)
+                {
+                    @($"{Model.Venue.Name} • Dining Menu")
+                }
+                else
+                {
+                    @(room != null ? $"Room {room.Name}" : Model.Context) @: &bull; @(stay != null ? $"{stay.CheckInDate:dd MMM} - {stay.CheckOutDate:dd MMM}" : "No Active Stay Registered")
+                }
+            </span>
+        </div>
+    </section>
+
+    @if (!Model.HasStay && !Model.IsVenueDining && !Model.IsTableDining && !Model.IsPublicHotelInfo)
+    {
+        <div class="guest-stay-notice">
+            <div>
+                <i class="fa fa-info-circle"></i>
+                <strong>Room @(room?.Name ?? "") &mdash; No Active In-House Stay</strong>
+            </div>
+            <p>This room currently does not have an active checked-in guest. In-room dining and room charges will activate once your stay is checked in by Front Desk.</p>
+        </div>
+    }
+
+    @if (Model.IsPublicHotelInfo || Model.IsVenueDining || Model.IsTableDining)
+    {
+        <section class="guest-panel" id="hotel-info" aria-label="Hotel information">
+            <div class="guest-panel-heading">
+                <div>
+                    <span>Hotel Information</span>
+                    <h2>Your digital compendium for safe guest-facing services.</h2>
+                </div>
+                <i class="fa fa-info-circle guest-panel-icon"></i>
+            </div>
+            <div class="guest-service-grid">
+                <article class="guest-service-action"><i class="fa fa-phone"></i> Front Desk: @Model.Hotel.ContactNo</article>
+                <article class="guest-service-action"><i class="fa fa-cutlery"></i> Dining: @(Model.Settings.EnableRestaurantPos ? "Available" : "Currently unavailable")</article>
+                <article class="guest-service-action"><i class="fa fa-heartbeat"></i> Spa: @(Model.Settings.EnableSpaModule ? "Available" : "Currently unavailable")</article>
+                <article class="guest-service-action"><i class="fa fa-shopping-bag"></i> Laundry: @(Model.Settings.EnableLaundryService ? "Available" : "Currently unavailable")</article>
+                <article class="guest-service-action"><i class="fa fa-car"></i> Transport: @(Model.Settings.EnableTransportService ? "Available" : "Currently unavailable")</article>
+                @if (!string.IsNullOrWhiteSpace(Model.Hotel.Web) && Model.Hotel.Web.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                {
+                    <a class="guest-service-action" href="@Model.Hotel.Web" rel="noopener noreferrer"><i class="fa fa-globe"></i> Visit Hotel Website</a>
+                }
+            </div>
+        </section>
+    }
+
+    <!-- Quick Service Launcher -->
+    <section class="guest-service-launcher" aria-label="Guest services">
+        @foreach (var service in Model.Services.Take(8))
+        {
+            <form asp-action="RequestService" method="post" class="guest-launch-card">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Token" value="@Model.Token" />
+                <input type="hidden" name="Category" value="@service.Category" />
+                @if (service.RequiresDetails)
+                {
+                    <input type="hidden" name="Description" value="@service.Title" />
+                }
+                <button type="submit" @(Model.HasStay ? "" : "disabled")>
+                    <i class="fa @service.Icon"></i>
+                    <span>@service.Title</span>
+                </button>
+            </form>
+        }
+    </section>
+
+    <section class="guest-panel guest-my-stay" id="stay" aria-label="My stay">
+        <div class="guest-panel-heading">
+            <div>
+                <span>My Stay</span>
+                <h2>Your room, service and dining at a glance.</h2>
+            </div>
+            <i class="fa fa-diamond guest-panel-icon"></i>
+        </div>
+        <div class="guest-stay-grid">
+            <div class="guest-stay-tile">
+                <span>Room</span>
+                <strong>@(room != null ? room.Name : "Awaiting room")</strong>
+                <small>@(room?.RoomType ?? Model.Context)</small>
+            </div>
+            <div class="guest-stay-tile">
+                <span>Stay Window</span>
+                <strong>@(stay != null ? $"{stay.CheckInDate:dd MMM} - {stay.CheckOutDate:dd MMM}" : "Not checked in")</strong>
+                <small>@(Model.HasStay ? "Front Desk verified" : "Services unlock after check-in")</small>
+            </div>
+            <div class="guest-stay-tile">
+                <span>Open Service</span>
+                <strong>@activeRequestCount</strong>
+                <small>@(activeRequestCount == 1 ? "request in progress" : "requests in progress")</small>
+            </div>
+            <div class="guest-stay-tile">
+                <span>Dining</span>
+                        <strong>@activeOrderCount</strong>
+                        <small>@(Model.IsTableDining ? "table dining orders" : (Model.PendingPaymentOrder != null ? "payment verification pending" : "active room orders"))</small>
+            </div>
+        </div>
+    </section>
+
+    <!-- 1. FOOD & IN-ROOM DINING SECTION -->
+    <section class="guest-panel" id="menu">
+        <div class="guest-panel-heading">
+            <div>
+                <span>Food &amp; Dining</span>
+                <h2>@(Model.IsTableDining ? $"Ordering for Table {Model.DiningTable?.TableCode}" : (Model.IsVenueDining ? $"{Model.Venue?.Name} menu" : "Exquisite flavours, delivered to your room."))</h2>
+            </div>
+            <a href="tel:@Model.Hotel.ContactNo" aria-label="Call hotel"><i class="fa fa-phone"></i></a>
+        </div>
+
+        @if (Model.CanOrderFood && Model.MenuSections.Any())
+        {
+            <form asp-action="OrderFood" method="post" id="guestFoodOrderForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Token" value="@Model.Token" />
+                <input type="hidden" name="ClientRequestId" value="@Guid.NewGuid().ToString("N")" />
+
+                <div class="guest-category-pills" aria-label="Menu categories">
+                    <a class="active" href="#menu">All</a>
+                    @foreach (var menuGroup in Model.MenuSections)
+                    {
+                        var menuAnchor = menuGroup.Name.Replace(" ", "-").Replace("&", "and");
+                        <a href="#menu-@menuAnchor">@menuGroup.Name</a>
+                    }
+                </div>
+
+                @foreach (var menuGroup in Model.MenuSections)
+                {
+                    var menuSectionId = menuGroup.Name.Replace(" ", "-").Replace("&", "and");
+                    <h3 class="guest-menu-heading" id="menu-@menuSectionId">@menuGroup.Name</h3>
+                    <div class="guest-menu-list">
+                        @foreach (var item in menuGroup.Items)
+                        {
+                            var image = !string.IsNullOrWhiteSpace(item.ImagePath) ? item.ImagePath : FoodFallbackFor(item);
+                            <article class="guest-menu-card" data-menu-item>
+                                <div class="guest-food-media">
+                                    <img src="@image" alt="@item.Name" loading="lazy" decoding="async"
+                                         onerror="this.setAttribute('data-error','1');this.nextElementSibling.style.display='flex';" />
+                                    <div class="guest-food-placeholder" aria-hidden="true" style="display:none"><i class="fa fa-cutlery"></i></div>
+                                </div>
+                                <div class="guest-menu-copy">
+                                    <strong>@item.Name</strong>
+                                    <p>@item.Description</p>
+                                    <div class="guest-menu-meta">
+                                        <span>@item.Category</span>
+                                        <span>@item.PrepMinutes min</span>
+                                        @if (item.BaseFoodType == BaseFoodType.Vegetarian)
+                                        {
+                                            <span class="veg">Veg</span>
+                                        }
+                                        else if (item.BaseFoodType == BaseFoodType.NonVegetarian)
+                                        {
+                                            <span class="nonveg">Non-veg</span>
+                                        }
+                                        @if ((item.DietaryFlags & DietaryFlags.Jain) == DietaryFlags.Jain)
+                                        {
+                                            <span>Jain</span>
+                                        }
+                                    </div>
+                                    <b>&#8377; @item.Price.ToString("0")</b>
+                                </div>
+                                <div class="guest-stepper">
+                                    <input type="hidden" name="Items[@itemIndex].FoodItemId" value="@item.Id" />
+                                    <button type="button" data-step="-1" aria-label="Remove @item.Name">-</button>
+                                    <input type="number" min="0" max="9" name="Items[@itemIndex].Quantity" value="0" data-price="@item.Price" aria-label="@item.Name quantity" />
+                                    <button type="button" data-step="1" aria-label="Add @item.Name">+</button>
+                                </div>
+                            </article>
+                            itemIndex++;
+                        }
+                    </div>
+                }
+
+                <section class="guest-cart-panel" id="cart" aria-label="Your cart">
+                    <div>
+                        <span>Your Cart</span>
+                        <strong><span id="guestCartItems">0</span> item(s)</strong>
+                    </div>
+                    <div class="guest-cart-lines" id="guestCartLines">Add dishes from the menu.</div>
+                    <div class="guest-cart-total-row">
+                        <span>Subtotal</span>
+                        <strong>&#8377; <span id="guestCartSubtotal">0</span></strong>
+                    </div>
+                    <div class="guest-cart-total-row">
+                        <span>Taxes &amp; charges</span>
+                        <strong>As per hotel folio</strong>
+                    </div>
+                    <div class="guest-payment-selector">
+                        <label><input type="radio" name="PaymentMethod" value="Bill To Room" checked /> Bill to room</label>
+                        <label><input type="radio" name="PaymentMethod" value="UPI QR" /> UPI QR</label>
+                        <label class="@(Model.IsGatewayConfigured ? "" : "is-disabled")"><input type="radio" name="PaymentMethod" value="Online Gateway" @(Model.IsGatewayConfigured ? "" : "disabled") /> Online gateway</label>
+                    </div>
+                    <label class="guest-note-label" for="orderNotes">Chef notes</label>
+                    <textarea id="orderNotes" name="Notes" rows="2" placeholder="Allergies, spice level, service timing..."></textarea>
+                    <div class="guest-cart-total-row">
+                        <span>Grand Total</span>
+                        <strong>&#8377; <span id="guestCartTotal">0</span></strong>
+                    </div>
+                    <button class="guest-primary-btn" type="submit" @((Model.HasStay || Model.IsVenueDining || Model.IsTableDining) ? "" : "disabled")>Proceed to Checkout</button>
+                </section>
+            </form>
+        }
+        else
+        {
+            <p class="guest-muted">The room-service menu is not available right now.</p>
+        }
+    </section>
+
+    @if (Model.Settings.EnableLaundryService)
+    {
+        <section class="guest-panel" id="laundry" style="background:#FFF;border:1px solid #E2E8F0;border-radius:12px;padding:20px;margin-bottom:24px;box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+            <div class="guest-panel-heading" style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;">
+                <div>
+                    <span style="font-size:0.75rem;text-transform:uppercase;color:#718096;font-weight:700;letter-spacing:0.5px;">Valet Garment Care</span>
+                    <h2 style="font-family:var(--sh-font-serif);color:#590817;font-size:1.3rem;margin:4px 0 0;">Laundry, Dry Cleaning &amp; Pressing</h2>
+                </div>
+                <i class="fa fa-tshirt" style="font-size:1.8rem;color:#C5A059;"></i>
+            </div>
+
+            <!-- Price list catalogue preview -->
+            @if (Model.LaundryItems.Any())
+            {
+                <div style="margin-bottom:16px;background:#FAF8F5;border:1px solid #E2E8F0;border-radius:8px;padding:12px;">
+                    <div style="font-size:0.78rem;font-weight:700;color:#590817;margin-bottom:8px;text-transform:uppercase;">Valet Price List &amp; Turnaround</div>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(200px, 1fr));gap:8px;">
+                        @foreach (var item in Model.LaundryItems.Where(i => i.IsActive))
+                        {
+                            <div style="background:#FFF;border:1px solid #E2E8F0;border-radius:6px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;">
+                                <div>
+                                    <div style="font-weight:600;font-size:0.82rem;color:#2D3748;">@item.DisplayName</div>
+                                    <div style="font-size:0.72rem;color:#718096;">@item.ServiceType &bull; ~@item.EstimatedTurnaroundHours hrs</div>
+                                </div>
+                                <strong style="color:#590817;font-size:0.85rem;">₹@item.Price.ToString("N0")</strong>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+
+            <!-- Pickup Request Form -->
+            <form asp-action="RequestLaundry" method="post" style="display:flex;flex-direction:column;gap:12px;">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Token" value="@Model.Token" />
+                <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));gap:10px;">
+                    <div>
+                        <label style="font-size:0.78rem;font-weight:600;color:#4A5568;display:block;margin-bottom:4px;">Service Type</label>
+                        <select name="ServiceType" class="form-select form-select-sm" style="width:100%;border-radius:6px;border:1px solid #CBD5E0;padding:6px 10px;">
+                            <option value="Laundry">Regular Laundry (Wash &amp; Fold)</option>
+                            <option value="DryCleaning">Dry Cleaning</option>
+                            <option value="Pressing">Steam Pressing Only</option>
+                            <option value="Express">Express Same-Day Valet</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:0.78rem;font-weight:600;color:#4A5568;display:block;margin-bottom:4px;">Approximate Pieces</label>
+                        <input type="number" name="ItemCount" value="1" min="1" max="50" class="form-control form-control-sm" style="width:100%;border-radius:6px;border:1px solid #CBD5E0;padding:6px 10px;" />
+                    </div>
+                </div>
+                <div>
+                    <label style="font-size:0.78rem;font-weight:600;color:#4A5568;display:block;margin-bottom:4px;">Garment Details &amp; Special Care</label>
+                    <textarea name="ItemDetails" rows="2" placeholder="e.g. 2 cotton shirts, 1 trousers, please starch collars..." style="width:100%;border-radius:6px;border:1px solid #CBD5E0;padding:8px;font-size:0.82rem;"></textarea>
+                </div>
+                <button type="submit" class="guest-primary-btn" style="background:#590817;color:#FFF;border:none;border-radius:6px;padding:10px;font-weight:600;cursor:pointer;" @(Model.HasStay ? "" : "disabled")>
+                    <i class="fa fa-hand-holding"></i> Request Valet Pickup
+                </button>
+            </form>
+
+            <!-- Resident Active Laundry Orders -->
+            @if (Model.GuestLaundryOrders.Any())
+            {
+                <div style="margin-top:16px;border-top:1px solid #E2E8F0;padding-top:12px;">
+                    <div style="font-size:0.75rem;font-weight:700;color:#718096;text-transform:uppercase;margin-bottom:8px;">Your Active Laundry Requests</div>
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                        @foreach (var o in Model.GuestLaundryOrders)
+                        {
+                            <div style="background:#FAF8F5;border:1px solid #E2E8F0;border-radius:6px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;">
+                                <div>
+                                    <div style="font-weight:600;font-size:0.82rem;color:#2D3748;">Order #@o.Id &bull; @o.ItemCount item(s) (@o.ServiceType)</div>
+                                    <div style="font-size:0.72rem;color:#718096;">@o.CreatedAt.ToString("dd-MMM HH:mm") &bull; ₹@o.TotalAmount.ToString("N2")</div>
+                                </div>
+                                <span style="font-size:0.72rem;padding:3px 8px;border-radius:12px;font-weight:600;background:@(o.Status == "Delivered" ? "#D1FAE5" : o.Status == "Ready" ? "#FEF3C7" : "#DBEAFE");color:@(o.Status == "Delivered" ? "#065F46" : o.Status == "Ready" ? "#92400E" : "#1E40AF");">
+                                    @o.Status
+                                </span>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </section>
+    }
+
+    @if (Model.Settings.EnableSpaModule)
+    {
+        <section class="guest-panel" id="spa" style="background:#FFF;border:1px solid #E2E8F0;border-radius:12px;padding:20px;margin-bottom:24px;box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+            <div class="guest-panel-heading" style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;">
+                <div>
+                    <span style="font-size:0.75rem;text-transform:uppercase;color:#718096;font-weight:700;letter-spacing:0.5px;">Wellness &amp; Rejuvenation</span>
+                    <h2 style="font-family:var(--sh-font-serif);color:#590817;font-size:1.3rem;margin:4px 0 0;">Spa &amp; Holistic Treatments</h2>
+                </div>
+                <i class="fa fa-spa" style="font-size:1.8rem;color:#C5A059;"></i>
+            </div>
+
+            <!-- Treatments Catalog -->
+            @if (Model.SpaServices.Any())
+            {
+                <div style="margin-bottom:16px;display:grid;grid-template-columns:repeat(auto-fill, minmax(240px, 1fr));gap:10px;">
+                    @foreach (var s in Model.SpaServices.Where(s => s.IsActive))
+                    {
+                        var totalWithTax = s.Price + decimal.Round(s.Price * 0.18m, 2, MidpointRounding.AwayFromZero);
+                        <div style="background:#FAF8F5;border:1px solid #E2E8F0;border-radius:8px;padding:12px;">
+                            <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                                <div style="font-weight:600;font-size:0.85rem;color:#590817;">@s.Name</div>
+                                <span style="font-size:0.68rem;background:#E2E8F0;color:#4A5568;padding:2px 6px;border-radius:4px;">@s.Category</span>
+                            </div>
+                            <div style="font-size:0.74rem;color:#718096;margin-top:4px;">
+                                <i class="fa fa-clock-o"></i> @s.DurationMinutes mins duration
+                            </div>
+                            <div style="margin-top:6px;font-size:0.9rem;font-weight:700;color:#2D3748;">
+                                ₹@totalWithTax.ToString("N0") <span style="font-size:0.7rem;font-weight:400;color:#718096;">(incl. 18% GST)</span>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+
+            <!-- Booking Request Form -->
+            <form asp-action="BookSpaTreatment" method="post" style="display:flex;flex-direction:column;gap:12px;">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Token" value="@Model.Token" />
+                <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));gap:10px;">
+                    <div>
+                        <label style="font-size:0.78rem;font-weight:600;color:#4A5568;display:block;margin-bottom:4px;">Select Treatment</label>
+                        <select name="ServiceItemId" class="form-select form-select-sm" style="width:100%;border-radius:6px;border:1px solid #CBD5E0;padding:6px 10px;" required>
+                            <option value="">-- Choose Experience --</option>
+                            @foreach (var s in Model.SpaServices.Where(s => s.IsActive))
+                            {
+                                <option value="@s.Id">@s.Name (@s.DurationMinutes min — ₹@s.Price.ToString("N0"))</option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:0.78rem;font-weight:600;color:#4A5568;display:block;margin-bottom:4px;">Preferred Appointment Time</label>
+                        <input type="datetime-local" name="PreferredTime" class="form-control form-control-sm" style="width:100%;border-radius:6px;border:1px solid #CBD5E0;padding:6px 10px;" value="@DateTime.Now.AddHours(2).ToString("yyyy-MM-ddTHH:mm")" required />
+                    </div>
+                </div>
+                <div>
+                    <label style="font-size:0.78rem;font-weight:600;color:#4A5568;display:block;margin-bottom:4px;">Therapist Preferences / Health Notes</label>
+                    <textarea name="Notes" rows="2" placeholder="Pressure preference (light/medium/firm), areas of tension, therapist gender preference..." style="width:100%;border-radius:6px;border:1px solid #CBD5E0;padding:8px;font-size:0.82rem;"></textarea>
+                </div>
+                <button type="submit" class="guest-primary-btn" style="background:#590817;color:#FFF;border:none;border-radius:6px;padding:10px;font-weight:600;cursor:pointer;" @(Model.HasStay ? "" : "disabled")>
+                    <i class="fa fa-calendar-check-o"></i> Request Spa Treatment
+                </button>
+            </form>
+
+            <!-- Resident Active Appointments -->
+            @if (Model.GuestSpaAppointments.Any())
+            {
+                <div style="margin-top:16px;border-top:1px solid #E2E8F0;padding-top:12px;">
+                    <div style="font-size:0.75rem;font-weight:700;color:#718096;text-transform:uppercase;margin-bottom:8px;">Your Spa Appointments</div>
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                        @foreach (var a in Model.GuestSpaAppointments)
+                        {
+                            <div style="background:#FAF8F5;border:1px solid #E2E8F0;border-radius:6px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;">
+                                <div>
+                                    <div style="font-weight:600;font-size:0.82rem;color:#2D3748;">@a.ServiceName &bull; @a.ScheduledStartTime.ToString("dd-MMM HH:mm")</div>
+                                    <div style="font-size:0.72rem;color:#718096;">Therapist: @(string.IsNullOrWhiteSpace(a.TherapistName) ? "To be assigned" : a.TherapistName) &bull; ₹@a.TotalAmount.ToString("N2")</div>
+                                </div>
+                                <span style="font-size:0.72rem;padding:3px 8px;border-radius:12px;font-weight:600;background:@(a.Status == "Completed" ? "#D1FAE5" : a.Status == "Confirmed" ? "#DBEAFE" : "#FEF3C7");color:@(a.Status == "Completed" ? "#065F46" : a.Status == "Confirmed" ? "#1E40AF" : "#92400E");">
+                                    @a.Status
+                                </span>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </section>
+    }
+
+    <!-- 2. HOUSEKEEPING DEDICATED SECTION -->
+    <section class="guest-panel" id="housekeeping">
+        <div class="guest-panel-heading">
+            <div>
+                <span>Housekeeping</span>
+                <h2>Fresh linens, amenities &amp; room care</h2>
+            </div>
+            <i class="fa fa-bath guest-panel-icon"></i>
+        </div>
+        <div class="guest-service-grid">
+            <form asp-action="RequestService" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Token" value="@Model.Token" />
+                <input type="hidden" name="Category" value="@GuestRequestCategory.ExtraTowels" />
+                <input type="hidden" name="Description" value="Guest requested extra bath and hand towels." />
+                <button type="submit" class="guest-service-action" @(Model.HasStay ? "" : "disabled")>
+                    <i class="fa fa-bath"></i> Extra Towels
+                </button>
+            </form>
+            <form asp-action="RequestService" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Token" value="@Model.Token" />
+                <input type="hidden" name="Category" value="@GuestRequestCategory.Toiletries" />
+                <input type="hidden" name="Description" value="Guest requested fresh toiletries and bath amenities." />
+                <button type="submit" class="guest-service-action" @(Model.HasStay ? "" : "disabled")>
+                    <i class="fa fa-leaf"></i> Toiletries
+                </button>
+            </form>
+            <form asp-action="RequestService" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Token" value="@Model.Token" />
+                <input type="hidden" name="Category" value="@GuestRequestCategory.Turndown" />
+                <input type="hidden" name="Description" value="Guest requested evening turndown service." />
+                <button type="submit" class="guest-service-action" @(Model.HasStay ? "" : "disabled")>
+                    <i class="fa fa-moon-o"></i> Turndown
+                </button>
+            </form>
+            <form asp-action="RequestService" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Token" value="@Model.Token" />
+                <input type="hidden" name="Category" value="@GuestRequestCategory.Housekeeping" />
+                <input type="hidden" name="Description" value="Guest requested room cleaning service." />
+                <button type="submit" class="guest-service-action" @(Model.HasStay ? "" : "disabled")>
+                    <i class="fa fa-check-square-o"></i> Room Cleaning
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- 3. CONCIERGE DEDICATED SECTION -->
+    <section class="guest-panel" id="concierge">
+        <div class="guest-panel-heading">
+            <div>
+                <span>Concierge</span>
+                <h2>Palace recommendations &amp; assistance</h2>
+            </div>
+            <i class="fa fa-bell-o guest-panel-icon"></i>
+        </div>
+        <form asp-action="RequestService" method="post" class="guest-service-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Token" value="@Model.Token" />
+            <input type="hidden" name="Category" value="@GuestRequestCategory.Concierge" />
+            <div class="guest-concierge-options" aria-label="Concierge request types">
+                <span><i class="fa fa-cutlery"></i> Dining reservations</span>
+                <span><i class="fa fa-map-marker"></i> Local itinerary</span>
+                <span><i class="fa fa-gift"></i> Celebrations</span>
+                <span><i class="fa fa-info-circle"></i> Hotel information</span>
+            </div>
+            <textarea name="Description" rows="2" placeholder="Dining reservations, local itinerary, celebrations..." class="guest-service-input"></textarea>
+            <button type="submit" class="guest-primary-btn" @(Model.HasStay ? "" : "disabled")>
+                <i class="fa fa-paper-plane"></i> Send Concierge Inquiry
+            </button>
+        </form>
+    </section>
+
+    <!-- 4. SPA & WELLNESS DEDICATED SECTION -->
+    <section class="guest-panel" id="spa">
+        <div class="guest-panel-heading">
+            <div>
+                <span>Spa &amp; Wellness</span>
+                <h2>Holistic therapies &amp; Ayurveda</h2>
+            </div>
+            <i class="fa fa-heartbeat guest-panel-icon"></i>
+        </div>
+        @if (Model.Settings.EnableSpaModule && Model.SpaServices.Any())
+        {
+            <div class="guest-spa-list">
+                @foreach (var s in Model.SpaServices)
+                {
+                    <div class="guest-spa-card">
+                        <div>
+                            <strong>@s.Name</strong>
+                            <small>@s.DurationMinutes mins &bull; @s.Category</small>
+                        </div>
+                        <div>
+                            <strong>&#8377;@s.Price.ToString("0.00")</strong>
+                            <form asp-action="RequestService" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="Token" value="@Model.Token" />
+                                <input type="hidden" name="Category" value="@GuestRequestCategory.Concierge" />
+                                <input type="hidden" name="Description" value="Guest requested spa reservation for: @s.Name (₹@s.Price.ToString("0.00"), @s.DurationMinutes min)." />
+                                <button type="submit" class="guest-primary-btn guest-compact-btn" @(Model.HasStay ? "" : "disabled")>Reserve</button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <p class="guest-muted">Spa services can be coordinated directly through your Concierge.</p>
+            <form asp-action="RequestService" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Token" value="@Model.Token" />
+                <input type="hidden" name="Category" value="@GuestRequestCategory.Concierge" />
+                <input type="hidden" name="Description" value="Guest requested Spa & Wellness appointment information." />
+                <button type="submit" class="guest-primary-btn" @(Model.HasStay ? "" : "disabled")>Inquire Spa Session</button>
+            </form>
+        }
+    </section>
+
+    <!-- 5. TRANSPORT & TRANSFERS SECTION -->
+    <section class="guest-panel" id="transport">
+        <div class="guest-panel-heading">
+            <div>
+                <span>Transport</span>
+                <h2>Airport transfers &amp; palace chauffeur</h2>
+            </div>
+            <i class="fa fa-car guest-panel-icon"></i>
+        </div>
+        <form asp-action="RequestService" method="post" class="guest-service-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Token" value="@Model.Token" />
+            <input type="hidden" name="Category" value="@GuestRequestCategory.Transport" />
+            <textarea name="Description" rows="2" placeholder="Airport transfer pickup/drop, destination, flight number & time..." class="guest-service-input"></textarea>
+            <button type="submit" class="guest-primary-btn" @(Model.HasStay ? "" : "disabled")>
+                <i class="fa fa-car"></i> Request Chauffeur / Transfer
+            </button>
+        </form>
+    </section>
+
+    <!-- 6. VALET PARKING SECTION -->
+    <section class="guest-panel" id="valet">
+        <div class="guest-panel-heading">
+            <div>
+                <span>Valet Parking</span>
+                <h2>Front-porch vehicle retrieval</h2>
+            </div>
+            <i class="fa fa-key guest-panel-icon"></i>
+        </div>
+        @if (!Model.Settings.EnableValetParking)
+        {
+            <div class="guest-empty-state guest-disabled-service">
+                <p><strong>Valet is not enabled for this property right now.</strong> Please contact Front Desk and the team will coordinate vehicle assistance manually.</p>
+            </div>
+        }
+        else if (Model.ActiveValetRecords.Any())
+        {
+            <div>
+                <div class="guest-mini-heading">Your Parked Vehicles</div>
+                @foreach (var v in Model.ActiveValetRecords)
+                {
+                    <div class="guest-valet-card">
+                        <div>
+                            <strong>@v.VehicleNumber</strong>
+                            <small>@v.VehicleMakeModel &bull; Ticket: @v.TicketNumber</small>
+                            <span class="guest-badge @BadgeClass(v.Status)">@v.Status</span>
+                        </div>
+                        <form asp-action="RequestService" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="Token" value="@Model.Token" />
+                            <input type="hidden" name="Category" value="@GuestRequestCategory.Valet" />
+                            <input type="hidden" name="Description" value="Guest requested vehicle retrieval for @v.VehicleNumber (@v.VehicleMakeModel, Ticket #@v.TicketNumber)." />
+                            <button type="submit" class="guest-primary-btn guest-compact-btn" @(Model.HasStay ? "" : "disabled")>Retrieve to Porch</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <form asp-action="RequestService" method="post" class="guest-service-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Token" value="@Model.Token" />
+                <input type="hidden" name="Category" value="@GuestRequestCategory.Valet" />
+                <textarea name="Description" rows="2" placeholder="Vehicle number, make/model, ticket number, or desired pickup timing..." class="guest-service-input"></textarea>
+                <button type="submit" class="guest-primary-btn" @(Model.HasStay ? "" : "disabled")>
+                    <i class="fa fa-key"></i> Request Vehicle Retrieval
+                </button>
+            </form>
+        }
+    </section>
+
+    <!-- 7. LUGGAGE ASSISTANCE SECTION -->
+    <section class="guest-panel" id="luggage">
+        <div class="guest-panel-heading">
+            <div>
+                <span>Luggage &amp; Bell Desk</span>
+                <h2>White-glove luggage handling</h2>
+            </div>
+            <i class="fa fa-suitcase guest-panel-icon"></i>
+        </div>
+        <div class="guest-service-grid">
+            <form asp-action="RequestService" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Token" value="@Model.Token" />
+                <input type="hidden" name="Category" value="@GuestRequestCategory.Luggage" />
+                <input type="hidden" name="Description" value="Guest requested bell desk luggage pickup from room for departure." />
+                <button type="submit" class="guest-service-action" @(Model.HasStay ? "" : "disabled")>
+                    <i class="fa fa-arrow-up"></i> Room Luggage Pickup
+                </button>
+            </form>
+            <form asp-action="RequestService" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Token" value="@Model.Token" />
+                <input type="hidden" name="Category" value="@GuestRequestCategory.Luggage" />
+                <input type="hidden" name="Description" value="Guest requested luggage delivery to room from lobby storage." />
+                <button type="submit" class="guest-service-action" @(Model.HasStay ? "" : "disabled")>
+                    <i class="fa fa-arrow-down"></i> Deliver My Bags
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- 8. WAKE-UP CALL SECTION -->
+    <section class="guest-panel" id="wakeup">
+        <div class="guest-panel-heading">
+            <div>
+                <span>Wake-Up Call</span>
+                <h2>Morning call service</h2>
+            </div>
+            <i class="fa fa-clock-o guest-panel-icon"></i>
+        </div>
+        <form asp-action="RequestService" method="post" class="guest-service-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Token" value="@Model.Token" />
+            <input type="hidden" name="Category" value="@GuestRequestCategory.WakeUpCall" />
+            <input type="text" name="Description" placeholder="Preferred wake-up time (e.g. Tomorrow at 06:30 AM)..." class="guest-service-input" />
+            <button type="submit" class="guest-primary-btn" @(Model.HasStay ? "" : "disabled")>
+                <i class="fa fa-clock-o"></i> Schedule Wake-Up Call
+            </button>
+        </form>
+    </section>
+
+    <!-- 9. HOTEL ASSISTANCE SECTION -->
+    <section class="guest-panel" id="assistance">
+        <div class="guest-panel-heading">
+            <div>
+                <span>Hotel Assistance</span>
+                <h2>Front Desk &amp; palace support</h2>
+            </div>
+            <i class="fa fa-info-circle guest-panel-icon"></i>
+        </div>
+        <form asp-action="RequestService" method="post" class="guest-service-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Token" value="@Model.Token" />
+            <input type="hidden" name="Category" value="@GuestRequestCategory.Other" />
+            <textarea name="Description" rows="2" placeholder="How may our palace team assist you today?" class="guest-service-input"></textarea>
+            <button type="submit" class="guest-primary-btn" @(Model.HasStay ? "" : "disabled")>
+                <i class="fa fa-paper-plane"></i> Request Hotel Assistance
+            </button>
+        </form>
+    </section>
+
+    @if (Model.PendingPaymentOrder != null)
+    {
+        <section class="guest-panel guest-payment-card">
+            <div class="guest-panel-heading">
+                <div>
+                    <span>Payment</span>
+                    <h2>Order #@Model.PendingPaymentOrder.Id awaits hotel verification.</h2>
+                </div>
+                <strong>&#8377;@Model.PendingPaymentOrder.TotalAmount.ToString("0")</strong>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(Model.UpiQrSvg))
+            {
+                <div class="guest-payment-qr-wrap">@Html.Raw(Model.UpiQrSvg)</div>
+            }
+            <p class="guest-muted">UPI QR references are recorded by staff after ledger verification. The guest portal will never mark a payment settled from a typed reference alone.</p>
+        </section>
+    }
+
+    <!-- 10. LIVE STATUS OF ORDERS AND REQUESTS -->
+    <section class="guest-panel" id="orders">
+        <div class="guest-panel-heading">
+            <div>
+                <span>Live Status</span>
+                <h2>Your orders and requests</h2>
+            </div>
+        </div>
+        <div class="guest-status-feed">
+            @foreach (var order in Model.RecentOrders)
+            {
+                var orderStatusClass = order.Status switch
+                {
+                    "Delivered" => "delivered",
+                    "Preparing" => "preparing",
+                    "Ready" => "ready",
+                    "OutForDelivery" => "ready",
+                    _ => "pending"
+                };
+                <article class="guest-status-card">
+                    <div>
+                        <strong>Order #@order.Id</strong>
+                        <span class="guest-badge @BadgeClass(order.Status)">@order.Status</span>
+                    </div>
+                    <p>@string.Join(", ", order.Items.Select(i => $"{i.ItemName} x {i.Quantity}"))</p>
+                    <footer>
+                        <span>&#8377;@order.TotalAmount.ToString("0") &bull; @order.CreatedAt.ToString("HH:mm")</span>
+                        @if (order.Status == "Delivered" && order.TrayStatus != TrayClearanceStatus.PickupRequested)
+                        {
+                            <form asp-action="RequestTrayPickup" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="token" value="@Model.Token" />
+                                <input type="hidden" name="orderId" value="@order.Id" />
+                                <button type="submit">Tray pickup</button>
+                            </form>
+                        }
+                    </footer>
+                </article>
+            }
+            @foreach (var request in Model.RecentRequests)
+            {
+                <article class="guest-status-card">
+                    <div>
+                        <strong>@request.Category request</strong>
+                        <span class="guest-badge @BadgeClass(request.Status)">@request.Status</span>
+                    </div>
+                    <p>@request.Description</p>
+                    <div class="guest-request-timeline" aria-label="Request progress">
+                        <span class="@TimelineStepClass(request.Status, "requested")">Requested</span>
+                        <span class="@TimelineStepClass(request.Status, "accepted")">Accepted</span>
+                        <span class="@TimelineStepClass(request.Status, "complete")">Complete</span>
+                    </div>
+                    <footer><span>@request.CreatedAt.ToString("HH:mm")</span></footer>
+                </article>
+            }
+            @if (!Model.RecentOrders.Any() && !Model.RecentRequests.Any())
+            {
+                <div class="guest-empty-state">
+                    <p>No active guest requests or orders yet. When you place a dining order or request a service, live updates will appear here.</p>
+                </div>
+            }
+        </div>
+    </section>
+
+    <nav class="guest-bottom-nav" aria-label="Guest portal navigation">
+        <a href="#home" data-nav-target="home" class="active" aria-current="page"><i class="fa fa-home"></i><span>Home</span></a>
+        <a href="#stay" data-nav-target="stay"><i class="fa fa-bed"></i><span>Stay</span></a>
+        <a href="#menu" data-nav-target="menu"><i class="fa fa-list-alt"></i><span>Dining</span></a>
+        <a href="#cart" data-nav-target="cart"><i class="fa fa-shopping-cart"></i><span>Cart</span><b id="guestCartBadge">0</b></a>
+        <a href="#orders" data-nav-target="orders"><i class="fa fa-history"></i><span>Status</span></a>
+    </nav>
+</section>
+
+@section Scripts {
+    <script>
+        (() => {
+            // Auto-focus / smooth scroll to target anchor based on service QR context
+            const targetAnchor = '@Model.TargetAnchor';
+            if (targetAnchor && targetAnchor !== '#home' && targetAnchor.startsWith('#')) {
+                const targetElement = document.querySelector(targetAnchor);
+                if (targetElement) {
+                    setTimeout(() => {
+                        targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }, 200);
+                }
+            }
+
+            const form = document.getElementById('guestFoodOrderForm');
+            document.querySelectorAll('.guest-food-media img[data-fallback-src]').forEach(img => {
+                img.addEventListener('error', () => {
+                    const fallback = img.dataset.fallbackSrc;
+                    if (fallback && img.src.indexOf(fallback) === -1) {
+                        img.src = fallback;
+                    } else {
+                        img.classList.add('is-broken');
+                    }
+                });
+            });
+
+            const navLinks = Array.from(document.querySelectorAll('.guest-bottom-nav a[data-nav-target]'));
+            const navSections = navLinks
+                .map(link => document.getElementById(link.dataset.navTarget))
+                .filter(Boolean);
+            const setActiveNav = id => {
+                navLinks.forEach(link => {
+                    const active = link.dataset.navTarget === id;
+                    link.classList.toggle('active', active);
+                    if (active) {
+                        link.setAttribute('aria-current', 'page');
+                    } else {
+                        link.removeAttribute('aria-current');
+                    }
+                });
+            };
+            if ('IntersectionObserver' in window && navSections.length) {
+                const observer = new IntersectionObserver(entries => {
+                    const visible = entries
+                        .filter(entry => entry.isIntersecting)
+                        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+                    if (visible?.target?.id) setActiveNav(visible.target.id);
+                }, { rootMargin: '-28% 0px -58% 0px', threshold: [0.12, 0.35, 0.6] });
+                navSections.forEach(section => observer.observe(section));
+            }
+
+            if (!form) return;
+
+            const totalTarget = document.getElementById('guestCartTotal');
+            const subtotalTarget = document.getElementById('guestCartSubtotal');
+            const itemTarget = document.getElementById('guestCartItems');
+            const badgeTarget = document.getElementById('guestCartBadge');
+            const linesTarget = document.getElementById('guestCartLines');
+
+            function updateGuestCart() {
+                let total = 0;
+                let count = 0;
+                const lines = [];
+
+                form.querySelectorAll('[data-menu-item]').forEach(card => {
+                    const input = card.querySelector('input[type="number"][data-price]');
+                    const qty = parseInt(input.value || '0', 10) || 0;
+                    const price = parseFloat(input.dataset.price || '0') || 0;
+                    const name = card.querySelector('.guest-menu-copy strong')?.textContent?.trim() || 'Item';
+                    if (qty > 0) {
+                        const lineTotal = price * qty;
+                        count += qty;
+                        total += lineTotal;
+                        lines.push({ name, qty, price, lineTotal });
+                    }
+                });
+
+                if (totalTarget) totalTarget.textContent = total.toFixed(0);
+                if (subtotalTarget) subtotalTarget.textContent = total.toFixed(0);
+                if (itemTarget) itemTarget.textContent = count;
+                if (badgeTarget) badgeTarget.textContent = count;
+                if (linesTarget) {
+                    if (!lines.length) {
+                        linesTarget.innerHTML = '<p class="guest-cart-empty">Add dishes from the menu.</p>';
+                    } else {
+                        linesTarget.innerHTML = lines.map(line => `
+                            <div class="guest-cart-line">
+                                <div>
+                                    <strong>${escapeHtml(line.name)}</strong>
+                                    <small>${line.qty} x ₹${line.price.toFixed(0)}</small>
+                                </div>
+                                <strong>₹${line.lineTotal.toFixed(0)}</strong>
+                            </div>`).join('');
+                    }
+                }
+            }
+
+            function escapeHtml(value) {
+                return String(value).replace(/[&<>"']/g, char => ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#039;'
+                }[char]));
+            }
+
+            form.querySelectorAll('[data-step]').forEach(button => {
+                button.addEventListener('click', () => {
+                    const input = button.parentElement.querySelector('input[type="number"]');
+                    const next = Math.max(0, Math.min(9, (parseInt(input.value || '0', 10) || 0) + parseInt(button.dataset.step, 10)));
+                    input.value = next;
+                    updateGuestCart();
+                });
+            });
+
+            form.querySelectorAll('input[type="number"][data-price]').forEach(input => input.addEventListener('input', updateGuestCart));
+            form.addEventListener('submit', event => {
+                const selected = Array.from(form.querySelectorAll('input[type="number"][data-price]')).some(input => (parseInt(input.value || '0', 10) || 0) > 0);
+                if (!selected) {
+                    event.preventDefault();
+                    document.getElementById('menu')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+            updateGuestCart();
+        })();
+    </script>
+}
+
+@functions {
+    private static string FoodFallbackFor(FoodItem item)
+    {
+        var value = $"{item.Category} {item.MealPeriod} {item.Name}".ToLowerInvariant();
+        if (value.Contains("tea") || value.Contains("coffee") || value.Contains("juice") || value.Contains("mocktail") ||
+            value.Contains("water") || value.Contains("beer") || value.Contains("wine") || value.Contains("whisky") || value.Contains("tonic") || value.Contains("cola"))
+            return "/uploads/food/fallbacks/beverages.svg";
+        if (value.Contains("dessert") || value.Contains("mithai") || value.Contains("kulfi") || value.Contains("ice cream") || value.Contains("sorbet") || value.Contains("rasmalai"))
+            return "/uploads/food/fallbacks/desserts.svg";
+        if (value.Contains("kebab") || value.Contains("tandoor") || value.Contains("tikka") || value.Contains("naan"))
+            return "/uploads/food/fallbacks/tandoor.svg";
+        if (value.Contains("breakfast") || value.Contains("dosa") || value.Contains("idli") || value.Contains("upma") || value.Contains("eggs"))
+            return "/uploads/food/fallbacks/breakfast.svg";
+        if (value.Contains("noodle") || value.Contains("thai") || value.Contains("asian") || value.Contains("green curry"))
+            return "/uploads/food/fallbacks/asian.svg";
+        if (value.Contains("pizza") || value.Contains("sandwich") || value.Contains("club") || value.Contains("continental") || value.Contains("pasta"))
+            return "/uploads/food/fallbacks/continental.svg";
+        if (value.Contains("rice") || value.Contains("biryani") || value.Contains("dal") || value.Contains("curry") || value.Contains("maas") || value.Contains("makhani"))
+            return "/uploads/food/fallbacks/indian-main-course.svg";
+        return "/uploads/food/fallbacks/chef-selection.svg";
+    }
+
+    private static string BadgeClass(string? status)
+    {
+        return (status ?? string.Empty).Trim() switch
+        {
+            GuestRequestStatus.New => "new",
+            GuestRequestStatus.Acknowledged => "acknowledged",
+            GuestRequestStatus.Assigned => "assigned",
+            GuestRequestStatus.InProgress => "inprogress",
+            GuestRequestStatus.Escalated => "escalated",
+            GuestRequestStatus.Completed => "completed",
+            GuestRequestStatus.Cancelled => "cancelled",
+            "Delivered" => "delivered",
+            "Preparing" => "preparing",
+            "Ready" => "ready",
+            "OutForDelivery" => "ready",
+            "Parked" => "acknowledged",
+            "RetrievalRequested" => "inprogress",
+            "Requested" => "pending",
+            "DeliveredToPorch" => "completed",
+            _ => "pending"
+        };
+    }
+
+    private static string TimelineStepClass(string? status, string step)
+    {
+        var normalized = (status ?? string.Empty).Trim();
+        var accepted = normalized == GuestRequestStatus.Acknowledged ||
+                       normalized == GuestRequestStatus.Assigned ||
+                       normalized == GuestRequestStatus.InProgress ||
+                       normalized == GuestRequestStatus.Escalated ||
+                       normalized == GuestRequestStatus.Completed ||
+                       normalized == GuestRequestStatus.Cancelled;
+        var complete = normalized == GuestRequestStatus.Completed ||
+                       normalized == GuestRequestStatus.Cancelled;
+        var cancelled = normalized == GuestRequestStatus.Cancelled;
+
+        return step switch
+        {
+            "requested" => "is-done",
+            "accepted" when accepted => cancelled ? "is-muted" : "is-done",
+            "complete" when complete => cancelled ? "is-muted" : "is-done",
+            _ => string.Empty
+        };
+    }
+}

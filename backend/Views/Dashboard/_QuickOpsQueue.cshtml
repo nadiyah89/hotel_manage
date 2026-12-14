@@ -1,0 +1,83 @@
+@model Dotnetdashboard.Application.Reporting.CommandCenterViewModel
+
+<div class="sh-quickops-container" id="quickOpsView" style="@(Model.ActiveMode == "quickops" ? "display: flex;" : "display: none;")">
+    <!-- Department Quick Filters -->
+    <div class="sh-quickops-filters">
+        <a asp-controller="Dashboard" asp-action="Index" asp-route-mode="quickops" asp-route-dept="all"
+           class="sh-filter-chip @(Model.ActiveDepartment == "all" ? "active" : "")">
+            All Departments (<span class="sh-nums">@Model.UrgentActions.Count</span>)
+        </a>
+        <a asp-controller="Dashboard" asp-action="Index" asp-route-mode="quickops" asp-route-dept="frontdesk"
+           class="sh-filter-chip @(Model.ActiveDepartment == "frontdesk" ? "active" : "")">
+            Front Desk &amp; Arrivals
+        </a>
+        <a asp-controller="Dashboard" asp-action="Index" asp-route-mode="quickops" asp-route-dept="housekeeping"
+           class="sh-filter-chip @(Model.ActiveDepartment == "housekeeping" ? "active" : "")">
+            Housekeeping &amp; Inspection
+        </a>
+        <a asp-controller="Dashboard" asp-action="Index" asp-route-mode="quickops" asp-route-dept="dining"
+           class="sh-filter-chip @(Model.ActiveDepartment == "dining" ? "active" : "")">
+            In-Room Dining &amp; Kitchen
+        </a>
+        <a asp-controller="Dashboard" asp-action="Index" asp-route-mode="quickops" asp-route-dept="operations"
+           class="sh-filter-chip @(Model.ActiveDepartment == "operations" ? "active" : "")">
+            Engineering &amp; Maintenance
+        </a>
+    </div>
+
+    <!-- Live Operational Action Queue -->
+    <div class="sh-urgent-queue">
+        @if (Model.UrgentActions.Any())
+        {
+            @foreach (var action in Model.UrgentActions)
+            {
+                <div class="sh-action-card sev-@(action.Severity.ToLowerInvariant())">
+                    <div class="sh-action-main">
+                        <div class="sh-action-meta-row">
+                            <span class="sh-badge-status @(action.Severity == "Critical" ? "sh-badge-critical" : (action.Severity == "Warning" ? "sh-badge-warning" : "sh-badge-neutral"))">
+                                @action.Severity
+                            </span>
+                            <span>@action.Department</span>
+                            <span>•</span>
+                            <span class="sh-nums">@action.Timestamp.ToString("HH:mm")</span>
+                            @if (action.IsOverdue)
+                            {
+                                <span class="sh-text-critical font-weight-bold">• SERVICE LIMIT OVERDUE</span>
+                            }
+                            else if (action.MinutesRemaining.HasValue)
+                            {
+                                <span>• <span class="sh-nums">@action.MinutesRemaining</span> mins remaining</span>
+                            }
+                        </div>
+                        <div class="sh-action-title">@action.Title</div>
+                        <div class="sh-action-desc">@action.Description</div>
+                    </div>
+                    <div class="sh-action-side">
+                        <a href="@action.TargetRoute" class="sh-action-btn">
+                            <span>@action.TargetActionLabel</span>
+                            <i class="fa fa-arrow-right" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <!-- Elegant Empty State -->
+            <div class="sh-empty-state">
+                <div class="sh-empty-icon">
+                    <i class="fa fa-check-circle-o" aria-hidden="true"></i>
+                </div>
+                <h4 class="sh-empty-title">All Shift Queues on Schedule</h4>
+                <p class="sh-empty-desc">
+                    No urgent actions, pending service limit alerts, or operational exceptions require immediate dispatch in this department.
+                </p>
+                <div class="mt-2">
+                    <a asp-controller="Dashboard" asp-action="Index" asp-route-mode="immersive" class="sh-btn-secondary btn-sm">
+                        Return to Rooms &amp; Suites Floor Plan
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+</div>

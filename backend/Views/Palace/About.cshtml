@@ -1,0 +1,63 @@
+@{
+    Layout = "~/Views/Shared/_PalaceLayout.cshtml";
+    ViewData["Title"] = "About Sharann — Modern Indian Hospitality, Udaipur";
+    ViewData["Description"] = "Learn about Sharann: a hospitality philosophy focused on quiet elegance, authentic regional warmth, and timeless contemporary design.";
+}
+
+<main class="sp-page" data-public-site>
+    <section class="sp-hero-cinematic" style="height: 50vh; min-height: 420px;">
+        <div class="sp-hero-cinematic__media">
+            <img src="/uploads/palace/public/sharann-arrival-porch.png" alt="Sharann architecture" class="is-active" />
+        </div>
+        <div class="sp-hero-cinematic__overlay"></div>
+        <div class="sp-hero-cinematic__content sp-reveal">
+            <div class="sp-hero-cinematic__badge">
+                <span>Our Philosophy</span> &bull; <span>Modern Indian Hospitality</span>
+            </div>
+            <h1 class="sp-hero-cinematic__title" style="font-size: clamp(34px, 5vw, 68px);">About Sharann</h1>
+            <p class="sp-hero-cinematic__lead">
+                A sanctuary designed around rest, personal care, and thoughtful spatial flow in Udaipur.
+            </p>
+        </div>
+    </section>
+
+    <section class="sp-section" aria-label="Brand Philosophy">
+        <div style="max-width: 900px; margin: 0 auto;">
+            <div class="sp-reveal" style="text-align: center; margin-bottom: 48px;">
+                <span class="sp-eyebrow">The Vision</span>
+                <h2 class="sp-display-title">Hospitality paced with intention.</h2>
+                <p class="sp-subtitle" style="margin: 0 auto;">
+                    Sharann was conceived to offer guests a calm, unhurried refuge where traditional Indian warmth meets clean, contemporary architectural sensibilities.
+                </p>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 40px; border-left: 2px solid var(--sp-border-subtle); padding-left: 32px; margin: 36px 0;">
+                <div class="sp-reveal">
+                    <span style="font-family: var(--sp-font-display); font-size: 11px; letter-spacing: 0.2em; color: var(--sp-burgundy); text-transform: uppercase;">REST &amp; QUIET</span>
+                    <h3 style="font-family: var(--sp-font-serif); font-size: 26px; margin: 6px 0 10px 0;">Acoustic Serenity</h3>
+                    <p style="color: var(--sp-text-muted); font-size: 15px; line-height: 1.7; margin: 0;">
+                        Guest rooms and corridors are arranged to minimize disturbance, prioritizing natural daylight, soft acoustic textures, and restful sleep.
+                    </p>
+                </div>
+
+                <div class="sp-reveal">
+                    <span style="font-family: var(--sp-font-display); font-size: 11px; letter-spacing: 0.2em; color: var(--sp-burgundy); text-transform: uppercase;">AUTHENTIC CRAFT</span>
+                    <h3 style="font-family: var(--sp-font-serif); font-size: 26px; margin: 6px 0 10px 0;">Regional Materiality</h3>
+                    <p style="color: var(--sp-text-muted); font-size: 15px; line-height: 1.7; margin: 0;">
+                        Interiors incorporate local Rajasthan stone, natural timber joinery, and artisanal textiles that celebrate India's enduring craft heritage.
+                    </p>
+                </div>
+
+                <div class="sp-reveal">
+                    <span style="font-family: var(--sp-font-display); font-size: 11px; letter-spacing: 0.2em; color: var(--sp-burgundy); text-transform: uppercase;">GENUINE CARE</span>
+                    <h3 style="font-family: var(--sp-font-serif); font-size: 26px; margin: 6px 0 10px 0;">Attentive Service</h3>
+                    <p style="color: var(--sp-text-muted); font-size: 15px; line-height: 1.7; margin: 0;">
+                        Every interaction is grounded in sincere personal attention, ensuring each guest feels genuinely welcomed and cared for throughout their stay.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <partial name="_PalaceFooter" />
+</main>

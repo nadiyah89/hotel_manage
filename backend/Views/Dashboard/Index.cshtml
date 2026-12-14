@@ -1,0 +1,1332 @@
+@model Dotnetdashboard.Application.Reporting.CommandCenterViewModel
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var isOwnerMode = Model.ActiveMode == "owner" && Model.OwnerDashboard != null;
+    ViewData["Title"] = isOwnerMode ? "Owner Intelligence" : "Front Office Command Center";
+    ViewData["Description"] = isOwnerMode
+        ? "SharannOS owner intelligence for revenue, occupancy, operational pulse, receivables and business performance."
+        : "SharannOS front office operations, live room inventory status, guest services, and shift dispatch queues.";
+}
+
+<!-- Command Center Styles -->
+<link rel="stylesheet" href="~/css/sharannos-command-center.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/sharannos-owner-intelligence.css" asp-append-version="true" />
+
+@if (Model.ActiveMode == "owner" && Model.OwnerDashboard != null)
+{
+    var owner = Model.OwnerDashboard;
+    var periodOptions = new[] {
+        new { Key = "today", Label = "Today" },
+        new { Key = "yesterday", Label = "Yesterday" },
+        new { Key = "7d", Label = "7 Days" },
+        new { Key = "mtd", Label = "MTD" }
+    };
+    var totalRevenue = owner.RoomRevenue + owner.FoodRevenue + owner.OtherRevenue;
+    var periodLabel = periodOptions.FirstOrDefault(p => p.Key == owner.ActivePeriod)?.Label ?? "Today";
+
+    <div class="sh-owner-workspace" role="main" aria-label="Owner Intelligence Executive Console">
+        <!-- 1. COMPACT EXECUTIVE HEADER -->
+        <header class="sh-owner-header">
+            <div class="sh-owner-header-left">
+                <div class="sh-owner-kicker-row">
+                    <span class="sh-owner-badge">Executive Intelligence</span>
+                    <span class="sh-owner-meta-sep">/</span>
+                    <span class="sh-owner-prop">@owner.PropertyName</span>
+                </div>
+                <h1 class="sh-owner-title">Owner Intelligence Console</h1>
+                <div class="sh-owner-submeta">
+                    <span>Business Date: <strong class="sh-nums">@owner.BusinessDate.ToString("dd-MMM-yyyy")</strong></span>
+                    <span class="sh-owner-dot">&bull;</span>
+                    <span>Last Synced: <strong class="sh-nums">@owner.LastUpdatedAt.ToLocalTime().ToString("HH:mm:ss")</strong></span>
+                    <span class="sh-owner-dot">&bull;</span>
+                    <span class="sh-period-tag"><i class="fa fa-calendar-check-o" aria-hidden="true"></i> Period: <strong>@periodLabel</strong></span>
+                </div>
+            </div>
+            <div class="sh-owner-header-right">
+                <nav class="sh-owner-period-pills" aria-label="Timeframe selection">
+                    @foreach (var option in periodOptions)
+                    {
+                        <a asp-controller="Dashboard" asp-action="Index" asp-route-view="owner" asp-route-propertyId="@owner.PropertyId" asp-route-period="@option.Key"
+                           class="sh-period-pill @(owner.ActivePeriod == option.Key ? "active" : "")"
+                           id="owner-period-@option.Key"
+                           aria-current="@(owner.ActivePeriod == option.Key ? "page" : "false")">@option.Label</a>
+                    }
+                </nav>
+                <a asp-controller="Dashboard" asp-action="Index" asp-route-view="owner" asp-route-propertyId="@owner.PropertyId" asp-route-period="@owner.ActivePeriod"
+                   class="sh-btn-refresh" id="owner-refresh-btn" title="Refresh live telemetry">
+                    <i class="fa fa-refresh" aria-hidden="true"></i><span>Refresh</span>
+                </a>
+                @if (Model.OwnerPortfolio != null)
+                {
+                    <a asp-controller="Dashboard" asp-action="ExportOwnerPortfolio" asp-route-propertyId="@owner.PropertyId" asp-route-period="@owner.ActivePeriod"
+                       class="sh-btn-refresh" id="owner-export-btn" title="Download the group portfolio report as CSV">
+                        <i class="fa fa-download" aria-hidden="true"></i><span>Export CSV</span>
+                    </a>
+                }
+            </div>
+        </header>
+
+        @if (TempData["SuccessMessage"] is string ownerSuccess)
+        {
+            <div class="sh-portfolio-message success" role="status">@ownerSuccess</div>
+        }
+        @if (TempData["ErrorMessage"] is string ownerError)
+        {
+            <div class="sh-portfolio-message error" role="alert">@ownerError</div>
+        }
+
+        @if (Model.OwnerPortfolio is { } portfolio)
+        {
+            <section class="sh-portfolio" aria-label="Group portfolio report">
+                <div class="sh-portfolio-heading">
+                    <div>
+                        <span class="sh-owner-badge">Group portfolio</span>
+                        <h2>@portfolio.TenantName</h2>
+                        <p>Consolidated figures for @portfolio.Properties.Count hotel(s), with each hotel shown below.</p>
+                    </div>
+                    <span class="sh-period-tag">@periodLabel</span>
+                </div>
+                <div class="sh-portfolio-summary">
+                    <div><span>Posted revenue</span><strong>₹@portfolio.Revenue.ToString("N0")</strong></div>
+                    <div><span>Collected</span><strong>₹@portfolio.Collected.ToString("N0")</strong></div>
+                    <div><span>Live occupancy</span><strong>@portfolio.OccupancyPercent% <small>@portfolio.OccupiedRooms / @portfolio.TotalRooms rooms</small></strong></div>
+                    <div><span>ADR / RevPAR</span><strong>₹@portfolio.Adr.ToString("N0") <small>/ ₹@portfolio.RevPar.ToString("N0")</small></strong></div>
+                </div>
+                <div class="sh-portfolio-properties">
+                    @foreach (var hotel in portfolio.Properties)
+                    {
+                        <article class="sh-portfolio-property">
+                            <div class="sh-portfolio-property-head">
+                                <div><h3>@hotel.Name</h3><span>@hotel.Code</span></div>
+                                <a asp-controller="Dashboard" asp-action="Index" asp-route-view="owner" asp-route-propertyId="@hotel.PropertyId" asp-route-period="@owner.ActivePeriod">View hotel <i class="fa fa-arrow-right" aria-hidden="true"></i></a>
+                            </div>
+                            <div class="sh-portfolio-property-figures">
+                                <div><span>Posted revenue</span><strong>₹@hotel.Revenue.ToString("N0")</strong></div>
+                                <div><span>Collected</span><strong>₹@hotel.Collected.ToString("N0")</strong></div>
+                                <div><span>Live occupancy</span><strong>@hotel.OccupancyPercent%</strong></div>
+                            </div>
+                        </article>
+                    }
+                </div>
+                <div class="sh-portfolio-approvals" aria-label="Cross-property maintenance approvals">
+                    <h3>Pending room block approvals <span>@portfolio.PendingMaintenance.Count</span></h3>
+                    @if (portfolio.PendingMaintenance.Count == 0)
+                    {
+                        <p class="sh-portfolio-empty">No maintenance requests are waiting for group approval.</p>
+                    }
+                    else
+                    {
+                        @foreach (var request in portfolio.PendingMaintenance)
+                        {
+                            <article class="sh-portfolio-approval">
+                                <div>
+                                    <strong>@request.PropertyName · Room @request.RoomName</strong>
+                                    <p>@request.Notes</p>
+                                    <span>@request.Priority priority · Requested @request.RequestedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</span>
+                                    @if (request.BlockStartDate.HasValue && request.BlockEndDate.HasValue)
+                                    {
+                                        <span> · Planned @request.BlockStartDate.Value.ToString("dd MMM")–@request.BlockEndDate.Value.ToString("dd MMM")</span>
+                                    }
+                                </div>
+                                <div class="sh-portfolio-approval-actions">
+                                    <form asp-controller="Dashboard" asp-action="ReviewPortfolioMaintenance" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="taskId" value="@request.TaskId" />
+                                        <input type="hidden" name="approve" value="true" />
+                                        <button type="submit">Approve block</button>
+                                    </form>
+                                    <form asp-controller="Dashboard" asp-action="ReviewPortfolioMaintenance" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="taskId" value="@request.TaskId" />
+                                        <input type="hidden" name="approve" value="false" />
+                                        <button type="submit" class="secondary">Decline</button>
+                                    </form>
+                                </div>
+                            </article>
+                        }
+                    }
+                </div>
+                <div class="sh-portfolio-approvals" aria-label="Cross-property room inspections">
+                    <h3>Rooms awaiting inspection <span>@portfolio.PendingInspections.Count</span></h3>
+                    @if (portfolio.PendingInspections.Count == 0)
+                    {
+                        <p class="sh-portfolio-empty">No completed cleaning tasks need inspection.</p>
+                    }
+                    else
+                    {
+                        @foreach (var inspection in portfolio.PendingInspections)
+                        {
+                            <article class="sh-portfolio-approval">
+                                <div>
+                                    <strong>@inspection.PropertyName · Room @inspection.RoomName</strong>
+                                    <span>@inspection.TaskType · Completed @(inspection.CompletedAt?.ToLocalTime().ToString("dd MMM yyyy, HH:mm") ?? "recently")</span>
+                                </div>
+                                <div class="sh-portfolio-approval-actions">
+                                    <form asp-controller="Dashboard" asp-action="ReviewPortfolioInspection" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="taskId" value="@inspection.TaskId" />
+                                        <input type="hidden" name="passed" value="true" />
+                                        <button type="submit">Pass inspection</button>
+                                    </form>
+                                    <form asp-controller="Dashboard" asp-action="ReviewPortfolioInspection" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="taskId" value="@inspection.TaskId" />
+                                        <input type="hidden" name="passed" value="false" />
+                                        <label class="visually-hidden" for="inspection-note-@inspection.TaskId">Reason inspection failed</label>
+                                        <input id="inspection-note-@inspection.TaskId" name="notes" type="text" maxlength="500" required placeholder="Reason for failure" />
+                                        <button type="submit" class="secondary">Fail inspection</button>
+                                    </form>
+                                </div>
+                            </article>
+                        }
+                    }
+                </div>
+            </section>
+        }
+
+        <!-- 2. PRIMARY EXECUTIVE KPI GRID (6 Cards: Period vs Snapshot strictly segregated) -->
+        <section class="sh-owner-kpi-grid" aria-label="Executive KPI Performance Strip">
+            <!-- Card 1: Total Revenue (Period Metric) -->
+            <a href="#financialPerformance" class="sh-kpi-tile" id="kpi-total-revenue" title="Period Total Revenue. General reconciliation is a Finance Gate dependency.">
+                <div class="sh-kpi-top">
+                    <span class="sh-kpi-label">Total Revenue</span>
+                    <span class="sh-tag-period">@owner.ActivePeriod.ToUpperInvariant()</span>
+                </div>
+                <div class="sh-kpi-value">
+                    <span class="sh-nums">₹@totalRevenue.ToString("N0")</span>
+                </div>
+                <div class="sh-kpi-footer">
+                    <span class="sh-kpi-sub">Collected: ₹<span class="sh-nums">@owner.PaymentsCollected.ToString("N0")</span></span>
+                    <span class="sh-kpi-dep" title="General Ledger Reconciliation deferred to Finance Gate"><i class="fa fa-lock" aria-hidden="true"></i> Finance Gate</span>
+                </div>
+            </a>
+
+            <!-- Card 2: Occupancy (Live Snapshot) -->
+            <a asp-controller="Dashboard" asp-action="Index" asp-route-mode="immersive" class="sh-kpi-tile" id="kpi-occupancy" title="View Immersive Room Board">
+                <div class="sh-kpi-top">
+                    <span class="sh-kpi-label">Live Occupancy</span>
+                    <span class="sh-tag-snapshot"><i class="fa fa-circle text-emerald" style="font-size:0.5rem;vertical-align:middle;margin-right:2px;" aria-hidden="true"></i> Snapshot</span>
+                </div>
+                <div class="sh-kpi-value">
+                    <span class="sh-nums">@owner.OccupancyPercent</span><span class="sh-kpi-unit">%</span>
+                </div>
+                <div class="sh-kpi-footer">
+                    <span class="sh-kpi-sub"><span class="sh-nums">@owner.RoomsOccupied</span> occ / <span class="sh-nums">@owner.TotalRooms</span> rooms</span>
+                    <i class="fa fa-arrow-right sh-kpi-arrow" aria-hidden="true"></i>
+                </div>
+            </a>
+
+            <!-- Card 3: ADR / RevPAR (Period Canonical USALI) -->
+            <a href="#financialPerformance" class="sh-kpi-tile" id="kpi-adr-revpar" title="Canonical USALI ADR and RevPAR">
+                <div class="sh-kpi-top">
+                    <span class="sh-kpi-label">ADR / RevPAR</span>
+                    <span class="sh-tag-period">@owner.ActivePeriod.ToUpperInvariant()</span>
+                </div>
+                <div class="sh-kpi-value">
+                    <span class="sh-nums">₹@owner.ADR.ToString("N0")</span>
+                </div>
+                <div class="sh-kpi-footer">
+                    <span class="sh-kpi-sub">RevPAR: ₹<span class="sh-nums">@owner.RevPAR.ToString("N0")</span></span>
+                    <span class="sh-kpi-canonical" title="Canonical USALI calculation">USALI</span>
+                </div>
+            </a>
+
+            <!-- Card 4: Clean & Ready (Live Snapshot) -->
+            <a asp-controller="Housekeeping" asp-action="Index" class="sh-kpi-tile" id="kpi-clean-ready" title="View Housekeeping Board">
+                <div class="sh-kpi-top">
+                    <span class="sh-kpi-label">Clean &amp; Ready</span>
+                    <span class="sh-tag-snapshot"><i class="fa fa-circle text-emerald" style="font-size:0.5rem;vertical-align:middle;margin-right:2px;" aria-hidden="true"></i> Snapshot</span>
+                </div>
+                <div class="sh-kpi-value">
+                    <span class="sh-nums">@owner.RoomsCleanReady</span>
+                </div>
+                <div class="sh-kpi-footer">
+                    <span class="sh-kpi-sub"><span class="sh-nums">@owner.RoomsAvailable</span> available inv</span>
+                    <i class="fa fa-arrow-right sh-kpi-arrow" aria-hidden="true"></i>
+                </div>
+            </a>
+
+            <!-- Card 5: Guest Movement (Period Arrivals & Departures) -->
+            <a asp-controller="RoomService" asp-action="CheckIn" class="sh-kpi-tile" id="kpi-movement" title="View Front Desk Guest Roster">
+                <div class="sh-kpi-top">
+                    <span class="sh-kpi-label">Guest Movement</span>
+                    <span class="sh-tag-period">@owner.ActivePeriod.ToUpperInvariant()</span>
+                </div>
+                <div class="sh-kpi-value">
+                    <span class="sh-nums">@owner.ArrivalsToday</span><span class="sh-kpi-unit" style="font-size:0.8rem;color:var(--sh-text-muted);">Arr</span>
+                    <span style="color:var(--sh-border-medium);font-weight:400;margin:0 2px;">/</span>
+                    <span class="sh-nums">@owner.DeparturesToday</span><span class="sh-kpi-unit" style="font-size:0.8rem;color:var(--sh-text-muted);">Dep</span>
+                </div>
+                <div class="sh-kpi-footer">
+                    <span class="sh-kpi-sub"><span class="sh-nums">@owner.VIPArrivals</span> VIPs &bull; <span class="sh-nums">@owner.StayOvers</span> stayovers</span>
+                    <i class="fa fa-arrow-right sh-kpi-arrow" aria-hidden="true"></i>
+                </div>
+            </a>
+
+            <!-- Card 6: Outstanding Balance (Live Snapshot) -->
+            <a asp-controller="RoomService" asp-action="CheckIn" class="sh-kpi-tile" id="kpi-receivables" title="View Resident Guest Ledger for In-House Settlements">
+                <div class="sh-kpi-top">
+                    <span class="sh-kpi-label">In-House Receivables</span>
+                    <span class="sh-tag-snapshot"><i class="fa fa-circle text-emerald" style="font-size:0.5rem;vertical-align:middle;margin-right:2px;" aria-hidden="true"></i> Snapshot</span>
+                </div>
+                <div class="sh-kpi-value">
+                    <span class="sh-nums">₹@owner.OutstandingBalance.ToString("N0")</span>
+                </div>
+                <div class="sh-kpi-footer">
+                    <span class="sh-kpi-sub">Resident Guest Ledger</span>
+                    <i class="fa fa-arrow-right sh-kpi-arrow" aria-hidden="true"></i>
+                </div>
+            </a>
+        </section>
+
+        <!-- 3. MAIN DASHBOARD BODY (2-Column Grid: Operations & Finance on Left, Exceptions & Movement on Right) -->
+        <div class="sh-owner-main-grid">
+            <!-- LEFT COLUMN: Operations & Financial Performance -->
+            <div class="sh-owner-col">
+                <!-- A. OPERATIONAL PULSE ROW -->
+                <section class="sh-panel" id="ownerOperationsPulse" aria-label="Operational Live Pulse">
+                    <div class="sh-panel-header">
+                        <div class="sh-panel-title-wrap">
+                            <i class="fa fa-tachometer text-brass" aria-hidden="true"></i>
+                            <h2 class="sh-panel-title">Operational Pulse &amp; Service SLA</h2>
+                            <span class="sh-badge-subtle">Live Telemetry</span>
+                        </div>
+                        <a asp-controller="Management" asp-action="Index" class="sh-panel-link">
+                            Management Overview <i class="fa fa-external-link" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                    <div class="sh-panel-body">
+                        <div class="sh-pulse-row">
+                            <a asp-controller="FoodOrders" asp-action="Kds" class="sh-pulse-card" title="Open Dining Orders">
+                                <div class="sh-pulse-meta">
+                                    <span class="sh-dot dot-warning"></span>
+                                    <span>Active Dining</span>
+                                </div>
+                                <div class="sh-pulse-val sh-nums">@owner.OpenDiningOrders</div>
+                                <div class="sh-pulse-sub"><span class="sh-nums">@owner.PendingKitchenOrders</span> items cooking</div>
+                            </a>
+                            <a asp-controller="FoodOrders" asp-action="Ird" class="sh-pulse-card" title="F&B Outlets & Room Service">
+                                <div class="sh-pulse-meta">
+                                    <span class="sh-dot dot-info"></span>
+                                    <span>F&amp;B Outlets</span>
+                                </div>
+                                <div class="sh-pulse-val sh-nums">@owner.ActiveDiningOutlets</div>
+                                <div class="sh-pulse-sub"><span class="sh-nums">@owner.CompletedDiningOrdersToday</span> delivered today</div>
+                            </a>
+                            <a asp-controller="Dashboard" asp-action="Index" asp-route-mode="quickops" asp-route-dept="operations" asp-route-filter="requests" class="sh-pulse-card" title="Guest Service Requests">
+                                <div class="sh-pulse-meta">
+                                    <span class="sh-dot dot-info"></span>
+                                    <span>Guest Requests</span>
+                                </div>
+                                <div class="sh-pulse-val sh-nums">@owner.OpenGuestRequests</div>
+                                <div class="sh-pulse-sub"><span class="sh-nums">@owner.RecentlyResolvedGuestRequests</span> resolved today</div>
+                            </a>
+                            <a asp-controller="Dashboard" asp-action="Index" asp-route-mode="quickops" asp-route-dept="operations" asp-route-filter="sla" class="sh-pulse-card" title="Overdue SLA Service Requests">
+                                <div class="sh-pulse-meta">
+                                    <span class="sh-dot @(owner.OverdueGuestRequests > 0 ? "dot-danger" : "dot-success")"></span>
+                                    <span>SLA Breaches</span>
+                                </div>
+                                <div class="sh-pulse-val sh-nums @(owner.OverdueGuestRequests > 0 ? "text-danger" : "text-emerald")">@owner.OverdueGuestRequests</div>
+                                <div class="sh-pulse-sub"><span class="sh-nums">@owner.HighPriorityGuestRequests</span> high priority</div>
+                            </a>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- B. FINANCIAL POSITION & AUTHORITATIVE BREAKDOWNS -->
+                <section class="sh-panel" id="financialPerformance" aria-label="Financial Position and Breakdown">
+                    <div class="sh-panel-header">
+                        <div class="sh-panel-title-wrap">
+                            <i class="fa fa-bar-chart text-brass" aria-hidden="true"></i>
+                            <h2 class="sh-panel-title">Financial Position &amp; Revenue Breakdown</h2>
+                            <span class="sh-tag-period">@owner.ActivePeriod.ToUpperInvariant()</span>
+                        </div>
+                        <span class="sh-badge-subtle" title="Comprehensive General Ledger and Accounts Payable deferred to Finance Gate">
+                            <i class="fa fa-lock" aria-hidden="true"></i> Finance Gate Pending
+                        </span>
+                    </div>
+                    <div class="sh-panel-body">
+                        <div class="sh-fin-summary-row">
+                            <div class="sh-fin-box">
+                                <span class="sh-fin-label">Total Revenue</span>
+                                <div class="sh-fin-amount text-burgundy sh-nums">₹@totalRevenue.ToString("N0")</div>
+                                <span class="sh-fin-sub">Departmental Net Charges</span>
+                            </div>
+                            <div class="sh-fin-box">
+                                <span class="sh-fin-label">Tender Settlements</span>
+                                <div class="sh-fin-amount text-emerald sh-nums">₹@owner.PaymentsCollected.ToString("N0")</div>
+                                <span class="sh-fin-sub">Authoritative Stay Payments</span>
+                            </div>
+                            <div class="sh-fin-box">
+                                <span class="sh-fin-label">Guest Ledger Balance</span>
+                                <div class="sh-fin-amount sh-nums">₹@owner.OutstandingBalance.ToString("N0")</div>
+                                <span class="sh-fin-sub">Current Snapshot In-House</span>
+                            </div>
+                        </div>
+
+                        <div class="sh-breakdown-grid">
+                            <!-- Departmental Revenue Breakdown (from FolioItems.Type) -->
+                            <div class="sh-breakdown-col">
+                                <div class="sh-breakdown-header">
+                                    <span class="sh-breakdown-title"><i class="fa fa-pie-chart text-brass" aria-hidden="true"></i> Revenue by Department</span>
+                                    <span class="sh-breakdown-note">FolioItems</span>
+                                </div>
+                                <div class="sh-breakdown-list">
+                                    <div class="sh-breakdown-item">
+                                        <span><span class="sh-dot dot-info"></span> Room Revenue</span>
+                                        <strong class="sh-nums">₹@owner.RoomRevenue.ToString("N0")</strong>
+                                    </div>
+                                    <div class="sh-breakdown-item">
+                                        <span><span class="sh-dot dot-warning"></span> Food &amp; Beverage</span>
+                                        <strong class="sh-nums">₹@owner.FoodRevenue.ToString("N0")</strong>
+                                    </div>
+                                    <div class="sh-breakdown-item">
+                                        <span><span class="sh-dot dot-neutral"></span> Other / Spa / Laundry</span>
+                                        <strong class="sh-nums">₹@owner.OtherRevenue.ToString("N0")</strong>
+                                    </div>
+                                    <div class="sh-breakdown-item" style="border-top:1px dashed var(--sh-border-subtle);padding-top:4px;margin-top:2px;">
+                                        <span style="font-weight:600;">Total Departmental</span>
+                                        <strong class="text-burgundy sh-nums">₹@totalRevenue.ToString("N0")</strong>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Tender Collection Breakdown (from StayPayments.Method) -->
+                            <div class="sh-breakdown-col">
+                                <div class="sh-breakdown-header">
+                                    <span class="sh-breakdown-title"><i class="fa fa-credit-card text-brass" aria-hidden="true"></i> Settlements by Tender</span>
+                                    <span class="sh-breakdown-note">StayPayments</span>
+                                </div>
+                                <div class="sh-breakdown-list">
+                                    <div class="sh-breakdown-item">
+                                        <span><span class="sh-dot dot-success"></span> Cash Tender</span>
+                                        <strong class="sh-nums">₹@owner.CashCollected.ToString("N0")</strong>
+                                    </div>
+                                    <div class="sh-breakdown-item">
+                                        <span><span class="sh-dot dot-info"></span> Card / POS</span>
+                                        <strong class="sh-nums">₹@owner.CardCollected.ToString("N0")</strong>
+                                    </div>
+                                    <div class="sh-breakdown-item">
+                                        <span><span class="sh-dot dot-warning"></span> UPI / Digital</span>
+                                        <strong class="sh-nums">₹@owner.UpiCollected.ToString("N0")</strong>
+                                    </div>
+                                    @if (owner.OtherTenderCollected > 0)
+                                    {
+                                        <div class="sh-breakdown-item">
+                                            <span><span class="sh-dot dot-neutral"></span> Other / Direct</span>
+                                            <strong class="sh-nums">₹@owner.OtherTenderCollected.ToString("N0")</strong>
+                                        </div>
+                                    }
+                                    <div class="sh-breakdown-item" style="border-top:1px dashed var(--sh-border-subtle);padding-top:4px;margin-top:2px;">
+                                        <span style="font-weight:600;">Total Collected</span>
+                                        <strong class="text-emerald sh-nums">₹@owner.PaymentsCollected.ToString("N0")</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (owner.OutletPerformance.Any())
+                        {
+                            <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--sh-border-subtle);">
+                                <div style="font-size:0.72rem;font-weight:700;color:var(--sh-text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;">
+                                    Outlets Performance (@periodLabel)
+                                </div>
+                                <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));gap:8px;">
+                                    @foreach (var venue in owner.OutletPerformance)
+                                    {
+                                        <div style="background:var(--sh-surface-ground);padding:6px 10px;border-radius:4px;border:1px solid var(--sh-border-subtle);display:flex;justify-content:space-between;align-items:center;">
+                                            <div>
+                                                <strong style="font-size:0.74rem;color:var(--sh-text-primary);display:block;">@venue.OutletName</strong>
+                                                <span style="font-size:0.68rem;color:var(--sh-text-muted);"><span class="sh-nums">@venue.OpenOrders</span> open orders</span>
+                                            </div>
+                                            <div style="font-size:0.8rem;font-weight:700;color:var(--sh-burgundy-800);" class="sh-nums">
+                                                ₹@venue.RevenueToday.ToString("N0")
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </section>
+
+                <!-- C. ROOM INVENTORY READINESS BOARD -->
+                <section class="sh-panel" id="ownerRoomPosition" aria-label="Room Readiness Status">
+                    <div class="sh-panel-header">
+                        <div class="sh-panel-title-wrap">
+                            <i class="fa fa-bed text-brass" aria-hidden="true"></i>
+                            <h2 class="sh-panel-title">Room Readiness &amp; Housekeeping Status</h2>
+                            <span class="sh-tag-snapshot"><i class="fa fa-circle text-emerald" style="font-size:0.5rem;vertical-align:middle;margin-right:2px;" aria-hidden="true"></i> Current Snapshot</span>
+                        </div>
+                        <a asp-controller="Housekeeping" asp-action="Index" class="sh-panel-link">
+                            Housekeeping Board <i class="fa fa-external-link" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                    <div class="sh-panel-body">
+                        <div class="sh-room-stat-grid">
+                            <div class="sh-room-stat">
+                                <span class="sh-dot dot-info"></span>
+                                <span class="sh-rs-label">Occupied</span>
+                                <strong class="sh-rs-val sh-nums">@owner.RoomsOccupied</strong>
+                            </div>
+                            <div class="sh-room-stat">
+                                <span class="sh-dot dot-success"></span>
+                                <span class="sh-rs-label">Vacant Clean</span>
+                                <strong class="sh-rs-val sh-nums">@owner.RoomsCleanReady</strong>
+                            </div>
+                            <div class="sh-room-stat">
+                                <span class="sh-dot dot-warning"></span>
+                                <span class="sh-rs-label">Dirty</span>
+                                <strong class="sh-rs-val sh-nums">@owner.RoomsDirty</strong>
+                            </div>
+                            <div class="sh-room-stat">
+                                <span class="sh-dot dot-warning"></span>
+                                <span class="sh-rs-label">In Cleaning</span>
+                                <strong class="sh-rs-val sh-nums">@owner.RoomsCleaning</strong>
+                            </div>
+                            <div class="sh-room-stat">
+                                <span class="sh-dot dot-info"></span>
+                                <span class="sh-rs-label">Awaiting Inspection</span>
+                                <strong class="sh-rs-val sh-nums">@owner.RoomsAwaitingInspection</strong>
+                            </div>
+                            <div class="sh-room-stat">
+                                <span class="sh-dot dot-maintenance"></span>
+                                <span class="sh-rs-label">Out of Order / Maint</span>
+                                <strong class="sh-rs-val sh-nums">@owner.RoomsMaintenance</strong>
+                            </div>
+                        </div>
+                        <div class="sh-panel-footnote">
+                            <i class="fa fa-tasks text-brass" aria-hidden="true"></i>
+                            <span><strong class="sh-nums">@owner.ActiveHousekeepingTasks</strong> active housekeeping tasks in dispatch queue</span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- RIGHT COLUMN: Exceptions, Movement & Lineage -->
+            <div class="sh-owner-col">
+                <!-- A. MANAGEMENT EXCEPTIONS & ATTENTION ITEMS -->
+                <section class="sh-panel" aria-label="Management Exceptions and Critical Attention">
+                    <div class="sh-panel-header">
+                        <div class="sh-panel-title-wrap">
+                            <i class="fa fa-exclamation-triangle text-burgundy" aria-hidden="true"></i>
+                            <h2 class="sh-panel-title">Management Exceptions</h2>
+                        </div>
+                        <span class="sh-badge-subtle">Operational Attention</span>
+                    </div>
+                    <div class="sh-attention-list">
+                        @if (owner.AttentionItems.Any())
+                        {
+                            @foreach (var item in owner.AttentionItems)
+                            {
+                                var sevClass = item.Severity.ToLowerInvariant() switch {
+                                    "critical" => "sev-critical",
+                                    "warning" => "sev-warning",
+                                    _ => "sev-info"
+                                };
+                                var badgeClass = item.Severity.ToLowerInvariant() switch {
+                                    "critical" => "sev-badge-critical",
+                                    "warning" => "sev-badge-warning",
+                                    _ => "sev-badge-info"
+                                };
+
+                                <a href="@item.Route" class="sh-attention-row @sevClass" title="Navigate to @item.Department operations">
+                                    <div class="sh-att-indicator"></div>
+                                    <div class="sh-att-main">
+                                        <div class="sh-att-top">
+                                            <span class="sh-att-dept">@item.Department</span>
+                                            <span class="sh-att-badge @badgeClass">@item.Severity</span>
+                                        </div>
+                                        <div class="sh-att-title">@item.Title</div>
+                                        <div class="sh-att-detail">@item.Detail</div>
+                                    </div>
+                                    <i class="fa fa-chevron-right sh-att-arrow" aria-hidden="true"></i>
+                                </a>
+                            }
+                        }
+                        else
+                        {
+                            <div class="sh-attention-empty">
+                                <i class="fa fa-check-circle text-emerald" aria-hidden="true"></i>
+                                <h4>All Clear</h4>
+                                <p>No critical management exceptions or SLA violations require attention at this time.</p>
+                            </div>
+                        }
+                    </div>
+                </section>
+
+                <!-- B. GUEST MOVEMENT ROSTER -->
+                <section class="sh-panel" aria-label="Arrivals and Departures">
+                    <div class="sh-panel-header">
+                        <div class="sh-panel-title-wrap">
+                            <i class="fa fa-users text-brass" aria-hidden="true"></i>
+                            <h2 class="sh-panel-title">Guest Movement</h2>
+                            <span class="sh-tag-period">@periodLabel</span>
+                        </div>
+                        <a asp-controller="RoomService" asp-action="CheckIn" class="sh-panel-link">
+                            Front Desk <i class="fa fa-external-link" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                    <div class="sh-panel-body" style="padding:10px 14px;">
+                        <div style="margin-bottom:10px;">
+                            <div style="font-size:0.7rem;font-weight:700;color:var(--sh-text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;display:flex;justify-content:space-between;">
+                                <span>Arrivals (@owner.ArrivalsToday)</span>
+                                <span><span class="sh-nums">@owner.VIPArrivals</span> VIP</span>
+                            </div>
+                            @if (owner.Arrivals.Any())
+                            {
+                                <div style="display:flex;flex-direction:column;gap:5px;">
+                                    @foreach (var arr in owner.Arrivals.Take(3))
+                                    {
+                                        <div style="display:flex;align-items:center;justify-content:space-between;padding:5px 8px;background:var(--sh-surface-ground);border-radius:4px;font-size:0.75rem;">
+                                            <div>
+                                                <strong style="color:var(--sh-text-primary);">@arr.GuestName</strong>
+                                                <span style="font-size:0.7rem;color:var(--sh-text-muted);margin-left:4px;">@arr.RoomName</span>
+                                            </div>
+                                            <div>
+                                                @if (arr.IsVip)
+                                                {
+                                                    <span style="font-size:0.62rem;font-weight:700;background:var(--sh-brass-100);color:var(--sh-brass-800);padding:1px 5px;border-radius:3px;">@arr.VipTier</span>
+                                                }
+                                                <span style="font-size:0.68rem;color:var(--sh-text-secondary);margin-left:4px;">@arr.Status</span>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <div style="font-size:0.72rem;color:var(--sh-text-muted);font-style:italic;padding:4px 0;">No arrivals recorded for this period.</div>
+                            }
+                        </div>
+
+                        <div>
+                            <div style="font-size:0.7rem;font-weight:700;color:var(--sh-text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;display:flex;justify-content:space-between;">
+                                <span>Departures (@owner.DeparturesToday)</span>
+                                <span><span class="sh-nums">@owner.StayOvers</span> Stayovers</span>
+                            </div>
+                            @if (owner.Departures.Any())
+                            {
+                                <div style="display:flex;flex-direction:column;gap:5px;">
+                                    @foreach (var dep in owner.Departures.Take(3))
+                                    {
+                                        <div style="display:flex;align-items:center;justify-content:space-between;padding:5px 8px;background:var(--sh-surface-ground);border-radius:4px;font-size:0.75rem;">
+                                            <div>
+                                                <strong style="color:var(--sh-text-primary);">@dep.GuestName</strong>
+                                                <span style="font-size:0.7rem;color:var(--sh-text-muted);margin-left:4px;">@dep.RoomName</span>
+                                            </div>
+                                            <span style="font-size:0.68rem;color:var(--sh-text-secondary);">@dep.Status</span>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <div style="font-size:0.72rem;color:var(--sh-text-muted);font-style:italic;padding:4px 0;">No departures recorded for this period.</div>
+                            }
+                        </div>
+                    </div>
+                </section>
+
+                <!-- C. DATA LINEAGE & USALI COMPLIANCE AUDIT -->
+                <footer class="sh-owner-footer" aria-label="Authoritative Data Lineage">
+                    <div style="font-size:0.68rem;font-weight:700;color:var(--sh-text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;">
+                        Authoritative Data Sources &amp; USALI Lineage
+                    </div>
+                    <div class="sh-lineage-row">
+                        <div class="sh-lineage-item">
+                            <i class="fa fa-database text-brass" aria-hidden="true"></i>
+                            <span>Revenue: <strong>FolioItems (non-void)</strong></span>
+                        </div>
+                        <div class="sh-lineage-item">
+                            <i class="fa fa-credit-card text-brass" aria-hidden="true"></i>
+                            <span>Tender: <strong>StayPayments</strong></span>
+                        </div>
+                        <div class="sh-lineage-item">
+                            <i class="fa fa-calculator text-brass" aria-hidden="true"></i>
+                            <span>ADR / RevPAR: <strong>USALI Standard</strong></span>
+                        </div>
+                        <div class="sh-lineage-item">
+                            <i class="fa fa-building text-brass" aria-hidden="true"></i>
+                            <span>Inventory: <strong>Rooms &amp; Operations</strong></span>
+                        </div>
+                    </div>
+                </footer>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+<div class="sh-command-center">
+    <!-- 1. COMPACT BRANDED OPERATIONAL BANNER -->
+    <header class="sh-cc-banner">
+        <div class="sh-cc-banner-left">
+            <div class="sh-cc-brand-badge">
+                <i class="fa fa-compass sh-cc-crest" aria-hidden="true"></i>
+                <div>
+                    <h1 class="sh-cc-title">Front Office Command Center</h1>
+                    <div class="sh-cc-meta">
+                        <span class="sh-cc-property">@Model.PropertyName</span>
+                        <span class="sh-cc-sep">•</span>
+                        <span>Hotel Business Date: <strong class="sh-nums">@Model.BusinessDate.ToString("dd-MMM-yyyy")</strong></span>
+                        <span class="sh-cc-sep">•</span>
+                        <span>Duty Operator: <span class="sh-role-tag">@Model.UserRole</span></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Operational View Mode Switcher -->
+        <div class="sh-cc-banner-right">
+            <div class="sh-cc-mode-switch" role="group" aria-label="Operational View Modes">
+                <button type="button" 
+                        class="sh-mode-btn @(Model.ActiveMode == "immersive" || Model.ActiveMode == "all" ? "active" : "")" 
+                        id="btnModeImmersive" 
+                        title="Live Room Status Board &amp; Floor Plan">
+                    <i class="fa fa-th sh-mode-icon" aria-hidden="true"></i>
+                    <span>Room Board</span>
+                </button>
+                <button type="button" 
+                        class="sh-mode-btn @(Model.ActiveMode == "timeline" ? "active" : "")" 
+                        id="btnModeTimeline" 
+                        title="Arrivals &amp; Departures Timeline">
+                    <i class="fa fa-calendar-check-o sh-mode-icon" aria-hidden="true"></i>
+                    <span>Arrivals &amp; Departures</span>
+                </button>
+                <button type="button" 
+                        class="sh-mode-btn @(Model.ActiveMode == "ops" ? "active" : "")" 
+                        id="btnModeOps" 
+                        title="Departmental Operations &amp; Alerts">
+                    <i class="fa fa-tasks sh-mode-icon" aria-hidden="true"></i>
+                    <span>Departmental Feeds</span>
+                </button>
+                <button type="button" 
+                        class="sh-mode-btn @(Model.ActiveMode == "quickops" ? "active" : "")" 
+                        id="btnModeQuickOps" 
+                        title="Shift Dispatch Queue (Press Q)">
+                    <i class="fa fa-bolt sh-mode-icon" aria-hidden="true"></i>
+                    <span>Dispatch Queue <kbd class="sh-kbd-micro">Q</kbd></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 2. TOP COMPACT SUMMARY (6 Truthtul Data-Backed Operational Cards) -->
+    <section class="sh-fo-summary-strip" aria-label="Front Office Operational Summary">
+        <!-- 1. Arrivals Today -->
+        <a asp-controller="RoomService" asp-action="CheckIn" class="sh-fo-summary-card" title="Expected Arrivals Today">
+            <div class="sh-fo-card-top">
+                <span>Arrivals Today</span>
+                <i class="fa fa-sign-in" style="color:var(--sh-fo-brass);" aria-hidden="true"></i>
+            </div>
+            <div class="sh-fo-card-val">@Model.Telemetry.ArrivalsExpected</div>
+            <div class="sh-fo-card-sub">
+                <i class="fa fa-calendar-check-o"></i> <span>Check-in arrivals</span>
+            </div>
+        </a>
+
+        <!-- 2. Departures Today -->
+        <a asp-controller="RoomService" asp-action="Departures" class="sh-fo-summary-card" title="Expected Departures Today">
+            <div class="sh-fo-card-top">
+                <span>Departures Today</span>
+                <i class="fa fa-sign-out" style="color:var(--sh-fo-brass);" aria-hidden="true"></i>
+            </div>
+            <div class="sh-fo-card-val">@Model.Telemetry.DeparturesExpected</div>
+            <div class="sh-fo-card-sub">
+                <i class="fa fa-clock-o"></i> <span>Scheduled checkouts</span>
+            </div>
+        </a>
+
+        <!-- 3. In-House Residents -->
+        <a asp-controller="RoomService" asp-action="CheckIn" class="sh-fo-summary-card" title="Current In-House Residents">
+            <div class="sh-fo-card-top">
+                <span>In-House</span>
+                <i class="fa fa-users" style="color:var(--sh-fo-burgundy);" aria-hidden="true"></i>
+            </div>
+            <div class="sh-fo-card-val">@Model.Telemetry.InHouseGuests</div>
+            <div class="sh-fo-card-sub">
+                <i class="fa fa-bed"></i> <span>Active stays in-house</span>
+            </div>
+        </a>
+
+        <!-- 4. Rooms Ready -->
+        <a asp-controller="ManageRoom" asp-action="Index" class="sh-fo-summary-card" title="Clean and Inspected Rooms Ready for Arrival">
+            <div class="sh-fo-card-top">
+                <span>Rooms Ready</span>
+                <i class="fa fa-check-circle" style="color:var(--sh-fo-emerald);" aria-hidden="true"></i>
+            </div>
+            <div class="sh-fo-card-val" style="color:var(--sh-fo-emerald);">@(Model.Telemetry.AvailableRooms + Model.Telemetry.InspectedRooms)</div>
+            <div class="sh-fo-card-sub">
+                <i class="fa fa-sparkles"></i> <span>Clean &amp; inspected keys</span>
+            </div>
+        </a>
+
+        <!-- 5. Rooms Attention -->
+        <a asp-controller="ManageRoom" asp-action="Index" class="sh-fo-summary-card" title="Rooms Requiring Cleaning, Turnover or Maintenance">
+            <div class="sh-fo-card-top">
+                <span>Rooms Attention</span>
+                <i class="fa fa-exclamation-circle" style="color:var(--sh-fo-amber);" aria-hidden="true"></i>
+            </div>
+            <div class="sh-fo-card-val" style="color:var(--sh-fo-amber);">@(Model.Telemetry.DirtyRooms + Model.Telemetry.CleaningRooms + Model.Telemetry.MaintenanceRooms)</div>
+            <div class="sh-fo-card-sub">
+                <span>@Model.Telemetry.DirtyRooms dirty &bull; @Model.Telemetry.CleaningRooms cleaning</span>
+            </div>
+        </a>
+
+        <!-- 6. Open Guest Requests -->
+        <a asp-controller="GuestServices" asp-action="Index" class="sh-fo-summary-card" title="Active Guest Service Requests">
+            <div class="sh-fo-card-top">
+                <span>Open Requests</span>
+                <i class="fa fa-bell" style="color:var(--sh-fo-burgundy);" aria-hidden="true"></i>
+            </div>
+            <div class="sh-fo-card-val @(Model.Telemetry.OverdueSlas > 0 ? "text-danger" : "")">@Model.Telemetry.OpenGuestRequests</div>
+            <div class="sh-fo-card-sub">
+                @if (Model.Telemetry.OverdueSlas > 0)
+                {
+                    <span style="color:var(--sh-fo-ruby);font-weight:700;"><i class="fa fa-warning"></i> @Model.Telemetry.OverdueSlas SLA Overdue</span>
+                }
+                else
+                {
+                    <span>All requests on schedule</span>
+                }
+            </div>
+        </a>
+    </section>
+
+    <!-- 3. ACTION-FIRST: ATTENTION NOW OPERATIONAL ACTION FEED -->
+    <section class="sh-fo-attention-panel" id="attentionSection" aria-label="Attention Now Operational Action Feed">
+        <div class="sh-fo-attention-header">
+            <div class="sh-fo-attention-title">
+                <i class="fa fa-bolt" style="color:var(--sh-fo-brass);" aria-hidden="true"></i>
+                <span>Attention Now</span>
+                <span class="sh-fo-attention-count">@Model.UrgentActions.Count</span>
+            </div>
+            <small style="color:var(--sh-fo-text-secondary);font-size:0.8rem;">Live operational exceptions requiring duty operator action</small>
+        </div>
+        <div class="sh-fo-attention-feed">
+            @if (Model.UrgentActions.Any())
+            {
+                @foreach (var action in Model.UrgentActions.Take(8))
+                {
+                    var iconClass = action.Severity == "Critical" ? "danger" : (action.Severity == "Warning" ? "warning" : "info");
+                    var faIcon = action.Type switch {
+                        "UNASSIGNED_ARRIVAL" => "fa-user-times",
+                        "ROOM_NOT_READY" => "fa-bed",
+                        "DEPARTURE_FOLIO" => "fa-file-text-o",
+                        "SLA" => "fa-hourglass-end",
+                        "TRANSPORT" => "fa-car",
+                        "MAINTENANCE" => "fa-wrench",
+                        "DINING" => "fa-cutlery",
+                        _ => "fa-bell"
+                    };
+                    <div class="sh-fo-attention-item">
+                        <div class="sh-fo-attention-left">
+                            <div class="sh-fo-attention-icon @iconClass">
+                                <i class="fa @faIcon" aria-hidden="true"></i>
+                            </div>
+                            <div class="sh-fo-attention-text">
+                                <strong>@action.Title</strong>
+                                <span>@action.Description</span>
+                            </div>
+                        </div>
+                        <a href="@action.TargetRoute" class="sh-fo-attention-action">
+                            <span>@action.TargetActionLabel</span>
+                            <i class="fa fa-arrow-right" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="sh-fo-empty-state" style="margin:12px;padding:24px;">
+                    <i class="fa fa-check-circle sh-fo-empty-icon" style="color:var(--sh-fo-emerald);font-size:2rem;margin-bottom:6px;"></i>
+                    <div class="sh-fo-empty-title" style="font-size:1rem;color:var(--sh-fo-emerald);">All Operational Queues Clear</div>
+                    <div class="sh-fo-empty-desc" style="font-size:0.8rem;margin-bottom:0;">
+                        No urgent arrivals, dirty room locks, or SLA breaches require immediate front office attention.
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+
+
+    <!-- 3. OPERATIONAL WORKSPACE SURFACES -->
+    <!-- View A: Arrivals & Departures Timeline -->
+    <section class="sh-ops-section" id="timelineView" style="@(Model.ActiveMode == "timeline" ? "display: block;" : "display: none;")">
+        <div class="sh-section-header">
+            <div class="sh-section-title-wrap">
+                <h2 class="sh-section-heading"><i class="fa fa-exchange sh-section-icon" aria-hidden="true"></i> Today's Arrivals &amp; Departures Timeline</h2>
+                <span class="sh-section-subtitle">Real-time guest transitions for Business Date: <strong class="sh-nums">@Model.BusinessDate.ToString("dd-MMM-yyyy")</strong></span>
+            </div>
+            <div class="sh-section-actions">
+                <a asp-controller="RoomService" asp-action="CheckIn" class="sh-btn-sm sh-btn-secondary">
+                    <i class="fa fa-user-plus" aria-hidden="true"></i> New Check-In
+                </a>
+            </div>
+        </div>
+
+        <div class="sh-timeline-grid">
+            <!-- Expected Arrivals Column -->
+            <div class="sh-timeline-card">
+                <div class="sh-timeline-card-header">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="sh-dot dot-arrivals"></span>
+                        <h3 class="sh-timeline-col-title">Expected Arrivals (<span class="sh-nums">@Model.TodayArrivals.Count</span>)</h3>
+                    </div>
+                    <span class="sh-badge-subtle">Check-in from 14:00</span>
+                </div>
+                <div class="sh-timeline-list">
+                    @if (Model.TodayArrivals.Any())
+                    {
+                        @foreach (var arr in Model.TodayArrivals)
+                        {
+                            <div class="sh-timeline-row">
+                                <div class="sh-timeline-main">
+                                    <div class="sh-guest-title-row">
+                                        <span class="sh-guest-name font-weight-600">@arr.GuestName</span>
+                                        @if (arr.IsVip)
+                                        {
+                                            <span class="sh-tag-vip"><i class="fa fa-star"></i> @arr.VipTier</span>
+                                        }
+                                        <span class="sh-tag-status">@arr.Status</span>
+                                    </div>
+                                    <div class="sh-guest-meta">
+                                        <span><i class="fa fa-bed text-muted"></i> @arr.RoomType</span>
+                                        <span>•</span>
+                                        <span><i class="fa fa-users text-muted"></i> <span class="sh-nums">@arr.Adults</span> Adult(s)</span>
+                                        <span>•</span>
+                                        <span><i class="fa fa-phone text-muted"></i> @arr.MobileNo</span>
+                                    </div>
+                                </div>
+                                <div class="sh-timeline-action">
+                                    <a asp-controller="RoomService" asp-action="CheckIn" class="sh-action-link-btn" title="Process Check-In">
+                                        <span>Check In</span> <i class="fa fa-angle-right"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="sh-empty-state-sm">
+                            <i class="fa fa-check-circle-o sh-empty-icon-sm" aria-hidden="true"></i>
+                            <div class="sh-empty-text-sm">No pending arrivals scheduled for today's business date.</div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Expected Departures Column -->
+            <div class="sh-timeline-card">
+                <div class="sh-timeline-card-header">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="sh-dot dot-departures"></span>
+                        <h3 class="sh-timeline-col-title">Expected Departures (<span class="sh-nums">@Model.TodayDepartures.Count</span>)</h3>
+                    </div>
+                    <span class="sh-badge-subtle">Check-out by 12:00</span>
+                </div>
+                <div class="sh-timeline-list">
+                    @if (Model.TodayDepartures.Any())
+                    {
+                        @foreach (var dep in Model.TodayDepartures)
+                        {
+                            <div class="sh-timeline-row">
+                                <div class="sh-timeline-main">
+                                    <div class="sh-guest-title-row">
+                                        <span class="sh-guest-name font-weight-600">@dep.GuestName</span>
+                                        <span class="sh-room-pill"><i class="fa fa-building-o"></i> @dep.RoomName</span>
+                                        <span class="sh-tag-status @(dep.DepartureStatus == "Departed" ? "tag-completed" : "tag-pending")">
+                                            @dep.DepartureStatus
+                                        </span>
+                                    </div>
+                                    <div class="sh-guest-meta">
+                                        @if (dep.BalanceDue > 0)
+                                        {
+                                            <span class="text-critical font-weight-600">
+                                                <i class="fa fa-exclamation-circle"></i> Outstanding: ₹<span class="sh-nums">@dep.BalanceDue.ToString("N0")</span>
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-positive font-weight-500">
+                                                <i class="fa fa-check"></i> Folio Settled
+                                            </span>
+                                        }
+                                    </div>
+                                </div>
+                                <div class="sh-timeline-action">
+                                    <a asp-controller="Dashboard" asp-action="Index" asp-route-mode="quickops" asp-route-dept="frontdesk" class="sh-action-link-btn" title="View Departure">
+                                        <span>Details</span> <i class="fa fa-angle-right"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="sh-empty-state-sm">
+                            <i class="fa fa-check-circle-o sh-empty-icon-sm" aria-hidden="true"></i>
+                            <div class="sh-empty-text-sm">No resident check-outs pending for today's business date.</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- View B: Live Room Status Board (Immersive Mode) -->
+    <section class="sh-ops-section" id="floorPlanView" style="@(Model.ActiveMode == "immersive" || Model.ActiveMode == "all" ? "display: block;" : "display: none;")">
+        <div class="sh-section-header">
+            <div class="sh-section-title-wrap">
+                <h2 class="sh-section-heading"><i class="fa fa-building-o sh-section-icon" aria-hidden="true"></i> Live Room Status Board</h2>
+                <span class="sh-section-subtitle">Floor-by-floor physical rooms, live housekeeping cleanliness, and in-house guest status.</span>
+            </div>
+            <div class="sh-board-legend">
+                <span class="sh-legend-item"><span class="sh-dot dot-clean"></span> Clean / Inspected</span>
+                <span class="sh-legend-item"><span class="sh-dot dot-occupied"></span> In-House</span>
+                <span class="sh-legend-item"><span class="sh-dot dot-cleaning"></span> Cleaning</span>
+                <span class="sh-legend-item"><span class="sh-dot dot-dirty"></span> Dirty / Turnover</span>
+                <span class="sh-legend-item"><span class="sh-dot dot-maintenance"></span> Maintenance</span>
+                <span class="sh-legend-item"><span class="sh-dot dot-vip"></span> VIP In-House</span>
+            </div>
+        </div>
+
+        @await Html.PartialAsync("_ImmersiveRoomBoard", Model)
+    </section>
+
+    <!-- View C: Departmental Operations Feeds -->
+    <section class="sh-ops-section" id="opsFeedsView" style="@(Model.ActiveMode == "ops" || Model.ActiveMode == "all" ? "display: block;" : "display: none;")">
+        <div class="sh-section-header">
+            <div class="sh-section-title-wrap">
+                <h2 class="sh-section-heading"><i class="fa fa-sliders sh-section-icon" aria-hidden="true"></i> Departmental Operations &amp; Live Feeds</h2>
+                <span class="sh-section-subtitle">Real-time alerts, housekeeping turnovers, guest SLAs, kitchen tickets, and VIP protocol.</span>
+            </div>
+        </div>
+
+        <div class="sh-department-grid">
+            <!-- 1. Housekeeping Exceptions Card -->
+            <div class="sh-dept-card">
+                <div class="sh-dept-card-header">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="fa fa-bed sh-dept-icon text-muted" aria-hidden="true"></i>
+                        <h3 class="sh-dept-card-title">Housekeeping Exceptions</h3>
+                    </div>
+                    <span class="sh-badge-subtle"><span class="sh-nums">@Model.HousekeepingExceptions.Count</span> Pending</span>
+                </div>
+                <div class="sh-dept-card-body">
+                    @if (Model.HousekeepingExceptions.Any())
+                    {
+                        <div class="sh-ops-list">
+                            @foreach (var hk in Model.HousekeepingExceptions.Take(5))
+                            {
+                                <div class="sh-ops-item">
+                                    <div class="sh-ops-item-main">
+                                        <span class="font-weight-600">Room <span class="sh-nums">@hk.RoomNumber</span></span>
+                                        <span class="text-muted font-11">• Level <span class="sh-nums">@hk.Floor</span> • @hk.RoomType</span>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="sh-pill-status pill-@hk.CleaningStatus.ToLowerInvariant()">@hk.CleaningStatus</span>
+                                        <a asp-controller="Housekeeping" asp-action="Index" class="sh-btn-micro" title="Housekeeping Board">
+                                            <i class="fa fa-arrow-right"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="sh-empty-state-sm">
+                            <i class="fa fa-check-circle-o sh-empty-icon-sm" aria-hidden="true"></i>
+                            <div class="sh-empty-text-sm">All guest rooms inspected and clean. No exceptions pending.</div>
+                        </div>
+                    }
+                </div>
+                <div class="sh-dept-card-footer">
+                    <a asp-controller="Housekeeping" asp-action="Index" class="sh-dept-footer-link">
+                        <span>Open Housekeeping Workspace</span> <i class="fa fa-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- 2. Guest Requests & SLA Alerts Card -->
+            <div class="sh-dept-card">
+                <div class="sh-dept-card-header">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="fa fa-bell-o sh-dept-icon text-muted" aria-hidden="true"></i>
+                        <h3 class="sh-dept-card-title">Guest Requests &amp; SLA Alerts</h3>
+                    </div>
+                    <span class="sh-badge-subtle @(Model.Telemetry.OverdueSlas > 0 ? "sh-badge-critical" : "")">
+                        <span class="sh-nums">@Model.Telemetry.OpenGuestRequests</span> Active
+                    </span>
+                </div>
+                <div class="sh-dept-card-body">
+                    @{
+                        var slaActions = Model.UrgentActions.Where(a => a.Type == "SLA" || a.Department == "Operations").Take(5).ToList();
+                    }
+                    @if (slaActions.Any())
+                    {
+                        <div class="sh-ops-list">
+                            @foreach (var sla in slaActions)
+                            {
+                                <div class="sh-ops-item">
+                                    <div class="sh-ops-item-main">
+                                        <span class="font-weight-600">@sla.Title</span>
+                                        <span class="text-muted font-11">• @sla.Description</span>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        @if (sla.IsOverdue)
+                                        {
+                                            <span class="sh-badge-critical font-10">OVERDUE</span>
+                                        }
+                                        else if (sla.MinutesRemaining.HasValue)
+                                        {
+                                            <span class="sh-badge-warning font-10"><span class="sh-nums">@sla.MinutesRemaining</span>m</span>
+                                        }
+                                        <a href="@sla.TargetRoute" class="sh-btn-micro" title="@sla.TargetActionLabel" aria-label="@sla.TargetActionLabel">
+                                            <i class="fa fa-arrow-right"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="sh-empty-state-sm">
+                            <i class="fa fa-check-circle-o sh-empty-icon-sm" aria-hidden="true"></i>
+                            <div class="sh-empty-text-sm">All guest requests fulfilled within SLA limits.</div>
+                        </div>
+                    }
+                </div>
+                <div class="sh-dept-card-footer">
+                    <a asp-controller="GuestBookings" asp-action="Index" asp-route-filter="requests" class="sh-dept-footer-link">
+                        <span>Open Guest Service Requests</span> <i class="fa fa-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- 3. Dining & KDS Alerts Card -->
+            <div class="sh-dept-card">
+                <div class="sh-dept-card-header">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="fa fa-cutlery sh-dept-icon text-muted" aria-hidden="true"></i>
+                        <h3 class="sh-dept-card-title">Dining &amp; Kitchen Alerts</h3>
+                    </div>
+                    <span class="sh-badge-subtle"><span class="sh-nums">@Model.ActiveDiningAlerts.Count</span> Orders</span>
+                </div>
+                <div class="sh-dept-card-body">
+                    @if (Model.ActiveDiningAlerts.Any())
+                    {
+                        <div class="sh-ops-list">
+                            @foreach (var order in Model.ActiveDiningAlerts.Take(5))
+                            {
+                                <div class="sh-ops-item">
+                                    <div class="sh-ops-item-main">
+                                        <span class="font-weight-600">Order #<span class="sh-nums">@order.OrderId</span> • @order.RoomNumber</span>
+                                        <span class="text-muted font-11">• @order.GuestName • ₹<span class="sh-nums">@order.TotalAmount.ToString("N0")</span></span>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="sh-pill-status pill-@order.Status.ToLowerInvariant()">@order.Status</span>
+                                        <span class="text-muted font-11"><span class="sh-nums">@order.ElapsedMinutes</span>m ago</span>
+                                        <a asp-controller="FoodOrders" asp-action="Kds" class="sh-btn-micro" title="View in KDS">
+                                            <i class="fa fa-arrow-right"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="sh-empty-state-sm">
+                            <i class="fa fa-check-circle-o sh-empty-icon-sm" aria-hidden="true"></i>
+                            <div class="sh-empty-text-sm">Kitchen queue clear. No active dining tickets pending.</div>
+                        </div>
+                    }
+                </div>
+                <div class="sh-dept-card-footer">
+                    <a asp-controller="FoodOrders" asp-action="Kds" class="sh-dept-footer-link">
+                        <span>Open Kitchen Display (KDS)</span> <i class="fa fa-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- 4. VIP Roster & Protocol Card -->
+            <div class="sh-dept-card">
+                <div class="sh-dept-card-header">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="fa fa-star sh-dept-icon text-muted" aria-hidden="true"></i>
+                        <h3 class="sh-dept-card-title">VIP Roster &amp; Protocol</h3>
+                    </div>
+                    <span class="sh-badge-subtle"><span class="sh-nums">@Model.VipRoster.Count</span> VIPs</span>
+                </div>
+                <div class="sh-dept-card-body">
+                    @if (Model.VipRoster.Any())
+                    {
+                        <div class="sh-ops-list">
+                            @foreach (var vip in Model.VipRoster.Take(5))
+                            {
+                                <div class="sh-ops-item">
+                                    <div class="sh-ops-item-main">
+                                        <span class="font-weight-600">@vip.GuestName</span>
+                                        <span class="text-muted font-11">• @vip.RoomNumber</span>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="sh-tag-vip font-10"><i class="fa fa-star"></i> @vip.VipTier</span>
+                                        <span class="sh-badge-subtle font-10">@vip.Status</span>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="sh-empty-state-sm">
+                            <i class="fa fa-info-circle sh-empty-icon-sm" aria-hidden="true"></i>
+                            <div class="sh-empty-text-sm">No VIP arrivals or in-house high-tier guests on roster today.</div>
+                        </div>
+                    }
+                </div>
+                <div class="sh-dept-card-footer">
+                    <a asp-controller="GuestBookings" asp-action="Index" class="sh-dept-footer-link">
+                        <span>View Guest Roster</span> <i class="fa fa-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- 5. Maintenance / Out-of-Order Rooms Card -->
+            <div class="sh-dept-card">
+                <div class="sh-dept-card-header">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="fa fa-wrench sh-dept-icon text-muted" aria-hidden="true"></i>
+                        <h3 class="sh-dept-card-title">Maintenance / Out of Order</h3>
+                    </div>
+                    <span class="sh-badge-subtle @(Model.MaintenanceRoomsList.Any() ? "sh-badge-critical" : "")">
+                        <span class="sh-nums">@Model.MaintenanceRoomsList.Count</span> Locked
+                    </span>
+                </div>
+                <div class="sh-dept-card-body">
+                    @if (Model.MaintenanceRoomsList.Any())
+                    {
+                        <div class="sh-ops-list">
+                            @foreach (var maint in Model.MaintenanceRoomsList.Take(5))
+                            {
+                                <div class="sh-ops-item">
+                                    <div class="sh-ops-item-main">
+                                        <span class="font-weight-600">Room <span class="sh-nums">@maint.RoomNumber</span></span>
+                                        <span class="text-muted font-11">• @maint.RoomType • Level <span class="sh-nums">@maint.Floor</span></span>
+                                        @if (!string.IsNullOrEmpty(maint.Notes))
+                                        {
+                                            <div class="text-muted font-11 font-italic">@maint.Notes</div>
+                                        }
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="sh-pill-status pill-maintenance">@maint.Status</span>
+                                        <a asp-controller="ManageRoom" asp-action="Index" class="sh-btn-micro" title="Inspect Room">
+                                            <i class="fa fa-arrow-right"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="sh-empty-state-sm">
+                            <i class="fa fa-check-circle-o sh-empty-icon-sm" aria-hidden="true"></i>
+                            <div class="sh-empty-text-sm">All physical rooms are operational and in service inventory.</div>
+                        </div>
+                    }
+                </div>
+                <div class="sh-dept-card-footer">
+                    <a asp-controller="ManageRoom" asp-action="Index" class="sh-dept-footer-link">
+                        <span>Room Inventory Configuration</span> <i class="fa fa-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- 6. Executive Revenue & Financial Snapshot Card -->
+            <div class="sh-dept-card">
+                <div class="sh-dept-card-header">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="fa fa-bar-chart sh-dept-icon text-muted" aria-hidden="true"></i>
+                        <h3 class="sh-dept-card-title">Executive Revenue Snapshot</h3>
+                    </div>
+                    <span class="sh-badge-subtle">Financial Pulse</span>
+                </div>
+                <div class="sh-dept-card-body">
+                    @if (Model.CanViewFinancials)
+                    {
+                        <div class="sh-fin-snapshot-grid">
+                            <div class="sh-fin-stat">
+                                <span class="sh-fin-label">Today's Revenue</span>
+                                <span class="sh-fin-val font-weight-700 text-burgundy sh-nums">₹@Model.Telemetry.RevenueToday.ToString("N0")</span>
+                                <span class="sh-fin-sub">Settled ledger payments</span>
+                            </div>
+                            <div class="sh-fin-stat">
+                                <span class="sh-fin-label">MTD Revenue</span>
+                                <span class="sh-fin-val font-weight-600 sh-nums">₹@Model.Telemetry.MonthToDateRevenue.ToString("N0")</span>
+                                <span class="sh-fin-sub">Month-to-date total</span>
+                            </div>
+                            <div class="sh-fin-stat">
+                                <span class="sh-fin-label">ADR (Average Daily Rate)</span>
+                                <span class="sh-fin-val font-weight-600 sh-nums">₹@Model.Telemetry.Adr.ToString("N0")</span>
+                                <span class="sh-fin-sub">Posted room charge per room</span>
+                            </div>
+                            <div class="sh-fin-stat">
+                                <span class="sh-fin-label">RevPAR</span>
+                                <span class="sh-fin-val font-weight-600 sh-nums">₹@Model.Telemetry.RevPar.ToString("N0")</span>
+                                <span class="sh-fin-sub">Per available room</span>
+                            </div>
+                            <div class="sh-fin-stat-full">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="sh-fin-label">In-House Outstanding Ledger Balance:</span>
+                                    <strong class="text-burgundy sh-nums">₹@Model.Telemetry.TotalOutstandingLedger.ToString("N0")</strong>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="sh-empty-state-sm">
+                            <i class="fa fa-lock sh-empty-icon-sm" aria-hidden="true"></i>
+                            <div class="sh-empty-text-sm">Revenue reporting is restricted to Manager and Admin profiles.</div>
+                        </div>
+                    }
+                </div>
+                <div class="sh-dept-card-footer">
+                    <a asp-controller="Finance" asp-action="Index" class="sh-dept-footer-link">
+                        <span>Financial Accounts &amp; Ledgers</span> <i class="fa fa-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- View D: Shift Dispatch Queue (QuickOps Mode) -->
+    <section class="sh-ops-section" id="quickOpsViewWrapper" style="@(Model.ActiveMode == "quickops" ? "display: block;" : "display: none;")">
+        <div class="sh-section-header">
+            <div class="sh-section-title-wrap">
+                <h2 class="sh-section-heading"><i class="fa fa-bolt sh-section-icon" aria-hidden="true"></i> Shift Operations &amp; Dispatch Queue</h2>
+                <span class="sh-section-subtitle">Consolidated manager attention queue ordered by criticality, SLA limits, and arrival readiness.</span>
+            </div>
+        </div>
+
+        @await Html.PartialAsync("_QuickOpsQueue", Model)
+    </section>
+</div>
+}
+
+<!-- 4. ROOM INSPECTION FLYOUT DRAWER -->
+<div class="sh-flyout-backdrop" id="shRoomFlyoutBackdrop" aria-hidden="true"></div>
+<div class="sh-flyout-drawer" id="shRoomFlyoutDrawer" role="dialog" aria-modal="true" aria-label="Room Inspection Drawer">
+    <div id="shRoomFlyoutContent">
+        <!-- Populated asynchronously via /Dashboard/RoomInspection?roomId={id} -->
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/sharannos-command-center.js" asp-append-version="true"></script>
+}

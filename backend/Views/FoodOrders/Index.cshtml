@@ -1,0 +1,229 @@
+@model List<Dotnetdashboard.Models.FoodOrder>
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "In-Room Dining (IRD)";
+}
+
+<h1 class="sh-page-title"><i class="fa fa-cutlery" style="font-size:1.3rem;"></i> In-Room Dining (IRD)</h1>
+<p class="sh-page-subtitle">Sharann Luxury Palace &amp; Resorts &mdash; Active In-Room Service Queue</p>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="sh-alert-success"><i class="fa fa-check-circle"></i> @TempData["SuccessMessage"]</div>
+}
+
+<div class="sh-ops-card">
+    <div class="sh-ops-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <h5 style="margin:0;"><i class="fa fa-cutlery"></i> In-Room Dining Orders (@Model.Count)</h5>
+        <div style="position:relative;width:100%;max-width:300px;">
+            <i class="fa fa-search" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--sh-text-muted);font-size:0.85rem;" aria-hidden="true"></i>
+            <input type="text" id="shOrderSearchInput" class="sh-ops-input" placeholder="Search room, guest, status..." aria-label="Search dining orders by room, guest, or status" style="padding-left:30px;height:34px;font-size:0.82rem;" />
+        </div>
+    </div>
+
+    <div class="sh-table-wrap">
+        <table class="sh-ops-table">
+            <thead>
+                <tr>
+                    <th>Order Time</th>
+                    <th>Room / Venue / Table</th>
+                    <th>Resident Guest</th>
+                    <th>Items Ordered</th>
+                    <th class="numeric">Amount</th>
+                    <th>Payment</th>
+                    <th>Kitchen Status</th>
+                    <th>Update Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Any())
+                {
+                    foreach (var order in Model)
+                    {
+                        var statusClass = order.Status switch {
+                            "Ordered"        => "sh-badge-pending",
+                            "New"            => "sh-badge-pending",
+                            "Accepted"       => "sh-badge-pending",
+                            "Preparing"      => "sh-badge-preparing",
+                            "Ready"          => "sh-badge-confirmed",
+                            "OutForDelivery" => "sh-badge-preparing",
+                            "Delivered"      => "sh-badge-delivered",
+                            "BilledToRoom"   => "sh-badge-confirmed",
+                            "Cancelled"      => "sh-badge-cancelled",
+                            _                => "sh-badge-pending"
+                        };
+                        var paymentClass = order.PaymentStatus switch {
+                            "Paid"                  => "sh-badge-confirmed",
+                            "BilledToRoom"          => "sh-badge-confirmed",
+                            "Awaiting Verification" => "sh-badge-preparing",
+                            "Awaiting Gateway"      => "sh-badge-preparing",
+                            "Pending"               => "sh-badge-pending",
+                            _                       => "sh-badge-pending"
+                        };
+                        var isRoomOrder = !string.IsNullOrWhiteSpace(order.RoomName);
+                        var sourceTitle = isRoomOrder ? "IN-ROOM DINING" : (string.IsNullOrWhiteSpace(order.OrderSource) ? "VENUE DINING" : order.OrderSource.Replace("Dining", " DINING").ToUpperInvariant());
+                        var sourceDetail = isRoomOrder ? $"Room {order.RoomName}" : (!string.IsNullOrWhiteSpace(order.TableNumber) ? $"Table {order.TableNumber}" : "Venue Order");
+                        var sourceClass = isRoomOrder ? "room" : "table";
+                        var detailRowId = $"order-detail-{order.Id}";
+                        <tr class="sh-order-row" data-order-search="@order.RoomName @order.TableNumber @order.OrderSource @order.GuestName @order.MobileNo @order.Status @order.PaymentStatus">
+                            <td data-label="Order Time">@order.CreatedAt.ToString("dd-MMM-yyyy HH:mm")</td>
+                            <td data-label="Room / Venue / Table">
+                                <div class="sh-order-source-pill @sourceClass">
+                                    <strong>@sourceTitle</strong>
+                                    <span>@sourceDetail</span>
+                                </div>
+                            </td>
+                            <td data-label="Resident Guest">
+                                <div>@order.GuestName</div>
+                                <small style="color:var(--sh-text-muted);">@order.MobileNo</small>
+                            </td>
+                            <td data-label="Items Ordered">
+                                @foreach (var item in order.Items)
+                                {
+                                    <div class="sh-order-line-preview">@item.ItemName &times; @item.Quantity <span>&#8377;@item.Amount.ToString("0.00")</span></div>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(order.Notes))
+                                {
+                                    <small style="color:var(--sh-text-muted);font-style:italic;">@order.Notes</small>
+                                }
+                            </td>
+                            <td data-label="Amount" class="numeric">
+                                <div style="font-size:0.78rem;color:var(--sh-text-muted);">Subtotal &#8377;@order.SubTotal.ToString("0.00")</div>
+                                <div style="font-size:0.78rem;color:var(--sh-text-muted);">Service &#8377;@order.ServiceCharge.ToString("0.00")</div>
+                                <strong>&#8377;@order.TotalAmount.ToString("0.00")</strong>
+                            </td>
+                            <td data-label="Payment">
+                                <div>@order.PaymentMethod</div>
+                                <span class="sh-badge @paymentClass">@order.PaymentStatus</span>
+                                @if (!string.IsNullOrWhiteSpace(order.PaymentReference))
+                                {
+                                    <div style="font-size:0.7rem;color:var(--sh-text-muted);">Ref: @order.PaymentReference</div>
+                                }
+                            </td>
+                            <td data-label="Kitchen Status">
+                                <span class="sh-badge @statusClass">@order.Status</span>
+                            </td>
+                            <td data-label="Update Status">
+                                <div style="display:flex;flex-direction:column;gap:6px;">
+                                    <form asp-action="UpdateStatus" method="post" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@order.Id" />
+                                        <select name="status" class="sh-ops-input" style="width:auto;min-width:125px;padding:4px 8px;font-size:0.78rem;">
+                                            <option value="Ordered" selected="@(order.Status=="Ordered" || order.Status=="New")">Ordered</option>
+                                            <option value="Accepted" selected="@(order.Status=="Accepted")">Accepted</option>
+                                            <option value="Preparing" selected="@(order.Status=="Preparing")">Preparing</option>
+                                            <option value="Ready" selected="@(order.Status=="Ready")">Ready</option>
+                                            <option value="OutForDelivery" selected="@(order.Status=="OutForDelivery")">Out For Delivery</option>
+                                            <option value="Delivered" selected="@(order.Status=="Delivered")">Delivered</option>
+                                            <option value="BilledToRoom" selected="@(order.Status=="BilledToRoom")">Billed To Room</option>
+                                            <option value="Cancelled" selected="@(order.Status=="Cancelled")">Cancelled</option>
+                                        </select>
+                                        <button class="sh-btn-primary" style="padding:4px 8px;font-size:0.75rem;" type="submit">Update</button>
+                                    </form>
+
+                                    @if ((order.Status == "Delivered" || order.Status == "Ready") && order.Status != "BilledToRoom" && order.PaymentStatus != "Paid")
+                                    {
+                                        <form asp-action="BillToFolio" method="post" style="display:inline;">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="orderId" value="@order.Id" />
+                                            <button class="sh-btn-secondary" style="padding:3px 8px;font-size:0.72rem;background:#EDE6DC;color:#2A1810;border:1px solid #C69654;" type="submit" onclick="return confirm('Post &#8377;@order.TotalAmount.ToString("0.00") for Order #@order.Id directly to Room @order.RoomName folio?');">
+                                                <i class="fa fa-book"></i> Bill to Folio
+                                            </button>
+                                        </form>
+                                    }
+                                    <button type="button" class="sh-btn-ghost sh-order-detail-toggle" aria-expanded="false" aria-controls="@detailRowId" data-target="@detailRowId">
+                                        <i class="fa fa-list-ul"></i> Details
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr id="@detailRowId" class="sh-order-detail-row" hidden>
+                            <td colspan="8">
+                                <section class="sh-order-detail-panel" aria-label="Order #@order.Id details">
+                                    <div class="sh-order-detail-head">
+                                        <div>
+                                            <strong>Order #@order.Id</strong>
+                                            <span>@sourceTitle &bull; @sourceDetail</span>
+                                        </div>
+                                        <div class="sh-order-detail-status">
+                                            <span class="sh-badge @statusClass">@order.Status</span>
+                                            <span class="sh-badge @paymentClass">@order.PaymentStatus</span>
+                                        </div>
+                                    </div>
+                                    <div class="sh-order-detail-grid">
+                                        <div>
+                                            <span class="sh-order-detail-label">Guest</span>
+                                            <strong>@order.GuestName</strong>
+                                            <small>@order.MobileNo</small>
+                                        </div>
+                                        <div>
+                                            <span class="sh-order-detail-label">Created</span>
+                                            <strong>@order.CreatedAt.ToString("dd-MMM-yyyy HH:mm")</strong>
+                                            <small>@order.PaymentMethod</small>
+                                        </div>
+                                        <div>
+                                            <span class="sh-order-detail-label">Kitchen</span>
+                                            <strong>@order.Status</strong>
+                                            <small>@(string.IsNullOrWhiteSpace(order.Notes) ? "No service notes" : order.Notes)</small>
+                                        </div>
+                                    </div>
+                                    <div class="sh-order-detail-lines">
+                                        @foreach (var item in order.Items)
+                                        {
+                                            <div class="sh-order-detail-line">
+                                                <span>@item.ItemName</span>
+                                                <span>&times; @item.Quantity</span>
+                                                <strong>&#8377;@item.Amount.ToString("0.00")</strong>
+                                            </div>
+                                        }
+                                    </div>
+                                    <div class="sh-order-detail-totals">
+                                        <span>Subtotal &#8377;@order.SubTotal.ToString("0.00")</span>
+                                        <span>Service &#8377;@order.ServiceCharge.ToString("0.00")</span>
+                                        <strong>Total &#8377;@order.TotalAmount.ToString("0.00")</strong>
+                                    </div>
+                                </section>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="8">
+                            <div class="sh-empty-state">
+                                <span class="sh-empty-state-icon"><i class="fa fa-cutlery"></i></span>
+                                <p>No In-Room Dining orders at this time. The kitchen queue is clear.</p>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    (function () {
+        const searchInput = document.getElementById('shOrderSearchInput');
+        const rows = document.querySelectorAll('.sh-order-row');
+
+        searchInput?.addEventListener('input', function () {
+            const query = (this.value || '').toLowerCase().trim();
+            rows.forEach(row => {
+                const search = (row.getAttribute('data-order-search') || '').toLowerCase();
+                row.style.display = (!query || search.includes(query)) ? '' : 'none';
+            });
+        });
+
+        document.querySelectorAll('.sh-order-detail-toggle').forEach(button => {
+            button.addEventListener('click', () => {
+                const panel = document.getElementById(button.dataset.target || '');
+                if (!panel) return;
+                const open = panel.hasAttribute('hidden');
+                panel.toggleAttribute('hidden', !open);
+                button.setAttribute('aria-expanded', open ? 'true' : 'false');
+            });
+        });
+    })();
+</script>

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fefaf2"/>
+      <stop offset="1" stop-color="#d4bf8c"/>
+    </linearGradient>
+    <radialGradient id="plate" cx="50%" cy="44%" r="50%">
+      <stop offset="0" stop-color="#fffef8"/>
+      <stop offset=".7" stop-color="#fef5e8"/>
+      <stop offset="1" stop-color="#d5c49a"/>
+    </radialGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="18" stdDeviation="24" flood-color="#2a1a04" flood-opacity=".22"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 618 C250 578 620 645 1200 600 L1200 750 L0 750 Z" fill="#1a0a02" opacity=".09"/>
+  <circle cx="600" cy="345" r="228" fill="url(#plate)" stroke="#fdfaf2" stroke-width="16" filter="url(#shadow)"/>
+  <!-- upma mound shape -->
+  <ellipse cx="598" cy="365" rx="150" ry="105" fill="#e8c47a"/>
+  <ellipse cx="598" cy="348" rx="144" ry="96" fill="#f0d08e"/>
+  <ellipse cx="598" cy="336" rx="130" ry="82" fill="#f5dc9c"/>
+  <!-- semolina texture dots -->
+  <circle cx="560" cy="330" r="5" fill="#c89650" opacity=".7"/>
+  <circle cx="580" cy="318" r="4" fill="#c89650" opacity=".6"/>
+  <circle cx="606" cy="325" r="5" fill="#c89650" opacity=".7"/>
+  <circle cx="625" cy="315" r="4" fill="#c89650" opacity=".6"/>
+  <circle cx="640" cy="328" r="5" fill="#c89650" opacity=".65"/>
+  <circle cx="550" cy="345" r="4" fill="#c89650" opacity=".6"/>
+  <circle cx="648" cy="343" r="4" fill="#c89650" opacity=".6"/>
+  <!-- cashews -->
+  <ellipse cx="574" cy="336" rx="10" ry="6" fill="#e8c862" transform="rotate(-20 574 336)"/>
+  <ellipse cx="624" cy="330" rx="10" ry="6" fill="#e8c862" transform="rotate(15 624 330)"/>
+  <ellipse cx="598" cy="348" rx="10" ry="6" fill="#e8c862" transform="rotate(-5 598 348)"/>
+  <!-- green peas -->
+  <circle cx="560" cy="360" r="7" fill="#4a8a3a"/>
+  <circle cx="636" cy="355" r="7" fill="#4a8a3a"/>
+  <circle cx="598" cy="370" r="6" fill="#4a8a3a"/>
+  <!-- curry leaves -->
+  <ellipse cx="592" cy="308" rx="7" ry="12" fill="#2a6018" transform="rotate(-22 592 308)"/>
+  <ellipse cx="608" cy="304" rx="6" ry="11" fill="#3a7a22" transform="rotate(-8 608 304)"/>
+  <!-- chutney side -->
+  <circle cx="730" cy="380" r="42" fill="#5a7a3a" opacity=".88"/>
+  <circle cx="730" cy="373" r="36" fill="#7ab04e"/>
+  <text x="600" y="636" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="52" fill="#3a2a08">Vegetarian Upma</text>
+  <text x="600" y="688" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#7a6040">MORNING KITCHEN</text>
+</svg>

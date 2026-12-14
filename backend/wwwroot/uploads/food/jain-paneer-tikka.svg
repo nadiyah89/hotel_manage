@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff4e8"/>
+      <stop offset="1" stop-color="#d4a250"/>
+    </linearGradient>
+    <radialGradient id="plate" cx="50%" cy="44%" r="50%">
+      <stop offset="0" stop-color="#fffef8"/>
+      <stop offset=".65" stop-color="#fef2df"/>
+      <stop offset="1" stop-color="#d8bc80"/>
+    </radialGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="20" stdDeviation="26" flood-color="#2a1004" flood-opacity=".22"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 622 C300 578 680 648 1200 604 L1200 750 L0 750 Z" fill="#1a0802" opacity=".10"/>
+  <circle cx="600" cy="345" r="228" fill="url(#plate)" stroke="#fdfaf2" stroke-width="16" filter="url(#shadow)"/>
+  <!-- paneer skewers - three pieces -->
+  <rect x="480" y="290" width="72" height="72" rx="10" fill="#f5e890" opacity=".95"/>
+  <rect x="484" y="294" width="64" height="64" rx="8" fill="#fef8c8"/>
+  <!-- char marks -->
+  <path d="M488 304 L548 304" stroke="#a05820" stroke-width="6" stroke-linecap="round" opacity=".6"/>
+  <path d="M488 320 L548 320" stroke="#a05820" stroke-width="6" stroke-linecap="round" opacity=".5"/>
+  <path d="M488 336 L548 336" stroke="#a05820" stroke-width="5" stroke-linecap="round" opacity=".5"/>
+  <!-- second paneer cube -->
+  <rect x="564" y="286" width="72" height="72" rx="10" fill="#f5e890" opacity=".95"/>
+  <rect x="568" y="290" width="64" height="64" rx="8" fill="#fef8c8"/>
+  <path d="M572 300 L632 300" stroke="#a05820" stroke-width="6" stroke-linecap="round" opacity=".6"/>
+  <path d="M572 316 L632 316" stroke="#a05820" stroke-width="6" stroke-linecap="round" opacity=".5"/>
+  <path d="M572 332 L632 332" stroke="#a05820" stroke-width="5" stroke-linecap="round" opacity=".5"/>
+  <!-- third paneer cube -->
+  <rect x="648" y="292" width="72" height="72" rx="10" fill="#f5e890" opacity=".95"/>
+  <rect x="652" y="296" width="64" height="64" rx="8" fill="#fef8c8"/>
+  <path d="M656 306 L716 306" stroke="#a05820" stroke-width="6" stroke-linecap="round" opacity=".6"/>
+  <path d="M656 322 L716 322" stroke="#a05820" stroke-width="5" stroke-linecap="round" opacity=".5"/>
+  <!-- red bell pepper between cubes -->
+  <ellipse cx="556" cy="332" rx="18" ry="22" fill="#c83020" opacity=".9" transform="rotate(-10 556 332)"/>
+  <ellipse cx="642" cy="329" rx="18" ry="22" fill="#c83020" opacity=".9" transform="rotate(10 642 329)"/>
+  <!-- green pepper -->
+  <ellipse cx="640" cy="379" rx="16" ry="20" fill="#4a8820" opacity=".9" transform="rotate(-8 640 379)"/>
+  <!-- marinade color on paneer edges -->
+  <rect x="480" y="350" width="72" height="12" rx="4" fill="#e85820" opacity=".4"/>
+  <rect x="564" y="346" width="72" height="12" rx="4" fill="#e85820" opacity=".4"/>
+  <!-- green chutney dip -->
+  <circle cx="462" cy="390" r="48" fill="#4a7a30" opacity=".9"/>
+  <circle cx="462" cy="382" r="42" fill="#68a444"/>
+  <circle cx="462" cy="376" r="24" fill="#88cc5e" opacity=".7"/>
+  <!-- kasundi -->
+  <circle cx="738" cy="390" r="42" fill="#b8900a" opacity=".9"/>
+  <circle cx="738" cy="382" r="36" fill="#d4a820"/>
+  <!-- text -->
+  <text x="600" y="636" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="52" fill="#3a2008">Jain Paneer Tikka</text>
+  <text x="600" y="688" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#7a5030">CLAY OVEN</text>
+</svg>

@@ -1,0 +1,28 @@
+.amendment-page { max-width: 980px; margin: 0 auto; padding: 28px 20px 60px; color: #302721; }
+.amendment-back { color: #681329; font-weight: 650; text-decoration: none; }
+.amendment-header { margin: 20px 0 22px; }
+.amendment-header h1 { margin: 5px 0 7px; font: 600 clamp(1.6rem, 3vw, 2.2rem) Georgia, serif; color: #551224; }
+.amendment-header p { margin: 0; color: #665d55; }
+.amendment-eyebrow { font-size: .76rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #9b7650 !important; }
+.amendment-card { background: #fff; border: 1px solid #e8ded3; border-radius: 10px; padding: 24px; margin-top: 18px; box-shadow: 0 5px 20px rgba(45, 25, 20, .04); }
+.amendment-card h2 { margin: 0 0 18px; font: 600 1.2rem Georgia, serif; color: #551224; }
+.amendment-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 15px; }
+.amendment-fields label { display: grid; gap: 6px; font-size: .8rem; font-weight: 650; }
+.amendment-fields input, .amendment-fields select { width: 100%; min-width: 0; height: 40px; border: 1px solid #cfc2b4; border-radius: 6px; background: #fff; padding: 0 10px; color: #302721; }
+.amendment-primary { margin-top: 20px; border: 0; border-radius: 6px; background: #681329; color: #fff; padding: 10px 18px; font-weight: 700; cursor: pointer; }
+.amendment-primary:hover { background: #4e1020; }
+.amendment-error { margin-top: 18px; border: 1px solid #e8c8c8; background: #fff3f3; color: #8a2430; border-radius: 7px; padding: 13px 16px; }
+.amendment-success { margin-top: 18px; border: 1px solid #b9dac7; background: #eff8f1; color: #205c3e; border-radius: 7px; padding: 13px 16px; }
+.amendment-review-form { margin-top: 6px; }
+.amendment-review-reason { display: block; width: 100%; min-height: 40px; margin-top: 6px; border: 1px solid #cfc2b4; border-radius: 6px; padding: 8px 10px; }
+#amendment-result { scroll-margin-top: 90px; }
+.amendment-stay { color: #665d55; margin: -7px 0 18px; }
+.amendment-totals { margin: 0; }
+.amendment-totals div { display: flex; justify-content: space-between; gap: 20px; border-bottom: 1px solid #eee8e1; padding: 10px 0; }
+.amendment-totals dt { font-weight: 500; color: #62584f; }
+.amendment-totals dd { margin: 0; font-weight: 700; text-align: right; }
+.amendment-totals .amendment-grand { font-size: 1.08rem; color: #551224; border-bottom: 0; }
+.amendment-decision { margin: 18px 0 0; background: #f7f2eb; border-left: 3px solid #b38957; padding: 12px 15px; }
+.amendment-note { margin: 15px 0 0; font-size: .83rem; line-height: 1.5; color: #665d55; }
+@media (max-width: 640px) { .amendment-page { padding: 18px 12px 40px; } .amendment-card { padding: 18px 14px; } .amendment-fields { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 390px) { .amendment-fields { grid-template-columns: 1fr; } }

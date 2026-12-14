@@ -1,0 +1,1630 @@
+@model Dotnetdashboard.ViewModels.GuestServices.GuestServicesDashboardViewModel
+@using Dotnetdashboard.Domain.Operations
+@{
+    ViewData["Title"] = "Concierge & Guest Services";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var errorMessage = TempData["ErrorMessage"] as string;
+    var successMessage = TempData["SuccessMessage"] as string;
+}
+
+<link rel="stylesheet" href="~/css/sharannos-guest-services.css" asp-append-version="true" />
+
+<div class="sh-gs-workspace">
+    @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="alert alert-danger" role="alert">@errorMessage</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(successMessage))
+    {
+        <div class="alert alert-success" role="status">@successMessage</div>
+    }
+
+    <!-- Header Area -->
+    <div class="sh-gs-header">
+        <div class="sh-gs-title-wrap">
+            <h1>Concierge &amp; Guest Services</h1>
+            <div class="sh-gs-subtitle">Guest Requests &bull; Bell Desk &bull; Wake-Up Calls &bull; Concierge</div>
+        </div>
+        <div class="sh-gs-header-actions">
+            <button type="button" class="sh-btn-brass" data-toggle="modal" data-target="#newRequestModal" data-bs-toggle="modal" data-bs-target="#newRequestModal" disabled="@(Model.RequestServices.Count == 0 || Model.ActiveStays.Count == 0)" title="@(Model.RequestServices.Count == 0 ? "No request services are available" : Model.ActiveStays.Count == 0 ? "No active stay is available" : "Create a guest request")">
+                <i class="fa fa-plus"></i> New Request
+            </button>
+            @if (Model.Settings.EnableBellDesk)
+            {
+                <button type="button" class="sh-btn-outline" data-toggle="modal" data-target="#bellIntakeModal" data-bs-toggle="modal" data-bs-target="#bellIntakeModal">
+                    <i class="fa fa-suitcase"></i> Bell Intake
+                </button>
+            }
+            @if (Model.Settings.EnableWakeUpCalls)
+            {
+                <button type="button" class="sh-btn-outline" data-toggle="modal" data-target="#wakeUpModal" data-bs-toggle="modal" data-bs-target="#wakeUpModal">
+                    <i class="fa fa-clock-o"></i> Schedule Wake-Up
+                </button>
+            }
+            @if (Model.Settings.EnableConcierge)
+            {
+                <button type="button" class="sh-btn-outline" data-toggle="modal" data-target="#conciergeModal" data-bs-toggle="modal" data-bs-target="#conciergeModal">
+                    <i class="fa fa-compass"></i> Concierge Request
+                </button>
+            }
+        </div>
+    </div>
+
+    <!-- 1. Top Operational Pulse Ribbon (7 Authoritative Metrics) -->
+    <div class="sh-gs-pulse-ribbon">
+        <a asp-action="Index" asp-route-tab="requests" asp-route-status="Active" class="sh-gs-pulse-card">
+            <div class="sh-gs-pulse-label">Active Requests</div>
+            <div class="sh-gs-pulse-value">@Model.ActiveRequestsCount</div>
+        </a>
+
+        <a asp-action="Index" asp-route-tab="requests" asp-route-status="Active" asp-route-sla="at-risk" class="sh-gs-pulse-card @(Model.SlaAtRiskOrOverdueCount > 0 ? "alert-risk" : "")">
+            <div class="sh-gs-pulse-label">SLA At Risk / Overdue</div>
+            <div class="sh-gs-pulse-value">@Model.SlaAtRiskOrOverdueCount</div>
+        </a>
+
+        @if (Model.Settings.EnableBellDesk)
+        {
+            <a asp-action="Index" asp-route-tab="bell" class="sh-gs-pulse-card">
+                <div class="sh-gs-pulse-label">Luggage In Transit</div>
+                <div class="sh-gs-pulse-value">@Model.LuggageInTransitCount</div>
+            </a>
+            <a asp-action="Index" asp-route-tab="bell" class="sh-gs-pulse-card">
+                <div class="sh-gs-pulse-label">Stored Luggage</div>
+                <div class="sh-gs-pulse-value">@Model.StoredLuggageCount</div>
+            </a>
+        }
+        else
+        {
+            <div class="sh-gs-pulse-card" style="opacity: 0.5;">
+                <div class="sh-gs-pulse-label">Bell Desk</div>
+                <div class="sh-gs-pulse-value" style="font-size: 0.9rem;">Disabled</div>
+            </div>
+            <div class="sh-gs-pulse-card" style="opacity: 0.5;">
+                <div class="sh-gs-pulse-label">Stored Luggage</div>
+                <div class="sh-gs-pulse-value" style="font-size: 0.9rem;">Disabled</div>
+            </div>
+        }
+
+        @if (Model.Settings.EnableWakeUpCalls)
+        {
+            <a asp-action="Index" asp-route-tab="wakeup" class="sh-gs-pulse-card">
+                <div class="sh-gs-pulse-label">Wake-Up Calls Today</div>
+                <div class="sh-gs-pulse-value">@Model.WakeUpCallsTodayCount</div>
+            </a>
+        }
+        else
+        {
+            <div class="sh-gs-pulse-card" style="opacity: 0.5;">
+                <div class="sh-gs-pulse-label">Wake-Up Calls</div>
+                <div class="sh-gs-pulse-value" style="font-size: 0.9rem;">Disabled</div>
+            </div>
+        }
+
+        @if (Model.Settings.EnableConcierge)
+        {
+            <a asp-action="Index" asp-route-tab="concierge" class="sh-gs-pulse-card">
+                <div class="sh-gs-pulse-label">Open Concierge</div>
+                <div class="sh-gs-pulse-value">@Model.OpenConciergeRequestsCount</div>
+            </a>
+        }
+        else
+        {
+            <div class="sh-gs-pulse-card" style="opacity: 0.5;">
+                <div class="sh-gs-pulse-label">Concierge</div>
+                <div class="sh-gs-pulse-value" style="font-size: 0.9rem;">Disabled</div>
+            </div>
+        }
+
+        <div class="sh-gs-pulse-card">
+            <div class="sh-gs-pulse-label">VIP In-House</div>
+            <div class="sh-gs-pulse-value">@Model.VipInHouseCount</div>
+        </div>
+    </div>
+
+    <!-- 2. Department Workspace Tabs -->
+    <div class="sh-gs-tabs">
+        <a asp-action="Index" asp-route-tab="requests" class="sh-gs-tab-item @(Model.ActiveTab == "requests" ? "active" : "")">
+            <i class="fa fa-list"></i> Live Request Queue
+            <span class="sh-gs-tab-badge">@Model.Requests.Count</span>
+        </a>
+
+        @if (Model.Settings.EnableBellDesk)
+        {
+            <a asp-action="Index" asp-route-tab="bell" class="sh-gs-tab-item @(Model.ActiveTab == "bell" ? "active" : "")">
+                <i class="fa fa-suitcase"></i> Bell Desk &amp; Luggage
+                <span class="sh-gs-tab-badge">@Model.ActiveDeliveries.Count</span>
+            </a>
+        }
+
+        @if (Model.Settings.EnableWakeUpCalls)
+        {
+            <a asp-action="Index" asp-route-tab="wakeup" class="sh-gs-tab-item @(Model.ActiveTab == "wakeup" ? "active" : "")">
+                <i class="fa fa-clock-o"></i> Wake-Up Calls
+                <span class="sh-gs-tab-badge">@Model.TodayWakeUpCalls.Count</span>
+            </a>
+        }
+
+        @if (Model.Settings.EnableConcierge)
+        {
+            <a asp-action="Index" asp-route-tab="concierge" class="sh-gs-tab-item @(Model.ActiveTab == "concierge" ? "active" : "")">
+                <i class="fa fa-compass"></i> Concierge Itineraries
+                <span class="sh-gs-tab-badge">@Model.ActiveConciergeRequests.Count</span>
+            </a>
+        }
+
+        <a asp-action="Index" asp-route-tab="ancillary" class="sh-gs-tab-item @(Model.ActiveTab == "ancillary" ? "active" : "")">
+            <i class="fa fa-star-o"></i> Special Occasions, Lost &amp; Found, Recovery
+        </a>
+    </div>
+
+    <!-- 3. Workspace Layout Grid (Main Column + Quick Stay Look-up Right Rail) -->
+    <div class="sh-gs-layout">
+        <!-- Main Column: Active Tab Content -->
+        <div class="sh-gs-main-col">
+            @if (Model.ActiveTab == "requests")
+            {
+                <!-- TAB 1: LIVE REQUEST QUEUE (PRIMARY WORKSPACE) -->
+                <div class="sh-gs-card">
+                    <div class="sh-gs-card-header">
+                        <h2 class="sh-gs-card-title">Live Guest Service Requests</h2>
+                        @if (string.Equals((string?)ViewBag.FilterSla, "at-risk", StringComparison.OrdinalIgnoreCase))
+                        {
+                            <span class="sh-badge sh-badge-warning">Showing SLA at-risk / overdue requests</span>
+                        }
+                        <form method="get" asp-action="Index" class="sh-gs-filters">
+                            <input type="hidden" name="tab" value="requests" />
+                            <input type="hidden" name="sla" value="@ViewBag.FilterSla" />
+                            <select name="dept" class="sh-select-compact" onchange="this.form.submit()">
+                                <option value="">All Departments</option>
+                                <option value="Housekeeping" selected="@(Model.FilterDepartment == "Housekeeping")">Housekeeping</option>
+                                <option value="Laundry" selected="@(Model.FilterDepartment == "Laundry")">Laundry</option>
+                                <option value="BellDesk" selected="@(Model.FilterDepartment == "BellDesk")">Bell Desk</option>
+                                <option value="Concierge" selected="@(Model.FilterDepartment == "Concierge")">Concierge</option>
+                                <option value="Engineering" selected="@(Model.FilterDepartment == "Engineering")">Engineering</option>
+                                <option value="InRoomDining" selected="@(Model.FilterDepartment == "InRoomDining")">In-Room Dining</option>
+                                <option value="FrontDesk" selected="@(Model.FilterDepartment == "FrontDesk")">Front Desk</option>
+                            </select>
+
+                            <select name="status" class="sh-select-compact" onchange="this.form.submit()">
+                                <option value="">All Statuses</option>
+                                <option value="Active" selected="@(Model.FilterStatus == "Active")">Active Requests</option>
+                                <option value="New" selected="@(Model.FilterStatus == "New")">New</option>
+                                <option value="Acknowledged" selected="@(Model.FilterStatus == "Acknowledged")">Acknowledged</option>
+                                <option value="Assigned" selected="@(Model.FilterStatus == "Assigned")">Assigned</option>
+                                <option value="InProgress" selected="@(Model.FilterStatus == "InProgress")">InProgress</option>
+                                <option value="Completed" selected="@(Model.FilterStatus == "Completed")">Completed</option>
+                                <option value="Escalated" selected="@(Model.FilterStatus == "Escalated")">Escalated</option>
+                            </select>
+
+                            <select name="priority" class="sh-select-compact" onchange="this.form.submit()">
+                                <option value="">All Priorities</option>
+                                <option value="Urgent" selected="@(Model.FilterPriority == "Urgent")">Urgent</option>
+                                <option value="High" selected="@(Model.FilterPriority == "High")">High</option>
+                                <option value="Normal" selected="@(Model.FilterPriority == "Normal")">Normal</option>
+                                <option value="Low" selected="@(Model.FilterPriority == "Low")">Low</option>
+                            </select>
+                            <a asp-action="Index" asp-route-tab="requests" class="sh-btn-ghost">Clear Filters</a>
+                        </form>
+                    </div>
+
+                    <div class="sh-table-responsive">
+                        <table class="sh-table">
+                            <thead>
+                                <tr>
+                                    <th>Req #</th>
+                                    <th>Room &amp; Guest</th>
+                                    <th>Category &amp; Dept</th>
+                                    <th>Description</th>
+                                    <th>Priority</th>
+                                    <th>Assigned Staff</th>
+                                    <th>Status</th>
+                                    <th>SLA Target</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (!Model.Requests.Any())
+                                {
+                                    <tr>
+                                        <td colspan="9" style="text-align: center; padding: 2rem; color: #5C4336;">
+                                            No active guest service requests found in this view.
+                                        </td>
+                                    </tr>
+                                }
+                                @foreach (var r in Model.Requests)
+                                {
+                                    var rowClass = r.IsOverdue ? "row-overdue" : (r.Priority == "Urgent" ? "row-urgent" : "");
+                                    <tr class="@rowClass">
+                                        <td data-label="Req #">
+                                            <a href="javascript:void(0)" onclick="openRequestDrawer(@r.Id)" style="font-weight: 600; color: #590817; text-decoration: underline;">
+                                                #@r.Id
+                                            </a>
+                                        </td>
+                                        <td data-label="Room & Guest">
+                                            <strong>@(string.IsNullOrWhiteSpace(r.RoomName) ? "Unassigned" : r.RoomName)</strong>
+                                            <div style="font-size: 0.8rem; color: #5C4336;">@r.GuestName</div>
+                                        </td>
+                                        <td data-label="Category & Dept">
+                                            <div>@r.Category</div>
+                                            <span class="sh-badge" style="background: #EDE6DC; font-size: 0.72rem;">@r.Department</span>
+                                        </td>
+                                        <td data-label="Description">
+                                            <div style="max-width: 240px; white-space:normal; overflow:visible; overflow-wrap:anywhere;" title="@r.Description">
+                                                @r.Description
+                                            </div>
+                                        </td>
+                                        <td data-label="Priority">
+                                            <span class="sh-badge sh-priority-@(r.Priority.ToLowerInvariant())">@r.Priority</span>
+                                        </td>
+                                        <td data-label="Assigned Staff">
+                                            @(string.IsNullOrWhiteSpace(r.AssignedTo) ? "—" : r.AssignedTo)
+                                        </td>
+                                        <td data-label="Status">
+                                            <span class="sh-badge sh-badge-pill" style="border: 1px solid #D8CEBE;">@r.Status</span>
+                                        </td>
+                                        <td data-label="SLA Target">
+                                            <span class="sh-badge @r.SlaBadgeClass">
+                                                @if (r.Status == "Completed")
+                                                {
+                                                    <span>Done</span>
+                                                }
+                                                else if (r.IsOverdue)
+                                                {
+                                                    <span>Overdue</span>
+                                                }
+                                                else
+                                                {
+                                                    <span>@r.MinutesRemaining m left</span>
+                                                }
+                                            </span>
+                                        </td>
+                                        <td data-label="Actions">
+                                            <div style="display: inline-flex; gap: 0.25rem;">
+                                                <button type="button" class="btn btn-sm btn-light" style="padding: 0.2rem 0.45rem;" onclick="openRequestDrawer(@r.Id)" title="View Details">
+                                                    <i class="fa fa-eye"></i>
+                                                </button>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary" style="padding: 0.2rem 0.45rem;" onclick="openHandoffModal(@r.Id, '@r.Department')" title="Handoff Department">
+                                                    <i class="fa fa-exchange"></i>
+                                                </button>
+                                                @if (r.Status == "New")
+                                                {
+                                                    <form method="post" asp-action="AcknowledgeRequest" style="display: inline;">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="id" value="@r.Id" />
+                                                        <button type="submit" class="btn btn-sm btn-outline-primary" style="padding: 0.2rem 0.45rem;" title="Acknowledge">
+                                                            <i class="fa fa-check"></i>
+                                                        </button>
+                                                    </form>
+                                                }
+                                                @if (r.Status is "Acknowledged" or "Assigned" or "InProgress" or "New")
+                                                {
+                                                    <button type="button" class="btn btn-sm btn-outline-success" style="padding: 0.2rem 0.45rem;" onclick="openCompleteModal(@r.Id)" title="Complete">
+                                                        <i class="fa fa-check-circle"></i>
+                                                    </button>
+                                                }
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+            else if (Model.ActiveTab == "bell" && Model.Settings.EnableBellDesk)
+            {
+                <!-- TAB 2: BELL DESK & LUGGAGE -->
+                <div class="sh-gs-card" style="margin-bottom: 1.5rem;">
+                    <div class="sh-gs-card-header">
+                        <h2 class="sh-gs-card-title">Active Luggage Operations (Deliveries &amp; Transfers)</h2>
+                        <button type="button" class="sh-btn-brass" data-bs-toggle="modal" data-bs-target="#bellIntakeModal">
+                            <i class="fa fa-plus"></i> New Luggage Intake
+                        </button>
+                    </div>
+                    <div class="sh-table-responsive">
+                        <table class="sh-table">
+                            <thead>
+                                <tr>
+                                    <th>Tag Reference</th>
+                                    <th>Room &amp; Guest</th>
+                                    <th>Operation</th>
+                                    <th>Bags</th>
+                                    <th>Assigned Porter</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (!Model.ActiveDeliveries.Any())
+                                {
+                                    <tr>
+                                        <td colspan="7" style="text-align: center; padding: 1.5rem; color: #5C4336;">No luggage deliveries in transit.</td>
+                                    </tr>
+                                }
+                                @foreach (var l in Model.ActiveDeliveries)
+                                {
+                                    <tr>
+                                        <td data-label="Tag Reference">
+                                            <span class="sh-tag-ref">@l.TagReference</span>
+                                        </td>
+                                        <td data-label="Room & Guest">
+                                            <strong>@(string.IsNullOrWhiteSpace(l.RoomName) ? "Lobby" : l.RoomName)</strong>
+                                            <div style="font-size: 0.8rem; color: #5C4336;">@l.GuestName</div>
+                                        </td>
+                                        <td data-label="Operation">@l.OperationType</td>
+                                        <td data-label="Bags">@l.BagCount</td>
+                                        <td data-label="Assigned Porter">@(string.IsNullOrWhiteSpace(l.AssignedStaff) ? "Unassigned" : l.AssignedStaff)</td>
+                                        <td data-label="Status">
+                                            <span class="sh-badge" style="background: #EDE6DC;">@l.Status</span>
+                                        </td>
+                                        <td data-label="Actions">
+                                            <div style="display: inline-flex; gap: 0.35rem;">
+                                                <a asp-action="LuggageTagCard" asp-route-id="@l.Id" target="_blank" class="btn btn-sm btn-outline-secondary" title="Print Tag">
+                                                    <i class="fa fa-print"></i> Tag
+                                                </a>
+                                                @if (l.Status == "CheckedIn")
+                                                {
+                                                    <form method="post" asp-action="MarkLuggageInTransit" style="display: inline;">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="id" value="@l.Id" />
+                                                        <input type="hidden" name="staffName" value="BellCaptain" />
+                                                        <button type="submit" class="btn btn-sm btn-outline-primary">In-Transit</button>
+                                                    </form>
+                                                }
+                                                <form method="post" asp-action="DeliverLuggage" style="display: inline;">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@l.Id" />
+                                                    <input type="hidden" name="staffName" value="BellDeskPorter" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-success">Deliver</button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="sh-gs-card">
+                    <div class="sh-gs-card-header">
+                        <h2 class="sh-gs-card-title">Stored Luggage (Temporary Storage &amp; Pickups)</h2>
+                    </div>
+                    <div class="sh-table-responsive">
+                        <table class="sh-table">
+                            <thead>
+                                <tr>
+                                    <th>Tag Reference</th>
+                                    <th>Guest</th>
+                                    <th>Storage Location</th>
+                                    <th>Bag Count</th>
+                                    <th>Checked In</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (!Model.StoredLuggage.Any())
+                                {
+                                    <tr>
+                                        <td colspan="6" style="text-align: center; padding: 1.5rem; color: #5C4336;">No bags currently in storage.</td>
+                                    </tr>
+                                }
+                                @foreach (var s in Model.StoredLuggage)
+                                {
+                                    <tr>
+                                        <td data-label="Tag Reference"><span class="sh-tag-ref">@s.TagReference</span></td>
+                                        <td data-label="Guest"><strong>@s.GuestName</strong></td>
+                                        <td data-label="Storage Location">@s.StorageLocation</td>
+                                        <td data-label="Bag Count">@s.BagCount</td>
+                                        <td data-label="Checked In">@s.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                                        <td data-label="Actions">
+                                            <form method="post" asp-action="ReleaseLuggage" style="display: inline;">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@s.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-success">Release to Guest</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+            else if (Model.ActiveTab == "wakeup" && Model.Settings.EnableWakeUpCalls)
+            {
+                <!-- TAB 3: WAKE-UP CALLS -->
+                var wakeUpSections = new[]
+                {
+                    new { Title = "Today", Items = Model.TodayWakeUpCalls },
+                    new { Title = "Tomorrow", Items = Model.TomorrowWakeUpCalls },
+                    new { Title = "Future", Items = Model.FutureWakeUpCalls },
+                    new { Title = "Recently Closed", Items = Model.CompletedWakeUpCalls }
+                };
+                <div class="sh-gs-card sh-wakeup-command">
+                    <div class="sh-gs-card-header">
+                        <div>
+                            <h2 class="sh-gs-card-title">Wake-Up Call Command Board</h2>
+                            <p class="sh-gs-card-subtitle">Manual staff-recorded calls, retries, unresolved alerts, and guest-safe scheduling.</p>
+                        </div>
+                        <button type="button" class="sh-btn-brass" data-bs-toggle="modal" data-bs-target="#wakeUpModal">
+                            <i class="fa fa-plus"></i> Schedule Wake-Up Call
+                        </button>
+                    </div>
+
+                    <div class="sh-wakeup-board">
+                        @foreach (var wakeBucket in wakeUpSections)
+                        {
+                            <section class="sh-wakeup-section">
+                                <div class="sh-wakeup-section-head">
+                                    <h3>@wakeBucket.Title</h3>
+                                    <span>@wakeBucket.Items.Count call(s)</span>
+                                </div>
+                                @if (!wakeBucket.Items.Any())
+                                {
+                                    <div class="sh-empty-state">No wake-up calls in this bucket.</div>
+                                }
+                                else
+                                {
+                                    <div class="sh-wakeup-list">
+                                        @foreach (var w in wakeBucket.Items)
+                                        {
+                                            var isClosed = w.Status is WakeUpCallStatus.Completed or WakeUpCallStatus.Cancelled or WakeUpCallStatus.Suppressed;
+                                            var attempts = Model.WakeUpAttemptsByCallId.TryGetValue(w.Id, out var attemptRows) ? attemptRows : new List<WakeUpCallAttempt>();
+                                            var statusClass = w.Status switch
+                                            {
+                                                WakeUpCallStatus.Missed => "sh-sla-breached",
+                                                WakeUpCallStatus.RetryRequired => "sh-priority-high",
+                                                WakeUpCallStatus.DueNow => "sh-sla-risk",
+                                                WakeUpCallStatus.DueSoon => "sh-priority-medium",
+                                                WakeUpCallStatus.Completed => "sh-status-completed",
+                                                WakeUpCallStatus.Cancelled or WakeUpCallStatus.Suppressed => "sh-status-cancelled",
+                                                _ => "sh-status-open"
+                                            };
+                                            <article class="sh-wakeup-card @(w.Status == WakeUpCallStatus.Missed ? "is-critical" : "")">
+                                                <div class="sh-wakeup-primary">
+                                                    <div class="sh-wakeup-time">@w.ScheduledTime.ToString("HH:mm")</div>
+                                                    <div>
+                                                        <strong>@w.RoomName</strong>
+                                                        <span>@w.GuestName</span>
+                                                    </div>
+                                                    <span class="sh-badge @statusClass">@w.Status</span>
+                                                </div>
+                                                <div class="sh-wakeup-meta">
+                                                    <span><i class="fa fa-phone"></i> Attempts: @w.AttemptCount</span>
+                                                    <span><i class="fa fa-history"></i> Last: @(string.IsNullOrWhiteSpace(w.LastOutcome) ? "None" : w.LastOutcome)</span>
+                                                    <span><i class="fa fa-repeat"></i> Next: @(w.NextRetryAt.HasValue ? w.NextRetryAt.Value.ToString("HH:mm") : "—")</span>
+                                                </div>
+                                                <div class="sh-wakeup-note">@(string.IsNullOrWhiteSpace(w.SpecialInstructions) ? "No special call instructions." : w.SpecialInstructions)</div>
+                                                @if (attempts.Any())
+                                                {
+                                                    <div class="sh-wakeup-attempts">
+                                                        @foreach (var a in attempts.TakeLast(3))
+                                                        {
+                                                            <span>#@a.AttemptNumber @a.Outcome @a.AttemptedAt.ToString("HH:mm")</span>
+                                                        }
+                                                    </div>
+                                                }
+                                                @if (!isClosed)
+                                                {
+                                                    <div class="sh-wakeup-actions">
+                                                        <form method="post" asp-action="RecordWakeUpAttempt">
+                                                            @Html.AntiForgeryToken()
+                                                            <input type="hidden" name="CallId" value="@w.Id" />
+                                                            <input type="hidden" name="Outcome" value="@WakeUpCallOutcome.Answered" />
+                                                            <button type="submit" class="btn btn-sm btn-success"><i class="fa fa-check"></i> Answered</button>
+                                                        </form>
+                                                        <form method="post" asp-action="RecordWakeUpAttempt">
+                                                            @Html.AntiForgeryToken()
+                                                            <input type="hidden" name="CallId" value="@w.Id" />
+                                                            <input type="hidden" name="Outcome" value="@WakeUpCallOutcome.NoAnswer" />
+                                                            <button type="submit" class="btn btn-sm btn-outline-warning"><i class="fa fa-phone"></i> No Answer</button>
+                                                        </form>
+                                                        <form method="post" asp-action="RecordWakeUpAttempt">
+                                                            @Html.AntiForgeryToken()
+                                                            <input type="hidden" name="CallId" value="@w.Id" />
+                                                            <input type="hidden" name="Outcome" value="@WakeUpCallOutcome.Busy" />
+                                                            <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="fa fa-ban"></i> Busy</button>
+                                                        </form>
+                                                        <form method="post" asp-action="SnoozeWakeUp">
+                                                            @Html.AntiForgeryToken()
+                                                            <input type="hidden" name="id" value="@w.Id" />
+                                                            <input type="hidden" name="minutes" value="5" />
+                                                            <button type="submit" class="btn btn-sm btn-outline-primary"><i class="fa fa-repeat"></i> Retry 5m</button>
+                                                        </form>
+                                                        <form method="post" asp-action="RescheduleWakeUp" class="sh-wakeup-reschedule">
+                                                            @Html.AntiForgeryToken()
+                                                            <input type="hidden" name="CallId" value="@w.Id" />
+                                                            <input type="datetime-local" name="ScheduledTime" value="@w.ScheduledTime.ToString("yyyy-MM-ddTHH:mm")" aria-label="Reschedule wake-up time" />
+                                                            <input type="hidden" name="CallInstructions" value="@w.SpecialInstructions" />
+                                                            <button type="submit" class="btn btn-sm btn-outline-dark"><i class="fa fa-calendar"></i> Move</button>
+                                                        </form>
+                                                        <form method="post" asp-action="CancelWakeUp">
+                                                            @Html.AntiForgeryToken()
+                                                            <input type="hidden" name="id" value="@w.Id" />
+                                                            <input type="hidden" name="reason" value="Cancelled from command board." />
+                                                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa fa-times"></i> Cancel</button>
+                                                        </form>
+                                                    </div>
+                                                }
+                                            </article>
+                                        }
+                                    </div>
+                                }
+                            </section>
+                        }
+                    </div>
+                </div>
+            }
+            else if (Model.ActiveTab == "concierge" && Model.Settings.EnableConcierge)
+            {
+                <!-- TAB 4: CONCIERGE ITINERARIES -->
+                <div class="sh-gs-card">
+                    <div class="sh-gs-card-header">
+                        <h2 class="sh-gs-card-title">High-Touch Concierge Requests &amp; Itineraries</h2>
+                        <button type="button" class="sh-btn-brass" data-bs-toggle="modal" data-bs-target="#conciergeModal">
+                            <i class="fa fa-plus"></i> New Concierge Request
+                        </button>
+                    </div>
+                    <div class="sh-table-responsive">
+                        <table class="sh-table">
+                            <thead>
+                                <tr>
+                                    <th>Req #</th>
+                                    <th>Room &amp; Guest</th>
+                                    <th>Category</th>
+                                    <th>Target Date/Time</th>
+                                    <th>Description</th>
+                                    <th>Partner Ref</th>
+                                    <th>Owner</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (!Model.ActiveConciergeRequests.Any())
+                                {
+                                    <tr>
+                                        <td colspan="9" style="text-align: center; padding: 2rem; color: #5C4336;">No open concierge requests.</td>
+                                    </tr>
+                                }
+                                @foreach (var c in Model.ActiveConciergeRequests)
+                                {
+                                    <tr>
+                                        <td data-label="Req #"><strong>#@c.Id</strong></td>
+                                        <td data-label="Room & Guest">
+                                            <strong>@(string.IsNullOrWhiteSpace(c.RoomName) ? "Guest" : c.RoomName)</strong>
+                                            <div style="font-size: 0.8rem; color: #5C4336;">@c.GuestName</div>
+                                        </td>
+                                        <td data-label="Category"><span class="sh-badge" style="background: #EDE6DC;">@c.Category</span></td>
+                                        <td data-label="Target Date/Time">@(c.TargetDateTime?.ToString("yyyy-MM-dd HH:mm") ?? "Anytime")</td>
+                                        <td data-label="Description">
+                                            <div style="max-width: 220px; white-space:normal; overflow:visible; overflow-wrap:anywhere;" title="@c.Description">
+                                                @c.Description
+                                            </div>
+                                        </td>
+                                        <td data-label="Partner Ref">
+                                            @(string.IsNullOrWhiteSpace(c.PartnerReference) ? "—" : c.PartnerReference)
+                                        </td>
+                                        <td data-label="Owner">
+                                            @(string.IsNullOrWhiteSpace(c.ConciergeOwner) ? "Unassigned" : c.ConciergeOwner)
+                                        </td>
+                                        <td data-label="Status">
+                                            <span class="sh-badge sh-badge-pill" style="border: 1px solid #D8CEBE;">@c.Status</span>
+                                        </td>
+                                        <td data-label="Actions">
+                                            <div style="display:flex; flex-wrap:wrap; gap:0.35rem; min-width:240px;">
+                                                <form method="post" asp-action="AssignConciergeOwner" style="display:flex; gap:0.25rem;">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@c.Id" />
+                                                    <input name="owner" class="form-control form-control-sm" style="width:96px;" placeholder="Owner" value="@c.ConciergeOwner" required />
+                                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Assign</button>
+                                                </form>
+                                                @if (c.Status == "Open")
+                                                {
+                                                    <form method="post" asp-action="StartConciergeRequest" style="display:inline;">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="id" value="@c.Id" />
+                                                        <button type="submit" class="btn btn-sm btn-outline-primary">Start</button>
+                                                    </form>
+                                                }
+                                                <form method="post" asp-action="CompleteConciergeRequest" style="display:flex; gap:0.25rem;">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@c.Id" />
+                                                    <input name="confirmationDetails" class="form-control form-control-sm" style="width:128px;" placeholder="Confirmation" required />
+                                                    <button type="submit" class="btn btn-sm btn-outline-success">Complete</button>
+                                                </form>
+                                                <form method="post" asp-action="CancelConciergeRequest" style="display:flex; gap:0.25rem;">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@c.Id" />
+                                                    <input name="reason" class="form-control form-control-sm" style="width:110px;" placeholder="Reason" required />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+            else if (Model.ActiveTab == "ancillary")
+            {
+                <!-- TAB 5: SPECIAL OCCASIONS, LOST & FOUND, COMPLAINTS -->
+                <!-- Section A: Special Occasions -->
+                @if (Model.Settings.EnableSpecialOccasions)
+                {
+                    <div class="sh-gs-card" style="margin-bottom: 1.5rem;">
+                        <div class="sh-gs-card-header">
+                            <h2 class="sh-gs-card-title">Special Occasions &amp; Celebrations</h2>
+                            <button type="button" class="sh-btn-outline" data-bs-toggle="modal" data-bs-target="#occasionModal">
+                                <i class="fa fa-plus"></i> Register Occasion
+                            </button>
+                        </div>
+                        <div class="sh-table-responsive">
+                            <table class="sh-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Guest &amp; Room</th>
+                                        <th>Occasion Type</th>
+                                        <th>Notes &amp; Amenity</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (!Model.UpcomingOccasions.Any())
+                                    {
+                                        <tr>
+                                            <td colspan="6" style="text-align: center; padding: 1.5rem; color: #5C4336;">No upcoming special occasions in the next 7 days.</td>
+                                        </tr>
+                                    }
+                                    @foreach (var o in Model.UpcomingOccasions)
+                                    {
+                                        <tr>
+                                            <td data-label="Date"><strong>@o.OccasionDate.ToString("yyyy-MM-dd")</strong></td>
+                                            <td data-label="Guest & Room">@o.GuestName (@o.RoomName)</td>
+                                            <td data-label="Occasion Type"><span class="sh-badge" style="background: #FEF3C7; color: #92400E;">@o.OccasionType</span></td>
+                                            <td data-label="Notes & Amenity">@o.Notes</td>
+                                            <td data-label="Status">@o.Status</td>
+                                            <td data-label="Actions">
+                                                <form method="post" asp-action="FulfillOccasion" style="display: inline;">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@o.Id" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-success">Fulfill</button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                }
+
+                <!-- Section B: Lost & Found -->
+                @if (Model.Settings.EnableLostAndFound)
+                {
+                    <div class="sh-gs-card" style="margin-bottom: 1.5rem;">
+                        <div class="sh-gs-card-header">
+                            <h2 class="sh-gs-card-title">Lost &amp; Found Registry (Unclaimed Items)</h2>
+                            <button type="button" class="sh-btn-outline" data-bs-toggle="modal" data-bs-target="#lostItemModal">
+                                <i class="fa fa-plus"></i> Register Found Item
+                            </button>
+                        </div>
+                        <div class="sh-table-responsive">
+                            <table class="sh-table">
+                                <thead>
+                                    <tr>
+                                        <th>Ref Number</th>
+                                        <th>Item Name</th>
+                                        <th>Category</th>
+                                        <th>Location Found</th>
+                                        <th>Storage Location</th>
+                                        <th>Date Found</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (!Model.UnclaimedLostAndFound.Any())
+                                    {
+                                        <tr>
+                                            <td colspan="7" style="text-align: center; padding: 1.5rem; color: #5C4336;">No unclaimed items in storage.</td>
+                                        </tr>
+                                    }
+                                    @foreach (var lf in Model.UnclaimedLostAndFound)
+                                    {
+                                        <tr>
+                                            <td data-label="Ref Number"><span class="sh-tag-ref">@lf.ReferenceNumber</span></td>
+                                            <td data-label="Item Name"><strong>@lf.ItemName</strong></td>
+                                            <td data-label="Description">@lf.Description</td>
+                                            <td data-label="Location Found">@lf.LocationFound</td>
+                                            <td data-label="Storage Location">@lf.StorageLocation</td>
+                                            <td data-label="Date Found">@lf.DateFound.ToString("yyyy-MM-dd")</td>
+                                            <td data-label="Actions">
+                                                <button type="button" class="btn btn-sm btn-outline-success" onclick="openClaimLostModal(@lf.Id)">
+                                                    Claim &amp; Return
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                }
+
+                <!-- Section C: Guest Complaints & Service Recovery -->
+                @if (Model.Settings.EnableComplaintsAndRecovery)
+                {
+                    <div class="sh-gs-card">
+                        <div class="sh-gs-card-header">
+                            <h2 class="sh-gs-card-title">Guest Complaints &amp; Service Recovery</h2>
+                            <button type="button" class="sh-btn-outline" data-bs-toggle="modal" data-bs-target="#complaintModal">
+                                <i class="fa fa-plus"></i> Log Complaint
+                            </button>
+                        </div>
+                        <div class="sh-table-responsive">
+                            <table class="sh-table">
+                                <thead>
+                                    <tr>
+                                        <th>Complaint #</th>
+                                        <th>Room &amp; Guest</th>
+                                        <th>Severity</th>
+                                        <th>Department</th>
+                                        <th>Issue Description</th>
+                                        <th>Status</th>
+                                        <th>Service Recovery</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (!Model.ActiveComplaints.Any())
+                                    {
+                                        <tr>
+                                            <td colspan="7" style="text-align: center; padding: 1.5rem; color: #5C4336;">No open complaints.</td>
+                                        </tr>
+                                    }
+                                    @foreach (var comp in Model.ActiveComplaints)
+                                    {
+                                        <tr>
+                                            <td data-label="Complaint #"><strong>#@comp.Id</strong></td>
+                                            <td data-label="Room & Guest">@comp.GuestName (@comp.RoomName)</td>
+                                            <td data-label="Severity"><span class="sh-badge sh-priority-@(comp.Severity.ToLowerInvariant())">@comp.Severity</span></td>
+                                            <td data-label="Department">@comp.Department</td>
+                                            <td data-label="Issue Description">@comp.IssueDescription</td>
+                                            <td data-label="Status">@comp.Status</td>
+                                            <td data-label="Service Recovery">
+                                                @if (Model.CanManageCompensation)
+                                                {
+                                                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="openCompensationModal(@comp.Id, '@comp.GuestName')">
+                                                        <i class="fa fa-money"></i> Ledger Credit
+                                                    </button>
+                                                }
+                                                else
+                                                {
+                                                    <span style="font-size: 0.75rem; color: #5C4336;">Manager Restricted</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+
+        <!-- Right Rail: Quick Stay Look-up (Strict Privacy Projection) -->
+        <div class="sh-gs-rail-col">
+            <div class="sh-stay-lookup-card">
+                <div class="sh-stay-lookup-header">
+                    <span>Quick Stay Look-up</span>
+                    <i class="fa fa-search" style="color: #C69654;"></i>
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <label class="sh-stay-field-label" style="display: block; margin-bottom: 0.35rem;">Select In-House Stay:</label>
+                    <select id="stayLookupSelect" class="form-select form-select-sm" onchange="loadStayContext(this.value)">
+                        <option value="">-- Select Active Room / Guest --</option>
+                        @foreach (var s in Model.ActiveStays)
+                        {
+                            <option value="@s.CheckInId">@s.RoomName - @s.GuestName (@s.VipTier)</option>
+                        }
+                    </select>
+                </div>
+
+                <div id="stayContextPanel" style="display: none;">
+                    <div class="sh-stay-field">
+                        <span class="sh-stay-field-label">Guest Name:</span>
+                        <span class="sh-stay-field-val" id="scGuestName">—</span>
+                    </div>
+                    <div class="sh-stay-field">
+                        <span class="sh-stay-field-label">Room:</span>
+                        <span class="sh-stay-field-val" id="scRoomName">—</span>
+                    </div>
+                    <div class="sh-stay-field">
+                        <span class="sh-stay-field-label">VIP Tier:</span>
+                        <span class="sh-stay-field-val"><span id="scVipTier" class="sh-badge" style="background: #EDE6DC;">Standard</span></span>
+                    </div>
+                    <div class="sh-stay-field">
+                        <span class="sh-stay-field-label">Stay Dates:</span>
+                        <span class="sh-stay-field-val" id="scDates">—</span>
+                    </div>
+                    <div class="sh-stay-field">
+                        <span class="sh-stay-field-label">Total Stays:</span>
+                        <span class="sh-stay-field-val" id="scStaysCount">—</span>
+                    </div>
+
+                    <!-- Lifetime Spend: Strictly displayed only if user is Admin/Manager -->
+                    <div class="sh-stay-field" id="scSpendRow" style="display: none;">
+                        <span class="sh-stay-field-label">Lifetime Spend:</span>
+                        <span class="sh-stay-field-val" id="scLifetimeSpend" style="color: #590817; font-weight: 600;">—</span>
+                    </div>
+
+                    <div style="border-top: 1px solid #EDE6DC; margin: 0.75rem 0; padding-top: 0.75rem;">
+                        <div class="sh-stay-field-label" style="margin-bottom: 0.25rem;">Room Preferences:</div>
+                        <div id="scPreferences" style="font-size: 0.82rem; color: #2A1810; margin-bottom: 0.5rem;">—</div>
+
+                        <div class="sh-stay-field-label" style="margin-bottom: 0.25rem;">Accessibility Needs:</div>
+                        <div id="scAccessibility" style="font-size: 0.82rem; color: #2A1810; margin-bottom: 0.5rem;">—</div>
+
+                        <div class="sh-stay-field-label" style="margin-bottom: 0.25rem;">Dietary (Service Fulfillment):</div>
+                        <div id="scDietary" style="font-size: 0.82rem; color: #2A1810;">—</div>
+                    </div>
+
+                    <div id="scActiveRequestsSection" style="border-top: 1px solid #EDE6DC; padding-top: 0.75rem; margin-top: 0.75rem;">
+                        <div class="sh-stay-field-label" style="margin-bottom: 0.35rem;">Active Stay Requests:</div>
+                        <ul id="scActiveRequestsList" style="padding-left: 1.1rem; font-size: 0.8rem; margin: 0; color: #2A1810;">
+                        </ul>
+                    </div>
+                </div>
+
+                <div id="stayContextPlaceholder" style="text-align: center; padding: 1.5rem 0; color: #5C4336; font-size: 0.82rem;">
+                    Select an active stay above to view privacy-sanitized operational context.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================================================
+     SLIDE-OUT OPERATIONAL DRAWER (REQUEST DETAILS & AUDIT)
+     ========================================================================= -->
+<div class="sh-drawer-overlay" id="drawerOverlay" onclick="closeRequestDrawer()"></div>
+<div class="sh-drawer" id="requestDrawer">
+    <div class="sh-drawer-header">
+        <h3 class="sh-drawer-title" id="drawerTitle">Request Details</h3>
+        <button type="button" class="sh-drawer-close" onclick="closeRequestDrawer()">&times;</button>
+    </div>
+    <div class="sh-drawer-body">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <span class="sh-badge" id="drawerCategory">Category</span>
+            <span class="sh-badge" id="drawerStatus">Status</span>
+        </div>
+
+        <div class="sh-stay-field">
+            <span class="sh-stay-field-label">Guest Name:</span>
+            <span class="sh-stay-field-val" id="drawerGuest">—</span>
+        </div>
+        <div class="sh-stay-field">
+            <span class="sh-stay-field-label">Room:</span>
+            <span class="sh-stay-field-val" id="drawerRoom">—</span>
+        </div>
+        <div class="sh-stay-field">
+            <span class="sh-stay-field-label">Responsible Dept:</span>
+            <span class="sh-stay-field-val" id="drawerDept">—</span>
+        </div>
+        <div class="sh-stay-field">
+            <span class="sh-stay-field-label">Assigned Staff:</span>
+            <span class="sh-stay-field-val" id="drawerStaff">—</span>
+        </div>
+        <div class="sh-stay-field">
+            <span class="sh-stay-field-label">Created At:</span>
+            <span class="sh-stay-field-val" id="drawerCreated">—</span>
+        </div>
+        <div class="sh-stay-field">
+            <span class="sh-stay-field-label">SLA Due At:</span>
+            <span class="sh-stay-field-val" id="drawerDue">—</span>
+        </div>
+        <div class="sh-stay-field">
+            <span class="sh-stay-field-label">SLA Countdown:</span>
+            <span class="sh-stay-field-val" id="drawerRemaining">—</span>
+        </div>
+
+        <div style="margin: 1rem 0; border-top: 1px solid #EDE6DC; padding-top: 0.75rem;">
+            <label class="sh-stay-field-label">Description:</label>
+            <div id="drawerDesc" style="font-size: 0.88rem; color: #2A1810; margin-top: 0.25rem;">—</div>
+        </div>
+
+        <div id="drawerResolutionWrap" style="margin: 1rem 0; display: none;">
+            <label class="sh-stay-field-label">Resolution Details:</label>
+            <div id="drawerResolution" style="font-size: 0.88rem; color: #166534; margin-top: 0.25rem;">—</div>
+        </div>
+
+        <div style="margin-top: 1.5rem; border-top: 1px solid #EDE6DC; padding-top: 1rem;">
+            <label class="sh-stay-field-label" style="font-weight: 600; color: #2A1810;">Authoritative Audit &amp; Handoff History:</label>
+            <div id="drawerAuditLogs" style="margin-top: 0.5rem; font-size: 0.8rem;">
+            </div>
+        </div>
+    </div>
+    <div class="sh-drawer-footer" id="drawerActions">
+    </div>
+</div>
+
+<!-- =========================================================================
+     MODAL DIALOGS
+     ========================================================================= -->
+
+<!-- Modal: New Request -->
+<div class="modal fade" id="newRequestModal" tabindex="-1">
+    <div class="modal-dialog sh-modal-dialog">
+        <form method="post" asp-action="CreateRequest">
+            @Html.AntiForgeryToken()
+            <div class="modal-content">
+                <div class="modal-header sh-modal-header">
+                    <h5 class="modal-title" style="font-family: var(--sh-font-heading); color: #2A1810;">New Guest Service Request</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label">Active Stay / Room *</label>
+                        <select class="form-select" onchange="populateRequestFromStay(this)" required>
+                            <option value="">Select an active stay</option>
+                            @foreach (var s in Model.ActiveStays)
+                            {
+                                <option value="@s.CheckInId" data-room="@s.RoomName" data-guest="@s.GuestName" data-roomid="@s.RoomId">
+                                    @s.RoomName - @s.GuestName
+                                </option>
+                            }
+                        </select>
+                    </div>
+                    <input type="hidden" name="CheckInId" id="reqCheckInId" />
+                    <input type="hidden" name="RoomId" id="reqRoomId" />
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Room Name / Number *</label>
+                            <input type="text" name="RoomName" id="reqRoomName" class="form-control" required />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Guest Name *</label>
+                            <input type="text" name="GuestName" id="reqGuestName" class="form-control" required />
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Category *</label>
+                            <select name="Category" class="form-select" required>
+                                @foreach (var service in Model.RequestServices)
+                                {
+                                    <option value="@service.ServiceCategory">@service.DisplayName (@service.SlaMinutes min)</option>
+                                }
+                            </select>
+                            @if (Model.RequestServices.Count == 0)
+                            {
+                                <small class="text-muted">No request services are available. Check Service Catalog and Property Settings.</small>
+                            }
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Priority</label>
+                            <select name="Priority" class="form-select">
+                                <option value="Normal" selected>Normal</option>
+                                <option value="High">High (Reduces SLA)</option>
+                                <option value="Urgent">Urgent (Immediate)</option>
+                                <option value="Low">Low</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Request Description *</label>
+                        <textarea name="Description" class="form-control" rows="3" required placeholder="Guest specific request details..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer sh-modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="sh-btn-brass">Create Request</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Interdepartmental Handoff -->
+<div class="modal fade" id="handoffModal" tabindex="-1">
+    <div class="modal-dialog sh-modal-dialog">
+        <form method="post" asp-action="ReassignDepartment">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="RequestId" id="handoffRequestId" />
+            <div class="modal-content">
+                <div class="modal-header sh-modal-header">
+                    <h5 class="modal-title" style="font-family: var(--sh-font-heading); color: #2A1810;">Interdepartmental Handoff</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="alert alert-info" style="font-size: 0.85rem;">
+                        <strong>SLA &amp; Lineage Preservation:</strong> Request ID, creation timestamp, and SLA DueAt deadline are strictly preserved. Status will be reset to <em>New</em> so the receiving department explicitly acknowledges receipt.
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Current Department:</label>
+                        <input type="text" id="handoffCurrentDept" class="form-control" readonly disabled />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Target Department *</label>
+                        <select name="TargetDepartment" class="form-select" required>
+                            <option value="Housekeeping">Housekeeping</option>
+                            <option value="Engineering">Engineering / Maintenance</option>
+                            <option value="InRoomDining">In-Room Dining</option>
+                            <option value="Laundry">Laundry</option>
+                            <option value="BellDesk">Bell Desk</option>
+                            <option value="Concierge">Concierge</option>
+                            <option value="FrontDesk">Front Desk</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Justification Reason *</label>
+                        <textarea name="Reason" class="form-control" rows="3" required placeholder="Mandatory operational justification for interdepartmental transfer..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer sh-modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="sh-btn-brass">Confirm Handoff</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Complete Request -->
+<div class="modal fade" id="completeModal" tabindex="-1">
+    <div class="modal-dialog sh-modal-dialog">
+        <form method="post" asp-action="CompleteRequest">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" id="completeRequestId" />
+            <div class="modal-content">
+                <div class="modal-header sh-modal-header">
+                    <h5 class="modal-title" style="font-family: var(--sh-font-heading); color: #2A1810;">Complete Guest Request</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label">Resolution Details *</label>
+                        <textarea name="resolutionDetails" class="form-control" rows="3" required placeholder="How was this request resolved? (e.g. Delivered 2 feather pillows to guest in room 204)..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer sh-modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">Mark Completed</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Bell Desk Intake -->
+<div class="modal fade" id="bellIntakeModal" tabindex="-1">
+    <div class="modal-dialog sh-modal-dialog">
+        <form method="post" asp-action="CheckInLuggage">
+            @Html.AntiForgeryToken()
+            <div class="modal-content">
+                <div class="modal-header sh-modal-header">
+                    <h5 class="modal-title" style="font-family: var(--sh-font-heading); color: #2A1810;">Bell Desk Luggage Intake</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Operation Type *</label>
+                            <select name="OperationType" class="form-select" required>
+                                <option value="ArrivalDelivery">Arrival Delivery (Deliver to room)</option>
+                                <option value="DeparturePickup">Departure Pickup (Store for check-out)</option>
+                                <option value="TemporaryStorage">Temporary Storage (Lobby closet)</option>
+                                <option value="RoomTransfer">Room Transfer</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Bag Count *</label>
+                            <input type="number" name="BagCount" value="1" min="1" max="50" class="form-control" required />
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Guest Name *</label>
+                            <input type="text" name="GuestName" class="form-control" required />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Room Name / Number</label>
+                            <input type="text" name="RoomName" class="form-control" placeholder="Optional" />
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Storage Location</label>
+                            <input type="text" name="StorageLocation" value="BellDeskCloset" class="form-control" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Assigned Porter / Staff</label>
+                            <input type="text" name="AssignedStaff" class="form-control" placeholder="Porter name" />
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer sh-modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="sh-btn-brass">Complete Intake &amp; Generate Tag</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Schedule Wake-Up Call -->
+<div class="modal fade" id="wakeUpModal" tabindex="-1">
+    <div class="modal-dialog sh-modal-dialog">
+        <form method="post" asp-action="ScheduleWakeUp">
+            @Html.AntiForgeryToken()
+            <div class="modal-content">
+                <div class="modal-header sh-modal-header">
+                    <h5 class="modal-title" style="font-family: var(--sh-font-heading); color: #2A1810;">Schedule Wake-Up Call</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Room Number *</label>
+                            <input type="text" name="RoomName" class="form-control" required />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Guest Name *</label>
+                            <input type="text" name="GuestName" class="form-control" required />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Scheduled Date &amp; Time *</label>
+                        <input type="datetime-local" name="ScheduledTime" class="form-control" value="@DateTime.UtcNow.Date.AddDays(1).AddHours(7).ToString("yyyy-MM-ddTHH:mm")" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Call Instructions (Operational Guidance)</label>
+                        <input type="text" name="CallInstructions" class="form-control" placeholder="e.g. Ring room twice, guest requested polite reminder" />
+                        <div class="form-text" style="font-size: 0.75rem;">Note: Call instructions are operational notes. Food/beverage orders must be placed through In-Room Dining.</div>
+                    </div>
+                </div>
+                <div class="modal-footer sh-modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="sh-btn-brass">Schedule Call</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Concierge Request -->
+<div class="modal fade" id="conciergeModal" tabindex="-1">
+    <div class="modal-dialog sh-modal-dialog">
+        <form method="post" asp-action="CreateConciergeRequest">
+            @Html.AntiForgeryToken()
+            <div class="modal-content">
+                <div class="modal-header sh-modal-header">
+                    <h5 class="modal-title" style="font-family: var(--sh-font-heading); color: #2A1810;">New Concierge Request</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Guest Name *</label>
+                            <input type="text" name="GuestName" class="form-control" required />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Room Number</label>
+                            <input type="text" name="RoomName" class="form-control" placeholder="Optional" />
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Category *</label>
+                            <select name="Category" class="form-select" required>
+                                <option value="Restaurant">Restaurant Reservation</option>
+                                <option value="Tickets">Monuments &amp; Museum Tickets</option>
+                                <option value="Experiences">Palace Experiences / Boat Cruise</option>
+                                <option value="Transport">Private Chauffeur / Car</option>
+                                <option value="SpecialArrangements">Special Arrangements</option>
+                                <option value="General">General Concierge</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Target Date &amp; Time</label>
+                            <input type="datetime-local" name="TargetDateTime" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Partner Reference (Booking / Voucher #)</label>
+                        <input type="text" name="PartnerReference" class="form-control" placeholder="External vendor voucher / reservation code" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description &amp; Arrangements *</label>
+                        <textarea name="Description" class="form-control" rows="3" required placeholder="Guest preferences, party size, dietary needs, specific table requests..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer sh-modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="sh-btn-brass">Log Request</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Service Recovery Compensation (Admin/Manager Only) -->
+@if (Model.CanManageCompensation)
+{
+    <div class="modal fade" id="compensationModal" tabindex="-1">
+        <div class="modal-dialog sh-modal-dialog">
+            <form method="post" asp-action="ApplyServiceRecovery">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ComplaintId" id="compComplaintId" />
+                <div class="modal-content">
+                    <div class="modal-header sh-modal-header">
+                        <h5 class="modal-title" style="font-family: var(--sh-font-heading); color: #590817;">
+                            <i class="fa fa-shield"></i> Service Recovery Ledger Credit (Admin/Manager)
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <div class="alert alert-warning" style="font-size: 0.85rem;">
+                            <strong>Folio Ledger Integration:</strong> Approved compensation posts an authoritative credit adjustment directly to the guest's active folio ledger. This action is audited and cannot be bypassed.
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Guest Name:</label>
+                            <input type="text" id="compGuestName" class="form-control" readonly disabled />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Compensation Amount (₹) *</label>
+                            <input type="number" name="Amount" min="1" max="100000" step="0.01" class="form-control" required />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Mandatory Justification Reason *</label>
+                            <textarea name="Reason" class="form-control" rows="3" required placeholder="Detailed reason for financial service recovery compensation..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer sh-modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger">Post Recovery Credit to Folio</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+<!-- Modal: Register Occasion -->
+<div class="modal fade" id="occasionModal" tabindex="-1">
+    <div class="modal-dialog sh-modal-dialog">
+        <form method="post" asp-action="RegisterOccasion">
+            @Html.AntiForgeryToken()
+            <div class="modal-content">
+                <div class="modal-header sh-modal-header">
+                    <h5 class="modal-title" style="font-family: var(--sh-font-heading); color: #2A1810;">Register Special Occasion</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Guest Name *</label>
+                            <input type="text" name="GuestName" class="form-control" required />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Room Name</label>
+                            <input type="text" name="RoomName" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Occasion Type *</label>
+                            <select name="OccasionType" class="form-select" required>
+                                <option value="Birthday">Birthday</option>
+                                <option value="Anniversary">Anniversary</option>
+                                <option value="Honeymoon">Honeymoon</option>
+                                <option value="Celebration">Celebration</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Occasion Date *</label>
+                            <input type="date" name="OccasionDate" class="form-control" value="@DateTime.UtcNow.Date.ToString("yyyy-MM-dd")" required />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Preferred Amenity / Greeting</label>
+                        <input type="text" name="PreferredAmenity" class="form-control" placeholder="e.g. Palace artisanal cake, flower bouquet" />
+                    </div>
+                </div>
+                <div class="modal-footer sh-modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="sh-btn-brass">Register</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Register Lost Item -->
+<div class="modal fade" id="lostItemModal" tabindex="-1">
+    <div class="modal-dialog sh-modal-dialog">
+        <form method="post" asp-action="RegisterLostItem">
+            @Html.AntiForgeryToken()
+            <div class="modal-content">
+                <div class="modal-header sh-modal-header">
+                    <h5 class="modal-title" style="font-family: var(--sh-font-heading); color: #2A1810;">Register Lost &amp; Found Item</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label">Item Name *</label>
+                        <input type="text" name="ItemName" class="form-control" required placeholder="e.g. Gold wrist watch, leather wallet" />
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Description / Markings</label>
+                            <input type="text" name="Description" class="form-control" placeholder="Color, brand, distinguishing marks" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Location Found *</label>
+                            <input type="text" name="LocationFound" class="form-control" required placeholder="e.g. Poolside lounger, Room 302" />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Storage Location</label>
+                        <input type="text" name="StorageLocation" value="HousekeepingSecuritySafe" class="form-control" />
+                    </div>
+                </div>
+                <div class="modal-footer sh-modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="sh-btn-brass">Register Item</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Claim Lost Item -->
+<div class="modal fade" id="claimLostModal" tabindex="-1">
+    <div class="modal-dialog sh-modal-dialog">
+        <form method="post" asp-action="ClaimLostItem">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="ItemId" id="claimItemId" />
+            <div class="modal-content">
+                <div class="modal-header sh-modal-header">
+                    <h5 class="modal-title" style="font-family: var(--sh-font-heading); color: #2A1810;">Claim &amp; Return Item</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label">Returned To (Guest / Recipient Name) *</label>
+                        <input type="text" name="ReturnedTo" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Proof of Ownership / Return Notes *</label>
+                        <textarea name="ProofOfIdentityOrNotes" class="form-control" rows="3" required placeholder="Verification notes (e.g. Guest described wallpaper on locked screen, verified ID)..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer sh-modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">Confirm Return</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Log Complaint -->
+<div class="modal fade" id="complaintModal" tabindex="-1">
+    <div class="modal-dialog sh-modal-dialog">
+        <form method="post" asp-action="LogComplaint">
+            @Html.AntiForgeryToken()
+            <div class="modal-content">
+                <div class="modal-header sh-modal-header">
+                    <h5 class="modal-title" style="font-family: var(--sh-font-heading); color: #2A1810;">Log Guest Complaint</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Guest Name *</label>
+                            <input type="text" name="GuestName" class="form-control" required />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Room Name / Number</label>
+                            <input type="text" name="RoomName" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Responsible Department</label>
+                            <select name="Department" class="form-select">
+                                <option value="FrontDesk">Front Desk</option>
+                                <option value="Housekeeping">Housekeeping</option>
+                                <option value="FoodAndBeverage">Food &amp; Beverage</option>
+                                <option value="Engineering">Engineering / Maintenance</option>
+                                <option value="General">General</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Severity</label>
+                            <select name="Severity" class="form-select">
+                                <option value="Low">Low</option>
+                                <option value="Medium" selected>Medium</option>
+                                <option value="High">High</option>
+                                <option value="Critical">Critical</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Issue Description *</label>
+                        <textarea name="IssueDescription" class="form-control" rows="3" required placeholder="Describe the guest's issue in detail..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer sh-modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="sh-btn-brass">Log Complaint</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function populateRequestFromStay(select) {
+        var opt = select.options[select.selectedIndex];
+        if (!opt || !opt.value) return;
+        document.getElementById('reqCheckInId').value = opt.value;
+        document.getElementById('reqRoomId').value = opt.getAttribute('data-roomid') || '';
+        document.getElementById('reqRoomName').value = opt.getAttribute('data-room') || '';
+        document.getElementById('reqGuestName').value = opt.getAttribute('data-guest') || '';
+    }
+
+    function openHandoffModal(id, currentDept) {
+        document.getElementById('handoffRequestId').value = id;
+        document.getElementById('handoffCurrentDept').value = currentDept;
+        var modal = new bootstrap.Modal(document.getElementById('handoffModal'));
+        modal.show();
+    }
+
+    function openCompleteModal(id) {
+        document.getElementById('completeRequestId').value = id;
+        var modal = new bootstrap.Modal(document.getElementById('completeModal'));
+        modal.show();
+    }
+
+    function openCompensationModal(id, guest) {
+        document.getElementById('compComplaintId').value = id;
+        document.getElementById('compGuestName').value = guest;
+        var modal = new bootstrap.Modal(document.getElementById('compensationModal'));
+        modal.show();
+    }
+
+    function openClaimLostModal(id) {
+        document.getElementById('claimItemId').value = id;
+        var modal = new bootstrap.Modal(document.getElementById('claimLostModal'));
+        modal.show();
+    }
+
+    function openRequestDrawer(id) {
+        fetch('/GuestServices/GetRequestDetailsDrawer?id=' + id)
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('drawerTitle').innerText = 'Request #' + data.id;
+                document.getElementById('drawerCategory').innerText = data.category;
+                document.getElementById('drawerStatus').innerText = data.status;
+                document.getElementById('drawerGuest').innerText = data.guestName;
+                document.getElementById('drawerRoom').innerText = data.roomName || '—';
+                document.getElementById('drawerDept').innerText = data.department;
+                document.getElementById('drawerStaff').innerText = data.assignedTo || 'Unassigned';
+                document.getElementById('drawerCreated').innerText = data.createdAt;
+                document.getElementById('drawerDue').innerText = data.dueAt;
+                document.getElementById('drawerDesc').innerText = data.description;
+
+                var remEl = document.getElementById('drawerRemaining');
+                if (data.status === 'Completed') {
+                    remEl.innerHTML = '<span class="sh-badge sh-sla-normal">Completed</span>';
+                } else if (data.isOverdue) {
+                    remEl.innerHTML = '<span class="sh-badge sh-sla-breached">OVERDUE</span>';
+                } else {
+                    remEl.innerHTML = '<span class="sh-badge sh-sla-normal">' + data.remainingMinutes + ' minutes remaining</span>';
+                }
+
+                if (data.resolutionDetails) {
+                    document.getElementById('drawerResolutionWrap').style.display = 'block';
+                    document.getElementById('drawerResolution').innerText = data.resolutionDetails;
+                } else {
+                    document.getElementById('drawerResolutionWrap').style.display = 'none';
+                }
+
+                // Render Audit logs
+                var auditWrap = document.getElementById('drawerAuditLogs');
+                auditWrap.innerHTML = '';
+                if (data.auditLogs && data.auditLogs.length > 0) {
+                    data.auditLogs.forEach(log => {
+                        var div = document.createElement('div');
+                        div.style.marginBottom = '0.5rem';
+                        div.style.padding = '0.4rem 0.6rem';
+                        div.style.background = '#FAF6F0';
+                        div.style.borderRadius = '4px';
+                        div.innerHTML = '<strong>' + log.action + '</strong> by ' + log.actor + ' <span style="color:#888; font-size:0.75rem;">(' + log.timestamp + ')</span>';
+                        auditWrap.appendChild(div);
+                    });
+                } else {
+                    auditWrap.innerHTML = '<div style="color: #888;">No audit entries recorded yet.</div>';
+                }
+
+                // Render action buttons
+                var actionsWrap = document.getElementById('drawerActions');
+                actionsWrap.innerHTML = '';
+                if (data.status === 'New') {
+                    actionsWrap.innerHTML += '<form method="post" action="/GuestServices/AcknowledgeRequest">@Html.AntiForgeryToken()<input type="hidden" name="id" value="' + data.id + '"/><button type="submit" class="sh-btn-brass">Acknowledge</button></form>';
+                }
+                if (data.status !== 'Completed' && data.status !== 'Cancelled') {
+                    actionsWrap.innerHTML += '<button type="button" class="btn btn-outline-secondary" onclick="closeRequestDrawer(); openHandoffModal(' + data.id + ', \'' + data.department + '\')">Handoff</button>';
+                    actionsWrap.innerHTML += '<button type="button" class="btn btn-success" onclick="closeRequestDrawer(); openCompleteModal(' + data.id + ')">Complete</button>';
+                }
+
+                document.getElementById('drawerOverlay').classList.add('active');
+                document.getElementById('requestDrawer').classList.add('active');
+            })
+            .catch(err => alert('Failed to load request details.'));
+    }
+
+    function closeRequestDrawer() {
+        document.getElementById('drawerOverlay').classList.remove('active');
+        document.getElementById('requestDrawer').classList.remove('active');
+    }
+
+    function loadStayContext(checkInId) {
+        if (!checkInId) {
+            document.getElementById('stayContextPanel').style.display = 'none';
+            document.getElementById('stayContextPlaceholder').style.display = 'block';
+            return;
+        }
+
+        fetch('/GuestServices/GetSanitizedStayContext?checkInId=' + checkInId)
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('stayContextPlaceholder').style.display = 'none';
+                document.getElementById('stayContextPanel').style.display = 'block';
+
+                document.getElementById('scGuestName').innerText = data.guestName;
+                document.getElementById('scRoomName').innerText = data.roomName;
+                document.getElementById('scVipTier').innerText = data.vipTier;
+                document.getElementById('scDates').innerText = data.checkInDate.substring(0, 10) + ' to ' + data.checkOutDate.substring(0, 10);
+                document.getElementById('scStaysCount').innerText = data.totalStaysCount + ' stays';
+
+                // Financial shielding check
+                if (data.canViewFinancialProfile && data.totalLifetimeSpend !== null) {
+                    document.getElementById('scSpendRow').style.display = 'flex';
+                    document.getElementById('scLifetimeSpend').innerText = '₹' + Number(data.totalLifetimeSpend).toLocaleString();
+                } else {
+                    document.getElementById('scSpendRow').style.display = 'none';
+                }
+
+                document.getElementById('scPreferences').innerText = data.roomPreferences || 'No specific preferences recorded';
+                document.getElementById('scAccessibility').innerText = data.accessibilityNeeds || 'None';
+                document.getElementById('scDietary').innerText = data.dietaryRequirements || 'Standard';
+
+                // Active requests
+                var reqList = document.getElementById('scActiveRequestsList');
+                reqList.innerHTML = '';
+                if (data.activeRequests && data.activeRequests.length > 0) {
+                    document.getElementById('scActiveRequestsSection').style.display = 'block';
+                    data.activeRequests.forEach(r => {
+                        var li = document.createElement('li');
+                        li.innerText = '#' + r.id + ' ' + r.category + ' (' + r.status + ') - ' + (r.isOverdue ? 'OVERDUE' : r.minutesRemaining + 'm left');
+                        reqList.appendChild(li);
+                    });
+                } else {
+                    document.getElementById('scActiveRequestsSection').style.display = 'none';
+                }
+            })
+            .catch(err => {
+                alert('Could not load stay context.');
+            });
+    }
+</script>
+}

@@ -1,0 +1,181 @@
+@model Dotnetdashboard.ViewModels.Booking.BookingSearchViewModel
+@{
+    Layout = "_PalaceLayout";
+    ViewData["Title"] = $"Reserve Your Stay · {Model.PropertyName}";
+}
+
+<section class="booking-journey-container">
+    <div class="booking-stepper-header">
+        <div class="booking-stepper-brand">
+            <span class="booking-property-badge">@Model.PropertyName · @Model.PropertyCity</span>
+            <h1 class="booking-stepper-title">Curate Your Stay</h1>
+            <p class="booking-stepper-subtitle">Select your preferred dates and travel party to explore available suites and tailored hospitality.</p>
+        </div>
+
+        <div class="booking-stepper-nav" aria-label="Booking Progress">
+            <div class="step-item active">
+                <span class="step-num">1</span>
+                <span class="step-label">Stay</span>
+            </div>
+            <div class="step-line"></div>
+            <div class="step-item">
+                <span class="step-num">2</span>
+                <span class="step-label">Suites</span>
+            </div>
+            <div class="step-line"></div>
+            <div class="step-item">
+                <span class="step-num">3</span>
+                <span class="step-label">Add-Ons</span>
+            </div>
+            <div class="step-line"></div>
+            <div class="step-item">
+                <span class="step-num">4</span>
+                <span class="step-label">Details</span>
+            </div>
+            <div class="step-line"></div>
+            <div class="step-item">
+                <span class="step-num">5</span>
+                <span class="step-label">Review</span>
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="booking-alert booking-alert-error" role="alert">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+            <span>@TempData["ErrorMessage"]</span>
+        </div>
+    }
+
+    <div class="booking-card-main">
+        <form asp-action="Rooms" method="get" class="booking-search-form" id="bookingSearchForm">
+            <input type="hidden" name="propertyId" value="@Model.PropertyId" />
+
+            <div class="booking-form-grid">
+                <div class="booking-field-group">
+                    <label for="checkInInput" class="booking-label">Check-In Date</label>
+                    <div class="booking-input-wrapper">
+                        <input type="date" id="checkInInput" name="checkIn" class="booking-input"
+                               value="@Model.CheckInDate.ToString("yyyy-MM-dd")"
+                               min="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                    </div>
+                    <span class="booking-hint">Check-in from 14:00</span>
+                </div>
+
+                <div class="booking-field-group">
+                    <label for="checkOutInput" class="booking-label">Check-Out Date</label>
+                    <div class="booking-input-wrapper">
+                        <input type="date" id="checkOutInput" name="checkOut" class="booking-input"
+                               value="@Model.CheckOutDate.ToString("yyyy-MM-dd")"
+                               min="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")" required />
+                    </div>
+                    <span class="booking-hint">Check-out until 11:00</span>
+                </div>
+
+                <div class="booking-field-group">
+                    <label for="adultsSelect" class="booking-label">Adult Guests</label>
+                    <div class="booking-input-wrapper">
+                        <select id="adultsSelect" name="adults" class="booking-input">
+                            @for (int i = 1; i <= 6; i++)
+                            {
+                                if (i == Model.Adults)
+                                {
+                                    <option value="@i" selected="selected">@i @(i == 1 ? "Adult" : "Adults")</option>
+                                }
+                                else
+                                {
+                                    <option value="@i">@i @(i == 1 ? "Adult" : "Adults")</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <span class="booking-hint">Ages 12+</span>
+                </div>
+
+                <div class="booking-field-group">
+                    <label for="childrenSelect" class="booking-label">Children</label>
+                    <div class="booking-input-wrapper">
+                        <select id="childrenSelect" name="children" class="booking-input">
+                            @for (int i = 0; i <= 4; i++)
+                            {
+                                if (i == Model.Children)
+                                {
+                                    <option value="@i" selected="selected">@i @(i == 1 ? "Child" : "Children")</option>
+                                }
+                                else
+                                {
+                                    <option value="@i">@i @(i == 1 ? "Child" : "Children")</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <span class="booking-hint">Ages 0 - 11</span>
+                </div>
+            </div>
+
+            <div class="booking-cta-bar">
+                <div class="booking-stay-duration" id="stayDurationBadge">
+                    <span class="nights-count">@Model.Nights</span> Night(s) Stay
+                </div>
+                <button type="submit" class="booking-primary-btn" id="checkAvailabilityBtn">
+                    <span>Check Availability</span>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="booking-trust-grid">
+        <div class="trust-card">
+            <div class="trust-icon">★</div>
+            <div class="trust-title">Authoritative Live Inventory</div>
+            <div class="trust-desc">Direct confirmation guaranteed with real-time property inventory checks.</div>
+        </div>
+        <div class="trust-card">
+            <div class="trust-icon">✦</div>
+            <div class="trust-title">Transparent Luxury Pricing</div>
+            <div class="trust-desc">Statutory GST and charges calculated accurately without hidden fees.</div>
+        </div>
+        <div class="trust-card">
+            <div class="trust-icon">🛡</div>
+            <div class="trust-title">Flexible &amp; Safe Guarantee</div>
+            <div class="trust-desc">Reserve online and settle at the hotel. No card details are collected here.</div>
+        </div>
+    </div>
+</section>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const inInput = document.getElementById('checkInInput');
+        const outInput = document.getElementById('checkOutInput');
+        const durationBadge = document.getElementById('stayDurationBadge');
+
+        function updateDuration() {
+            if (inInput.value && outInput.value) {
+                const d1 = new Date(inInput.value);
+                const d2 = new Date(outInput.value);
+                const diffTime = d2 - d1;
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                if (diffDays > 0) {
+                    durationBadge.innerHTML = `<span class="nights-count">${diffDays}</span> Night(s) Stay`;
+                } else {
+                    durationBadge.innerHTML = `<span class="nights-count text-danger">Invalid dates</span>`;
+                }
+            }
+        }
+
+        inInput.addEventListener('change', function() {
+            const d1 = new Date(this.value);
+            d1.setDate(d1.getDate() + 1);
+            outInput.min = d1.toISOString().split('T')[0];
+            if (new Date(outInput.value) <= new Date(this.value)) {
+                outInput.value = d1.toISOString().split('T')[0];
+            }
+            updateDuration();
+        });
+
+        outInput.addEventListener('change', updateDuration);
+        updateDuration();
+    });
+</script>

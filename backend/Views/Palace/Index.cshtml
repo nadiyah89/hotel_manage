@@ -1,0 +1,435 @@
+@{
+    Layout = "~/Views/Shared/_PalaceLayout.cshtml";
+    ViewData["Title"] = "Sharann — Modern Indian Hospitality, Udaipur";
+    ViewData["Description"] = "Discover Sharann: a calm, contemporary sanctuary in Udaipur celebrating authentic Indian hospitality, serene rooms, and thoughtful culinary moments.";
+    var palaceBaseUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
+}
+
+<script type="application/ld+json">
+{
+  "@@context": "https://schema.org",
+  "@@type": "Hotel",
+  "name": "Sharann",
+  "description": "Modern Indian luxury hospitality in Udaipur with spacious suites, courtyard dining, and restorative spaces.",
+  "image": "@palaceBaseUrl/uploads/palace/public/sharann-exterior-hero.png",
+  "url": "@palaceBaseUrl/Palace",
+  "address": {
+    "@@type": "PostalAddress",
+    "addressLocality": "Udaipur",
+    "addressRegion": "Rajasthan",
+    "addressCountry": "IN"
+  }
+}
+</script>
+
+<main class="sp-page" data-public-site>
+    <!-- ====================================================================
+         HERO ARRIVAL
+         ==================================================================== -->
+    <section class="sp-hero-cinematic" aria-label="Sharann Arrival">
+        <div class="sp-hero-cinematic__media" aria-hidden="true">
+            <img src="/uploads/palace/public/sharann-exterior-hero.png" alt="Sharann exterior architectural concept" class="is-active" />
+            <img src="/uploads/palace/public/sharann-twilight-garden-facade.png" alt="Evening courtyard and gardens" />
+            <img src="/uploads/palace/public/sharann-arrival-porch.png" alt="Arrival portal and threshold" />
+        </div>
+        <div class="sp-hero-cinematic__overlay"></div>
+
+        <div class="sp-hero-cinematic__content sp-reveal">
+            <div class="sp-hero-cinematic__badge">
+                <span>Modern Indian Hospitality</span> &bull; <span>Udaipur, Rajasthan</span>
+            </div>
+            <h1 class="sp-hero-cinematic__title">A Retreat Governed By Calm.</h1>
+            <p class="sp-hero-cinematic__lead">
+                Where clean architectural lines meet authentic Indian warmth. Sunlit verandas, peaceful courtyards, and rooms crafted for restorative rest.
+            </p>
+            <div class="sp-hero-cinematic__actions">
+                <a class="sp-button" href="#explore-property">
+                    <span>Explore The Experience</span>
+                </a>
+                <a class="sp-button-outline sp-on-dark" asp-controller="Palace" asp-action="Room">
+                    <span>Room Exploration</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Quick Stay Inquiry Bar -->
+        <div class="sp-booking-ribbon" aria-label="Plan your stay">
+            <div class="sp-booking-cell">
+                <label>Arrival &bull; Departure</label>
+                <span>Select Dates</span>
+            </div>
+            <div class="sp-booking-cell">
+                <label>Rooms &amp; Suites</label>
+                <select aria-label="Select room category">
+                    <option>Deluxe Palace Room</option>
+                    <option>Premier Heritage Chamber</option>
+                    <option>Royal Palace Suite</option>
+                    <option>Jodhpur Terrace Suite</option>
+                    <option>Grand Presidential Residence</option>
+                </select>
+            </div>
+            <div class="sp-booking-cell">
+                <label>Guests</label>
+                <select aria-label="Select guest count">
+                    <option>1 Adult</option>
+                    <option selected>2 Adults</option>
+                    <option>2 Adults, 1 Child</option>
+                    <option>Family Reservation</option>
+                </select>
+            </div>
+            <div class="sp-booking-cell">
+                <label>Stay Type</label>
+                <select aria-label="Select stay intent">
+                    <option>Leisure &amp; Wellness</option>
+                    <option>Dining &amp; Culinary</option>
+                    <option>Private Event</option>
+                </select>
+            </div>
+            <a asp-controller="Palace" asp-action="Contact" class="sp-booking-ribbon__btn">
+                Plan Your Stay
+            </a>
+        </div>
+    </section>
+
+    <!-- ====================================================================
+         CHAPTER 1: THE SPATIAL JOURNEY
+         ==================================================================== -->
+    <section class="sp-section" id="explore-property" aria-label="Property Experience">
+        <div class="sp-journey-grid">
+            <div class="sp-journey-sticky sp-reveal">
+                <span class="sp-eyebrow">The Experience</span>
+                <h2 class="sp-display-title">Spaces designed for ease and contemplation.</h2>
+                <p class="sp-subtitle">
+                    The property is experienced as a sequence of quiet transitions: from the welcoming arrival porch to the sheltered courtyard and private terrace rooms.
+                </p>
+                <div class="sp-journey-timeline">
+                    <div class="sp-timeline-step is-active">
+                        <h4>Arrival &amp; Lobby</h4>
+                        <p>Thoughtful personal greeting with unhurried check-in and natural light.</p>
+                    </div>
+                    <div class="sp-timeline-step">
+                        <h4>Courtyard &amp; Gardens</h4>
+                        <p>Shaded stone arcades and quiet seating surrounded by local flora.</p>
+                    </div>
+                    <div class="sp-timeline-step">
+                        <h4>Pool &amp; Reflection</h4>
+                        <p>A tranquil outdoor water pavilion designed for slow mornings and quiet afternoons.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sp-journey-frames">
+                <article class="sp-journey-card sp-reveal">
+                    <div class="sp-journey-card__media">
+                        <img src="/uploads/palace/public/sharann-lobby-story.png" alt="Lobby and arrival lounge" loading="lazy" />
+                    </div>
+                    <div class="sp-journey-card__body">
+                        <span class="sp-journey-card__number">ARRIVAL</span>
+                        <h3 class="sp-journey-card__title">The Arrival Lounge</h3>
+                        <p class="sp-journey-card__desc">
+                            A calm double-height reception featuring warm stone finishes, quiet acoustic separation, and personal care upon arrival.
+                        </p>
+                    </div>
+                </article>
+
+                <article class="sp-journey-card sp-reveal">
+                    <div class="sp-journey-card__media">
+                        <img src="/uploads/palace/public/sharann-courtyard-fountain.png" alt="Courtyard garden and fountain" loading="lazy" />
+                    </div>
+                    <div class="sp-journey-card__body">
+                        <span class="sp-journey-card__number">SERENITY</span>
+                        <h3 class="sp-journey-card__title">The Central Courtyard</h3>
+                        <p class="sp-journey-card__desc">
+                            An open-air garden space connecting the main residence wings, shaded by native stone archways and calm water features.
+                        </p>
+                    </div>
+                </article>
+
+                <article class="sp-journey-card sp-reveal">
+                    <div class="sp-journey-card__media">
+                        <img src="/uploads/palace/public/sharann-pool-pavilion.png" alt="Outdoor swimming pavilion" loading="lazy" />
+                    </div>
+                    <div class="sp-journey-card__body">
+                        <span class="sp-journey-card__number">RELAXATION</span>
+                        <h3 class="sp-journey-card__title">The Outdoor Pool Pavilion</h3>
+                        <p class="sp-journey-card__desc">
+                            A serene lap pool flanked by stone loungers and mountain horizons, offering a restful escape after a day exploring Udaipur.
+                        </p>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- ====================================================================
+         CHAPTER 2: ILLUSTRATIVE 360° ROOM EXPLORATION
+         ==================================================================== -->
+    <section class="sp-section sp-dark" aria-label="Room Exploration">
+        <div style="max-width: 1200px; margin: 0 auto;">
+            <div style="text-align: center; margin-bottom: 36px;" class="sp-reveal">
+                <span class="sp-eyebrow sp-gold">Spatial Preview</span>
+                <h2 class="sp-display-title">Explore Room Flow.</h2>
+                <p class="sp-subtitle sp-on-dark" style="margin: 0 auto;">
+                    Illustrative room view &bull; Drag to pan horizontally and vertically &bull; Final equirectangular photography will connect seamlessly when captured.
+                </p>
+            </div>
+
+            <!-- Compact 360 Viewer -->
+            <div class="sp-360-container" data-360-container aria-label="Interactive room preview">
+                <canvas class="sp-360-canvas" aria-label="Room 360 canvas"></canvas>
+
+                <div class="sp-360-hud">
+                    <div class="sp-360-hud__top">
+                        <div class="sp-360-badge">
+                            <span class="sp-360-badge__pulse"></span>
+                            <span>Illustrative Spatial Preview</span>
+                        </div>
+                        <div class="sp-360-tools">
+                            <button type="button" class="sp-360-tool-btn" data-tool="fullscreen" aria-label="Toggle full screen" title="Full screen">&#x26F6;</button>
+                        </div>
+                    </div>
+
+                    <div class="sp-360-hud__bottom">
+                        <div class="sp-360-scenes" role="tablist" aria-label="Room viewpoints">
+                            <button type="button" class="sp-360-scene-btn is-active" data-scene="Bedroom">Bedroom</button>
+                            <button type="button" class="sp-360-scene-btn" data-scene="Living">Living</button>
+                            <button type="button" class="sp-360-scene-btn" data-scene="Bath">Bath</button>
+                            <button type="button" class="sp-360-scene-btn" data-scene="View">View</button>
+                        </div>
+                        <span class="sp-360-hint">Drag to explore</span>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: flex; justify-content: center; gap: 16px; margin-top: 32px;">
+                <a asp-controller="Palace" asp-action="Room" class="sp-button">
+                    <span>Detailed Room Explorer</span>
+                </a>
+                <a asp-controller="Palace" asp-action="Suites" class="sp-button-outline sp-on-dark">
+                    <span>All Rooms &amp; Suites</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ====================================================================
+         CHAPTER 3: ROOMS & SUITES (CONFIGURED CATEGORIES)
+         ==================================================================== -->
+    <section class="sp-section sp-cream" aria-label="Rooms and Suites">
+        <div style="max-width: 1280px; margin: 0 auto;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 20px; margin-bottom: 32px;" class="sp-reveal">
+                <div>
+                    <span class="sp-eyebrow">Accommodations</span>
+                    <h2 class="sp-display-title">Rooms crafted for rest.</h2>
+                </div>
+                <a asp-controller="Palace" asp-action="Suites" class="sp-button-outline">
+                    <span>View All Categories &rarr;</span>
+                </a>
+            </div>
+
+            <div class="sp-suites-grid">
+                <!-- Deluxe Palace Room -->
+                <article class="sp-suite-card sp-reveal">
+                    <div class="sp-suite-card__media">
+                        <img src="/uploads/palace/public/sharann-suite-bedroom.png" alt="Deluxe Palace Room" loading="lazy" />
+                        <span class="sp-suite-card__badge">Courtyard View</span>
+                    </div>
+                    <div class="sp-suite-card__body">
+                        <div class="sp-suite-card__meta">
+                            <span>42 SQM</span> &bull; <span>King Bed</span> &bull; <span>Non-Smoking</span>
+                        </div>
+                        <h3 class="sp-suite-card__title">Deluxe Palace Room</h3>
+                        <p class="sp-suite-card__desc">
+                            A restful sanctuary featuring traditional Rajasthani architectural touches, carved wood furnishings, and quiet courtyard garden vistas.
+                        </p>
+                        <div class="sp-suite-card__footer">
+                            <div class="sp-suite-card__price">
+                                <span>From</span>
+                                <strong>&#8377; 42,000 / Night</strong>
+                            </div>
+                            <a asp-controller="Palace" asp-action="Room" class="sp-suite-card__cta">
+                                <span>Explore &rarr;</span>
+                            </a>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Premier Heritage Chamber -->
+                <article class="sp-suite-card sp-reveal">
+                    <div class="sp-suite-card__media">
+                        <img src="/uploads/palace/public/sharann-suite-lounge.png" alt="Premier Heritage Chamber" loading="lazy" />
+                        <span class="sp-suite-card__badge">Garden View</span>
+                    </div>
+                    <div class="sp-suite-card__body">
+                        <div class="sp-suite-card__meta">
+                            <span>60 SQM</span> &bull; <span>King Bed</span> &bull; <span>Spacious Bath</span>
+                        </div>
+                        <h3 class="sp-suite-card__title">Premier Heritage Chamber</h3>
+                        <p class="sp-suite-card__desc">
+                            An expansive chamber overlooking illuminated gardens, appointed with subtle regional artwork and an elegant stone bathroom.
+                        </p>
+                        <div class="sp-suite-card__footer">
+                            <div class="sp-suite-card__price">
+                                <span>From</span>
+                                <strong>&#8377; 75,000 / Night</strong>
+                            </div>
+                            <a asp-controller="Palace" asp-action="Room" class="sp-suite-card__cta">
+                                <span>Explore &rarr;</span>
+                            </a>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Royal Palace Suite -->
+                <article class="sp-suite-card sp-reveal">
+                    <div class="sp-suite-card__media">
+                        <img src="/uploads/palace/public/sharann-terrace-breakfast.png" alt="Royal Palace Suite" loading="lazy" />
+                        <span class="sp-suite-card__badge">Panoramic View</span>
+                    </div>
+                    <div class="sp-suite-card__body">
+                        <div class="sp-suite-card__meta">
+                            <span>107 SQM</span> &bull; <span>Separate Parlor</span> &bull; <span>Club Eligible</span>
+                        </div>
+                        <h3 class="sp-suite-card__title">Royal Palace Suite</h3>
+                        <p class="sp-suite-card__desc">
+                            A spacious suite with a separate receiving parlor, wide panoramic vistas, and dedicated butler care throughout your stay.
+                        </p>
+                        <div class="sp-suite-card__footer">
+                            <div class="sp-suite-card__price">
+                                <span>From</span>
+                                <strong>&#8377; 125,000 / Night</strong>
+                            </div>
+                            <a asp-controller="Palace" asp-action="Contact" class="sp-suite-card__cta">
+                                <span>Inquire &rarr;</span>
+                            </a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- ====================================================================
+         CHAPTER 4: DINING PREVIEW (CONFIGURED VENUES)
+         ==================================================================== -->
+    <section class="sp-section sp-dark" aria-label="Dining Venues">
+        <div style="max-width: 1200px; margin: 0 auto;">
+            <div class="sp-dining-mosaic">
+                <div class="sp-reveal">
+                    <span class="sp-eyebrow sp-gold">Culinary Experiences</span>
+                    <h2 class="sp-display-title">Authentic flavours, unhurried service.</h2>
+                    <p class="sp-subtitle sp-on-dark">
+                        Experience diverse culinary styles across our on-property venues, celebrating regional Indian traditions alongside classic international comfort.
+                    </p>
+                    <div style="display: flex; gap: 14px; margin-top: 24px;">
+                        <a asp-controller="Palace" asp-action="Dining" class="sp-button">
+                            <span>Dining Overview</span>
+                        </a>
+                        <a asp-controller="Palace" asp-action="DiningDetail" class="sp-button-outline sp-on-dark">
+                            <span>View Sample Menus</span>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="sp-degustation-card sp-reveal">
+                    <span style="font-family: var(--sp-font-display); font-size: 11px; letter-spacing: 0.2em; color: var(--sp-gold); text-transform: uppercase;">Configured Venues</span>
+                    <ul class="sp-degustation-list">
+                        <li class="sp-degustation-item">
+                            <div class="sp-degustation-course">
+                                <h5>The Verandah Fine Dining</h5>
+                                <span>Evening</span>
+                            </div>
+                            <p>Open-air courtyard fine dining celebrating regional Awadhi and Indian heritage cuisine under the stars.</p>
+                        </li>
+                        <li class="sp-degustation-item">
+                            <div class="sp-degustation-course">
+                                <h5>Royal Café &amp; Patisserie</h5>
+                                <span>All-Day</span>
+                            </div>
+                            <p>Artisanal baked delicacies, fresh single-origin coffees, and peaceful afternoon tea service.</p>
+                        </li>
+                        <li class="sp-degustation-item">
+                            <div class="sp-degustation-course">
+                                <h5>In-Room Dining</h5>
+                                <span>24 Hours</span>
+                            </div>
+                            <p>Complete breakfast, comfort dining, and seasonal suppers delivered directly to your room or private verandah.</p>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ====================================================================
+         CHAPTER 5: EXPERIENCES & CONTACT
+         ==================================================================== -->
+    <section class="sp-section" aria-label="Experiences and Gatherings">
+        <div style="max-width: 1200px; margin: 0 auto; text-align: center;" class="sp-reveal">
+            <span class="sp-eyebrow">Local Discovery</span>
+            <h2 class="sp-display-title">Curated moments in Udaipur.</h2>
+            <p class="sp-subtitle" style="margin: 0 auto 36px auto;">
+                Thoughtfully arranged cultural walks, heritage excursions, and private celebrations can be coordinated directly with the hospitality concierge.
+            </p>
+            <div style="display: flex; justify-content: center; gap: 16px; flex-wrap: wrap;">
+                <a asp-controller="Palace" asp-action="Experiences" class="sp-button">
+                    <span>Explore Experiences</span>
+                </a>
+                <a asp-controller="Palace" asp-action="Events" class="sp-button-outline">
+                    <span>Meetings &amp; Events</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Booking Form Section -->
+    <section class="sp-section sp-cream" aria-label="Plan Your Stay">
+        <div class="sp-booking-card sp-reveal">
+            <div style="text-align: center; margin-bottom: 28px;">
+                <span class="sp-eyebrow">Reservations</span>
+                <h2 class="sp-display-title" style="font-size: 36px;">Plan Your Stay With Us.</h2>
+                <p class="sp-subtitle" style="margin: 0 auto;">
+                    Please share your desired dates and preferences. Our guest team will respond promptly with availability and arrangements.
+                </p>
+            </div>
+
+            <form asp-controller="Palace" asp-action="Contact" method="get">
+                <div class="sp-form-grid">
+                    <div class="sp-field">
+                        <label for="nameInput">Full Name</label>
+                        <input type="text" id="nameInput" name="guestName" placeholder="Your name" required />
+                    </div>
+                    <div class="sp-field">
+                        <label for="emailInput">Email Address</label>
+                        <input type="email" id="emailInput" name="guestEmail" placeholder="yourname@domain.com" required />
+                    </div>
+                </div>
+
+                <div class="sp-form-grid">
+                    <div class="sp-field">
+                        <label for="roomCatSelect">Preferred Room Category</label>
+                        <select id="roomCatSelect" name="suiteType">
+                            <option>Deluxe Palace Room</option>
+                            <option>Premier Heritage Chamber</option>
+                            <option>Royal Palace Suite</option>
+                            <option>Jodhpur Terrace Suite</option>
+                            <option>Grand Presidential Residence</option>
+                        </select>
+                    </div>
+                    <div class="sp-field">
+                        <label for="stayDates">Dates of Stay</label>
+                        <input type="text" id="stayDates" name="dates" placeholder="Preferred dates" />
+                    </div>
+                </div>
+
+                <div style="text-align: center; margin-top: 28px;">
+                    <button type="submit" class="sp-button" style="width: 100%; max-width: 320px;">
+                        <span>Inquire Availability</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <partial name="_PalaceFooter" />
+</main>

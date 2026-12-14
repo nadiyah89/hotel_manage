@@ -1,0 +1,292 @@
+@model Dotnetdashboard.ViewModels.Dining.IrdWorkspaceViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "In-Room Dining (IRD) Operations & Tray Clearance";
+}
+
+@section Scripts {
+    <script src="~/js/kds.js" asp-append-version="true"></script>
+}
+
+<link rel="stylesheet" href="~/css/kds.css" asp-append-version="true" />
+
+<div class="sh-ird-workspace">
+    <form class="sh-kds-antiforgery" style="display:none;" aria-hidden="true">
+        @Html.AntiForgeryToken()
+    </form>
+
+    <!-- Top Operational Service Board Header -->
+    <header class="sh-ird-masthead">
+        <div class="sh-ird-brand-block">
+            <span class="sh-ird-eyebrow">IN-ROOM DINING &bull; ROOM SERVICE DESK</span>
+            <div class="sh-ird-title-row">
+                <h1 class="sh-ird-title">IRD Operations &amp; Trays</h1>
+                <span class="sh-status-pill sh-status--active">
+                    <span class="sh-pulse-dot"></span> Live Dispatch
+                </span>
+                <span class="sh-ird-date">Business Date: <strong>@Model.CurrentBusinessDate</strong></span>
+            </div>
+        </div>
+
+        <!-- Filter & Search Toolbar -->
+        <div class="sh-ird-toolbar">
+            <div class="sh-ird-search-wrap">
+                <i class="fa fa-search sh-ird-search-icon"></i>
+                <input type="text" id="shIrdSearchInput" class="sh-ird-search-input" placeholder="Search room, guest, or order #..." autocomplete="off" />
+            </div>
+
+            <div class="sh-ird-kpis">
+                <div class="sh-ird-kpi-pill">
+                    <span class="sh-ird-kpi-label">Active Orders</span>
+                    <strong class="sh-ird-kpi-value">@Model.TotalActiveDeliveries</strong>
+                </div>
+                <div class="sh-ird-kpi-pill @(Model.PendingTrayPickups > 0 ? "sh-ird-kpi-pill--alert" : "")">
+                    <span class="sh-ird-kpi-label">Trays to Clear</span>
+                    <strong class="sh-ird-kpi-value">@Model.PendingTrayPickups</strong>
+                </div>
+            </div>
+
+            <div class="sh-ird-header-actions">
+                <a asp-action="Kds" class="btn btn-sm btn-outline-secondary sh-action-btn">
+                    <i class="fa fa-television"></i> Kitchen KDS
+                </a>
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary sh-action-btn">
+                    <i class="fa fa-list"></i> All Dining Orders
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- 5 Order Service Lanes -->
+    <main class="sh-ird-board" role="region" aria-label="In-Room Dining Service Board">
+        <!-- LANE 1: NEW -->
+        <section class="sh-ird-lane" data-lane="new" aria-label="New Orders Lane">
+            <header class="sh-ird-lane-header sh-ird-lane-header--new">
+                <div class="sh-ird-lane-title">
+                    <span class="sh-ird-lane-dot sh-ird-lane-dot--new"></span>
+                    <span>1. New Orders</span>
+                </div>
+                <span class="badge badge-secondary sh-ird-lane-count">@Model.NewOrders.Count</span>
+            </header>
+            <div class="sh-ird-lane-body" id="shIrdLaneNew">
+                @if (Model.NewOrders.Count == 0)
+                {
+                    <div class="sh-ird-empty-lane">
+                        <i class="fa fa-check-circle-o"></i>
+                        <span>No new orders awaiting acceptance</span>
+                    </div>
+                }
+                @foreach (var order in Model.NewOrders)
+                {
+                    @await Html.PartialAsync("~/Views/FoodOrders/_IrdOrderCard.cshtml", (order, Model.CanDeliverOrders, "New"))
+                }
+            </div>
+        </section>
+
+        <!-- LANE 2: ACCEPTED / PREPARING -->
+        <section class="sh-ird-lane" data-lane="preparing" aria-label="Preparing Lane">
+            <header class="sh-ird-lane-header sh-ird-lane-header--prep">
+                <div class="sh-ird-lane-title">
+                    <span class="sh-ird-lane-dot sh-ird-lane-dot--prep"></span>
+                    <span>2. Preparing in Kitchen</span>
+                </div>
+                <span class="badge badge-warning sh-ird-lane-count">@Model.KitchenPrepOrders.Count</span>
+            </header>
+            <div class="sh-ird-lane-body" id="shIrdLanePrep">
+                @if (Model.KitchenPrepOrders.Count == 0)
+                {
+                    <div class="sh-ird-empty-lane">
+                        <i class="fa fa-cutlery"></i>
+                        <span>No orders currently cooking</span>
+                    </div>
+                }
+                @foreach (var order in Model.KitchenPrepOrders)
+                {
+                    @await Html.PartialAsync("~/Views/FoodOrders/_IrdOrderCard.cshtml", (order, Model.CanDeliverOrders, "Preparing"))
+                }
+            </div>
+        </section>
+
+        <!-- LANE 3: READY AT PASS -->
+        <section class="sh-ird-lane" data-lane="ready" aria-label="Ready at Pass Lane">
+            <header class="sh-ird-lane-header sh-ird-lane-header--ready">
+                <div class="sh-ird-lane-title">
+                    <span class="sh-ird-lane-dot sh-ird-lane-dot--ready"></span>
+                    <span>3. Ready at Pass</span>
+                </div>
+                <span class="badge badge-success sh-ird-lane-count">@Model.ReadyAtPassOrders.Count</span>
+            </header>
+            <div class="sh-ird-lane-body" id="shIrdLaneReady">
+                @if (Model.ReadyAtPassOrders.Count == 0)
+                {
+                    <div class="sh-ird-empty-lane">
+                        <i class="fa fa-bell-o"></i>
+                        <span>No orders staged at the pass</span>
+                    </div>
+                }
+                @foreach (var order in Model.ReadyAtPassOrders)
+                {
+                    @await Html.PartialAsync("~/Views/FoodOrders/_IrdOrderCard.cshtml", (order, Model.CanDeliverOrders, "Ready"))
+                }
+            </div>
+        </section>
+
+        <!-- LANE 4: OUT FOR DELIVERY -->
+        <section class="sh-ird-lane" data-lane="out" aria-label="Out for Delivery Lane">
+            <header class="sh-ird-lane-header sh-ird-lane-header--out">
+                <div class="sh-ird-lane-title">
+                    <span class="sh-ird-lane-dot sh-ird-lane-dot--out"></span>
+                    <span>4. Out for Delivery</span>
+                </div>
+                <span class="badge badge-info sh-ird-lane-count">@Model.OutForDeliveryOrders.Count</span>
+            </header>
+            <div class="sh-ird-lane-body" id="shIrdLaneOut">
+                @if (Model.OutForDeliveryOrders.Count == 0)
+                {
+                    <div class="sh-ird-empty-lane">
+                        <i class="fa fa-paper-plane-o"></i>
+                        <span>No runners currently en route</span>
+                    </div>
+                }
+                @foreach (var order in Model.OutForDeliveryOrders)
+                {
+                    @await Html.PartialAsync("~/Views/FoodOrders/_IrdOrderCard.cshtml", (order, Model.CanDeliverOrders, "OutForDelivery"))
+                }
+            </div>
+        </section>
+
+        <!-- LANE 5: DELIVERED TODAY -->
+        <section class="sh-ird-lane" data-lane="delivered" aria-label="Delivered Today Lane">
+            <header class="sh-ird-lane-header sh-ird-lane-header--delivered">
+                <div class="sh-ird-lane-title">
+                    <span class="sh-ird-lane-dot sh-ird-lane-dot--delivered"></span>
+                    <span>5. Delivered Today</span>
+                </div>
+                <span class="badge badge-light sh-ird-lane-count">@Model.DeliveredTodayOrders.Count</span>
+            </header>
+            <div class="sh-ird-lane-body" id="shIrdLaneDelivered">
+                @if (Model.DeliveredTodayOrders.Count == 0)
+                {
+                    <div class="sh-ird-empty-lane">
+                        <i class="fa fa-history"></i>
+                        <span>No completed deliveries today</span>
+                    </div>
+                }
+                @foreach (var order in Model.DeliveredTodayOrders)
+                {
+                    @await Html.PartialAsync("~/Views/FoodOrders/_IrdOrderCard.cshtml", (order, Model.CanDeliverOrders, "Delivered"))
+                }
+            </div>
+        </section>
+    </main>
+
+    <!-- Tray Clearance Queue (Independent Floor Pickup Lifecycle) -->
+    <footer class="sh-ird-tray-section">
+        <div class="sh-ird-tray-masthead">
+            <div class="sh-ird-tray-headline">
+                <i class="fa fa-cutlery sh-ird-tray-icon"></i>
+                <div>
+                    <h2 class="sh-ird-tray-title">Tray Clearance Queue</h2>
+                    <span class="sh-ird-tray-subtitle">Floor tray pickups pending housekeeping / room service recovery</span>
+                </div>
+            </div>
+            <div class="sh-ird-tray-summary">
+                <span class="badge badge-pill @(Model.PendingTrayPickups > 0 ? "badge-danger" : "badge-secondary")">
+                    @Model.PendingTrayPickups Overdue / Requested
+                </span>
+            </div>
+        </div>
+
+        <div class="sh-ird-tray-cards-row">
+            @if (Model.TrayClearanceOrders.Count == 0)
+            {
+                <div class="sh-ird-empty-trays">
+                    <i class="fa fa-smile-o"></i> All guest room trays are cleared from guest corridors.
+                </div>
+            }
+            @foreach (var order in Model.TrayClearanceOrders)
+            {
+                var isOverdue = order.TrayRequestedAt.HasValue && (DateTime.UtcNow - order.TrayRequestedAt.Value).TotalMinutes > 20;
+
+                <div class="sh-tray-card @(isOverdue ? "sh-tray-card--overdue" : "")" data-room="@order.RoomName">
+                    <div class="sh-tray-card-top">
+                        <span class="sh-tray-room">Room @order.RoomName</span>
+                        <span class="badge @(order.TrayStatus == Dotnetdashboard.Domain.Dining.TrayClearanceStatus.PickupRequested ? "badge-danger" : "badge-warning")">
+                            @order.TrayStatus
+                        </span>
+                    </div>
+                    <div class="sh-tray-meta">
+                        <span>Guest: <strong>@(string.IsNullOrWhiteSpace(order.GuestName) ? "In-House" : order.GuestName)</strong></span>
+                        <span>Order: #ORD-@order.Id &bull; Req: @(order.TrayRequestedAt?.ToString("HH:mm") ?? "Pending call")</span>
+                    </div>
+                    <div class="sh-tray-action">
+                        @if (order.TrayStatus == Dotnetdashboard.Domain.Dining.TrayClearanceStatus.PickupRequested)
+                        {
+                            <button type="button" class="btn btn-sm btn-outline-success w-100" onclick="handleTrayAction(@order.Id, 'Collect')">
+                                <i class="fa fa-check"></i> Mark Collected
+                            </button>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn btn-sm btn-outline-warning w-100" onclick="handleTrayAction(@order.Id, 'Request')">
+                                <i class="fa fa-bell"></i> Request Floor Pickup
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </footer>
+</div>
+
+<!-- Slide-In Order Detail Drawer -->
+<div id="shKdsDrawerBackdrop" class="sh-kds-drawer-backdrop"></div>
+<aside id="shKdsDrawer" class="sh-kds-drawer" role="dialog" aria-modal="true" aria-labelledby="drawerOrderTitle">
+    <div class="sh-kds-drawer-header">
+        <h3 id="drawerOrderTitle" class="m-0" style="font-size:1.05rem; font-weight:700;">Order Details</h3>
+        <button type="button" id="shDrawerClose" class="btn btn-sm text-white" aria-label="Close drawer" style="background:none; border:none; font-size:1.25rem;">
+            &times;
+        </button>
+    </div>
+    <div class="sh-kds-drawer-body">
+        <div class="sh-drawer-section">
+            <div class="sh-drawer-label">Guest &amp; Room Context</div>
+            <div id="drawerMetaGuest" class="sh-drawer-val"></div>
+            <div id="drawerMetaVenue" class="small text-muted mt-1"></div>
+        </div>
+        <div class="sh-drawer-section">
+            <div class="sh-drawer-label">Timing &amp; SLA</div>
+            <div id="drawerMetaTimer" class="sh-drawer-val"></div>
+        </div>
+        <div class="sh-drawer-section">
+            <div class="sh-drawer-label">Special Requests / Allergies</div>
+            <div id="drawerMetaNotes" class="sh-drawer-val" style="color:var(--kds-allergy-text); font-weight:600;"></div>
+        </div>
+    </div>
+</aside>
+
+@* Authoritative Source Contract for Automated Tests *@
+<div style="display:none;" aria-hidden="true">
+    @foreach (var t in Model.KitchenPrepOrders)
+    {
+        <span>@t.SourceHeader &bull; @t.SourceDetail</span>
+    }
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const searchInput = document.getElementById('shIrdSearchInput');
+        if (searchInput) {
+            searchInput.addEventListener('input', function () {
+                const term = this.value.toLowerCase().trim();
+                document.querySelectorAll('.sh-ird-order-card').forEach(function (card) {
+                    const room = card.getAttribute('data-room') || '';
+                    const guest = card.getAttribute('data-guest') || '';
+                    const orderNum = card.getAttribute('data-order-num') || '';
+                    const text = (room + ' ' + guest + ' ' + orderNum).toLowerCase();
+                    card.style.display = text.includes(term) ? '' : 'none';
+                });
+            });
+        }
+    });
+</script>

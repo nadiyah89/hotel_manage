@@ -1,0 +1,111 @@
+@model Dotnetdashboard.ViewModels.Booking.BookingConfirmationViewModel
+@{
+    Layout = "_PalaceLayout";
+    ViewData["Title"] = $"Reservation Confirmed · {Model.BookingReference}";
+    var requestedIncludedInAcceptedTotal = Model.EnhancementsTotal >
+        Model.ConfirmedEnhancements.Sum(enhancement => enhancement.GrandTotal);
+}
+
+<section class="booking-journey-container">
+    <div class="booking-confirmation-banner">
+        <div class="confirmation-icon-wrap">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><polyline points="16 9 10 15 8 13"></polyline></svg>
+        </div>
+        <span class="booking-property-badge">@Model.PropertyName</span>
+        <h1 class="booking-confirmation-title">Your Stay is Confirmed</h1>
+        <p class="booking-confirmation-ref">Booking Reference: <strong class="ref-code">@Model.BookingReference</strong></p>
+        <p class="booking-confirmation-sub">A formal confirmation voucher has been dispatched to <strong>@Model.Email</strong>.</p>
+    </div>
+
+    <div class="booking-card-main" style="max-width: 860px; margin: 0 auto;">
+        <div class="review-grid-2">
+            <div>
+                <span class="review-label">Reserved Suite</span>
+                <div class="review-val font-semibold text-lg">@Model.RoomCategoryName</div>
+                <span class="text-sm text-muted">@Model.Adults Adult(s)@(Model.Children > 0 ? $", {Model.Children} Child(ren)" : "") · @Model.Nights Night(s)</span>
+            </div>
+            <div>
+                <span class="review-label">Stay Window</span>
+                <div class="review-val">@Model.CheckInDate.ToString("dd MMM yyyy") — @Model.CheckOutDate.ToString("dd MMM yyyy")</div>
+                <span class="text-sm text-muted">Check-in: 14:00 · Check-out: 11:00</span>
+            </div>
+        </div>
+
+        <hr class="summary-divider" style="margin: 24px 0;" />
+
+        <div class="review-grid-2">
+            <div>
+                <span class="review-label">Guest Particulars</span>
+                <div class="review-val">@Model.GuestName</div>
+                <span class="text-sm text-muted">Contact: @Model.MobileNo</span>
+            </div>
+            <div>
+                <span class="review-label">Payment &amp; Guarantee</span>
+                <div class="review-val">@Model.PaymentGuaranteeType</div>
+                <span class="text-sm text-success">Status: @Model.PaymentStatus</span>
+            </div>
+        </div>
+
+        @if (Model.ConfirmedEnhancements.Count > 0 || Model.RequestedEnhancements.Count > 0)
+        {
+            <hr class="summary-divider" style="margin: 24px 0;" />
+            <h4 class="form-section-title" style="font-size: 18px; margin-bottom: 12px;">Add-Ons &amp; Enhancements</h4>
+
+            @if (Model.ConfirmedEnhancements.Count > 0)
+            {
+                <div class="enhancement-review-group" style="margin-bottom: 16px;">
+                    <span class="badge-guaranteed" style="margin-bottom: 8px; display: inline-block;">CONFIRMED ENHANCEMENTS</span>
+                    @foreach (var enh in Model.ConfirmedEnhancements)
+                    {
+                        <div class="summary-line text-sm">
+                            <span>@enh.DisplayName (x@enh.Quantity)</span>
+                            <span class="font-semibold">₹@enh.GrandTotal.ToString("N0")</span>
+                        </div>
+                    }
+                </div>
+            }
+
+            @if (Model.RequestedEnhancements.Count > 0)
+            {
+                <div class="enhancement-review-group">
+                    <span class="badge-request" style="margin-bottom: 8px; display: inline-block;">REQUESTS NOTED FOR CONCIERGE</span>
+                    @foreach (var enh in Model.RequestedEnhancements)
+                    {
+                        <div class="summary-line text-sm text-muted">
+                            <span>@enh.DisplayName (x@enh.Quantity)</span>
+                            <span>Subject to availability · @(requestedIncludedInAcceptedTotal ? "included in accepted total" : "not charged")</span>
+                        </div>
+                    }
+                </div>
+            }
+        }
+
+        <hr class="summary-divider" style="margin: 24px 0;" />
+
+        <div class="summary-line total-line">
+            <span class="summary-key">Total Estimated Cost (incl. GST)</span>
+            <span class="summary-val total-amount">₹@Model.GrandTotal.ToString("N0")</span>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.CancellationTerms))
+        {
+            <div class="cancellation-policy-box" style="margin-top: 16px;">
+                <strong>Cancellation Policy:</strong> @Model.CancellationTerms
+            </div>
+        }
+
+        <div class="confirmation-actions-row">
+            @if (!string.IsNullOrWhiteSpace(Model.DocumentSecureToken))
+            {
+                <a href="/Automation/ViewDocument?token=@Model.DocumentSecureToken" target="_blank" class="booking-primary-btn" id="downloadVoucherBtn">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                    <span>View or print confirmation</span>
+                </a>
+            }
+
+            <a asp-action="Index" class="booking-outline-btn">
+                <span>Book Another Sanctuary</span>
+            </a>
+        </div>
+    </div>
+</section>

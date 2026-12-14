@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" width="600" height="450">
+  <defs>
+    <linearGradient id="dishBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FAF8F5" />
+      <stop offset="50%" stop-color="#F4EFEB" />
+      <stop offset="100%" stop-color="#ECE5DF" />
+    </linearGradient>
+    <linearGradient id="dishBrass" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C69654" />
+      <stop offset="100%" stop-color="#E8C88A" />
+    </linearGradient>
+  </defs>
+  <rect width="600" height="450" fill="url(#dishBg)" />
+  <rect x="15" y="15" width="570" height="420" fill="none" stroke="#C69654" stroke-width="1.2" stroke-dasharray="5,5" rx="8" opacity="0.35" />
+  <circle cx="300" cy="190" r="50" fill="#590817" opacity="0.07" />
+  <!-- Fine Dining Cloche / Plate Icon -->
+  <ellipse cx="300" cy="220" rx="42" ry="7" fill="none" stroke="#731124" stroke-width="2" opacity="0.4" />
+  <path d="M272 216 C272 178 328 178 328 216 Z" fill="none" stroke="#590817" stroke-width="2.5" stroke-linecap="round" />
+  <line x1="265" y1="216" x2="335" y2="216" stroke="#590817" stroke-width="2.5" stroke-linecap="round" />
+  <circle cx="300" cy="174" r="4" fill="#C69654" />
+  <text x="300" y="270" font-family="'Cinzel', 'Playfair Display', Georgia, serif" font-size="14" font-weight="600" fill="#590817" text-anchor="middle" letter-spacing="1.5">EDITORIAL CULINARY</text>
+  <text x="300" y="294" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="500" fill="#731124" opacity="0.6" text-anchor="middle" letter-spacing="0.8">IMAGE PENDING</text>
+</svg>

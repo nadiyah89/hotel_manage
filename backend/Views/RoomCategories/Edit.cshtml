@@ -1,0 +1,179 @@
+@model Dotnetdashboard.Models.Room.RoomCategory
+@{
+    ViewData["Title"] = $"Edit {Model.CategoryName}";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var currentHero = !string.IsNullOrWhiteSpace(Model.HeroImage) ? Model.HeroImage : "/uploads/palace/suite.jpg";
+}
+
+<div class="sh-page-header mb-4">
+    <div style="display:flex;align-items:center;gap:12px;">
+        <a asp-action="Index" class="btn-gradient-back" title="Back to Categories">
+            <i class="fa fa-arrow-left"></i>
+        </a>
+        <div>
+            <h1 class="sh-page-title" style="margin:0;font-family:var(--sh-font-serif);color:var(--sh-brand-burgundy);font-weight:700;">
+                Edit Category Specifications
+            </h1>
+            <p class="sh-page-subtitle" style="margin:2px 0 0 0;color:var(--sh-text-muted);font-size:0.88rem;">
+                Modify architectural dimensions, guest capacity, spatial metrics, and luxury upgrade tier.
+            </p>
+        </div>
+    </div>
+</div>
+
+<div class="sh-ops-card">
+    <div class="sh-ops-card-body" style="padding:28px;">
+        <form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Id" />
+            <input type="hidden" asp-for="PropertyId" />
+            <input type="hidden" asp-for="HeroImage" />
+            <input type="hidden" asp-for="BedroomImage" />
+            <input type="hidden" asp-for="BathroomImage" />
+            <input type="hidden" asp-for="ViewImage" />
+            <input type="hidden" asp-for="LivingImage" />
+            <input type="hidden" asp-for="FloorPlanImage" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3 font-weight-bold"></div>
+
+            <div class="row">
+                <div class="col-md-6 form-group mb-3">
+                    <label class="sh-form-label font-weight-600">Category Name *</label>
+                    <input asp-for="CategoryName" class="form-control" required />
+                    <span asp-validation-for="CategoryName" class="text-danger"></span>
+                </div>
+                <div class="col-md-3 form-group mb-3">
+                    <label class="sh-form-label font-weight-600">Short Code *</label>
+                    <input asp-for="ShortCode" class="form-control" required style="text-transform:uppercase;" />
+                    <span asp-validation-for="ShortCode" class="text-danger"></span>
+                </div>
+                <div class="col-md-3 form-group mb-3">
+                    <label class="sh-form-label font-weight-600">Base Tariff (&#8377;) *</label>
+                    <input asp-for="BasePrice" type="number" step="0.01" class="form-control" required />
+                    <span asp-validation-for="BasePrice" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="form-group mb-3">
+                <label class="sh-form-label font-weight-600">Architectural Description</label>
+                <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+
+            <!-- OCCUPANCY & CAPACITY METRICS -->
+            <div class="row">
+                <div class="col-md-4 form-group mb-3">
+                    <label class="sh-form-label font-weight-600">Standard Occupancy (Guests)</label>
+                    <input asp-for="StandardOccupancy" type="number" min="1" max="20" class="form-control" />
+                    <span asp-validation-for="StandardOccupancy" class="text-danger"></span>
+                </div>
+                <div class="col-md-4 form-group mb-3">
+                    <label class="sh-form-label font-weight-600">Max Adults</label>
+                    <input asp-for="MaxAdults" type="number" min="1" max="20" class="form-control" />
+                    <span asp-validation-for="MaxAdults" class="text-danger"></span>
+                </div>
+                <div class="col-md-4 form-group mb-3">
+                    <label class="sh-form-label font-weight-600">Max Children</label>
+                    <input asp-for="MaxChildren" type="number" min="0" max="10" class="form-control" />
+                    <span asp-validation-for="MaxChildren" class="text-danger"></span>
+                </div>
+            </div>
+
+            <!-- SPATIAL DIMENSIONS & BEDDING -->
+            <div class="row">
+                <div class="col-md-3 form-group mb-3">
+                    <label class="sh-form-label font-weight-600">Area (Sq Ft)</label>
+                    <input asp-for="AreaSqFt" type="number" class="form-control" />
+                </div>
+                <div class="col-md-3 form-group mb-3">
+                    <label class="sh-form-label font-weight-600">Area (Sq Meters)</label>
+                    <input asp-for="AreaSqM" type="number" class="form-control" />
+                </div>
+                <div class="col-md-3 form-group mb-3">
+                    <label class="sh-form-label font-weight-600">Bedding Type</label>
+                    <input asp-for="BedType" class="form-control" />
+                </div>
+                <div class="col-md-3 form-group mb-3">
+                    <label class="sh-form-label font-weight-600">Upgrade Rank (1-10)</label>
+                    <input asp-for="UpgradeRank" type="number" min="1" max="10" class="form-control" />
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-4 form-group mb-3">
+                    <label class="sh-form-label font-weight-600">Outlook / View Type</label>
+                    <input asp-for="ViewType" class="form-control" />
+                </div>
+                <div class="col-md-4 form-group mb-3">
+                    <label class="sh-form-label font-weight-600">Smoking Policy</label>
+                    <select asp-for="SmokingPolicy" class="form-control">
+                        <option value="Non-Smoking">Non-Smoking</option>
+                        <option value="Designated Balcony Smoking">Designated Balcony Smoking</option>
+                        <option value="Designated Cigar Lounge">Designated Cigar Lounge</option>
+                    </select>
+                </div>
+                <div class="col-md-4 form-group mb-3">
+                    <label class="sh-form-label font-weight-600">Club &amp; Butler Access</label>
+                    <div style="padding-top:8px;">
+                        <input asp-for="ClubEligible" type="checkbox" id="clubCheck" />
+                        <label for="clubCheck" style="margin-left:6px;font-weight:600;color:var(--sh-brand-burgundy);">Royal Club Lounge Included</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-8 form-group mb-3">
+                    <label class="sh-form-label font-weight-600">Accessibility &amp; Mobility Notes</label>
+                    <input asp-for="AccessibilityNotes" class="form-control" />
+                </div>
+                <div class="col-md-2 form-group mb-3">
+                    <label class="sh-form-label font-weight-600">Sort Order</label>
+                    <input asp-for="SortOrder" type="number" class="form-control" />
+                </div>
+                <div class="col-md-2 form-group mb-3">
+                    <label class="sh-form-label font-weight-600">Status</label>
+                    <div style="padding-top:8px;">
+                        <input asp-for="IsActive" type="checkbox" id="activeCheck" />
+                        <label for="activeCheck" style="margin-left:6px;font-weight:600;color:var(--sh-text-primary);">Active</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- HERO IMAGE REPLACEMENT -->
+            <div class="form-group mb-4" style="background:#F9FAFB;border:1px dashed #D1D5DB;border-radius:8px;padding:18px;">
+                <label class="sh-form-label font-weight-600" style="font-size:0.95rem;color:var(--sh-brand-burgundy);">
+                    <i class="fa fa-camera"></i> Primary Hero Image
+                </label>
+                <p style="font-size:0.8rem;color:var(--sh-text-muted);margin-bottom:12px;">
+                    Replace the signature hero photography for this category. Leave empty to preserve current image.
+                </p>
+                <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
+                    <img id="heroPreview" src="@currentHero" alt="Current Hero" style="width:120px;height:80px;object-fit:cover;border-radius:6px;border:1px solid #E5E7EB;" />
+                    <div style="flex:1;min-width:240px;">
+                        <input type="file" name="HeroImageFile" accept=".jpg,.jpeg,.png,.webp" class="form-control" style="height:auto;padding:6px 10px;" onchange="previewHero(this)" />
+                        <small class="text-muted">JPG, PNG, or WebP. Max 10MB.</small>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;gap:12px;border-top:1px solid var(--sh-border-light);padding-top:20px;">
+                <a asp-action="Index" class="sh-btn-ghost">Cancel</a>
+                <button type="submit" class="sh-btn-primary" style="padding:10px 24px;">
+                    <i class="fa fa-save"></i> Update Category
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function previewHero(input) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                document.getElementById('heroPreview').src = e.target.result;
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+</script>
+

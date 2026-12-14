@@ -1,0 +1,261 @@
+@model List<Dotnetdashboard.Domain.Configuration.PropertyBookingEnhancement>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = $"Booking Enhancements · {ViewBag.Property?.Name}";
+    var propertyId = (int)ViewBag.PropertyId;
+    var activeCount = Model.Count(m => m.IsEnabled && m.BookingVisible);
+    var guaranteedCount = Model.Count(m => m.IsGuaranteed);
+    var complimentaryCount = Model.Count(m => m.Price == 0);
+}
+
+<div class="sh-mgmt-workspace">
+    <!-- Breadcrumb & Header -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-2" style="font-size: 0.8rem;">
+            <li class="breadcrumb-item"><a asp-controller="Management" asp-action="Index">Management</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Booking Enhancements</li>
+        </ol>
+    </nav>
+
+    <header class="sh-mgmt-header">
+        <div class="sh-mgmt-title-group">
+            <div class="sh-mgmt-crest" aria-hidden="true">
+                <i class="fa fa-plus-square-o"></i>
+            </div>
+            <div class="sh-mgmt-title-text">
+                <span class="sh-mgmt-eyebrow">Guest Booking Journey &bull; Upsells &amp; Extras</span>
+                <h1 class="sh-mgmt-title">Booking Enhancements &amp; Add-On Catalog</h1>
+                <div class="sh-mgmt-meta">
+                    <span>Property: <strong>@ViewBag.Property?.Name</strong></span>
+                    <span class="sh-mgmt-meta-sep">&bull;</span>
+                    <span>Only booking journey upgrades live here</span>
+                </div>
+            </div>
+        </div>
+        <div class="sh-mgmt-header-actions">
+            <a asp-action="Edit" asp-route-propertyId="@propertyId" class="sh-mgmt-btn-primary" id="addNewEnhancementBtn">
+                <i class="fa fa-plus"></i>
+                <span>Add Enhancement</span>
+            </a>
+            <a asp-controller="Management" asp-action="Index" class="sh-mgmt-btn-secondary">
+                <i class="fa fa-arrow-left"></i>
+                <span>Management Overview</span>
+            </a>
+        </div>
+    </header>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="sh-mgmt-alert sh-mgmt-alert-success" role="alert">
+            <i class="fa fa-check-circle" aria-hidden="true"></i>
+            <span>@TempData["SuccessMessage"]</span>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="sh-mgmt-alert sh-mgmt-alert-danger" role="alert">
+            <i class="fa fa-exclamation-triangle" aria-hidden="true"></i>
+            <span>@TempData["ErrorMessage"]</span>
+        </div>
+    }
+
+    <!-- Quick Stats Cards -->
+    <div class="sh-mgmt-stats">
+        <div class="sh-mgmt-stat-card">
+            <div class="sh-mgmt-stat-label">Total Catalog Items</div>
+            <div class="sh-mgmt-stat-value">@Model.Count</div>
+            <div class="sh-mgmt-stat-note">Configured for @ViewBag.Property?.Name</div>
+        </div>
+        <div class="sh-mgmt-stat-card">
+            <div class="sh-mgmt-stat-label">Active &amp; Bookable</div>
+            <div class="sh-mgmt-stat-value" style="color: var(--sh-state-available, #15803D);">@activeCount</div>
+            <div class="sh-mgmt-stat-note">Visible on guest booking page</div>
+        </div>
+        <div class="sh-mgmt-stat-card">
+            <div class="sh-mgmt-stat-label">Guaranteed Options</div>
+            <div class="sh-mgmt-stat-value" style="color: var(--sh-state-occupied, #1E40AF);">@guaranteedCount</div>
+            <div class="sh-mgmt-stat-note">Immediate reservation commitment</div>
+        </div>
+        <div class="sh-mgmt-stat-card">
+            <div class="sh-mgmt-stat-label">Complimentary Perks</div>
+            <div class="sh-mgmt-stat-value" style="color: var(--sh-brass-600, #7E633B);">@complimentaryCount</div>
+            <div class="sh-mgmt-stat-note">Zero-charge guest inclusions</div>
+        </div>
+    </div>
+
+    <!-- Filter & Search Toolbar -->
+    <div class="sh-mgmt-toolbar">
+        <div class="d-flex align-items-center gap-2 flex-grow-1" style="max-width: 320px;">
+            <i class="fa fa-search text-muted"></i>
+            <input type="text" id="filterEnhancementSearch" class="sh-mgmt-input w-100" placeholder="Filter by name, code, category..." onkeyup="filterEnhancements()" />
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <label class="sh-mgmt-stat-label mb-0">Category:</label>
+            <select id="filterEnhancementCategory" class="sh-mgmt-select" onchange="filterEnhancements()">
+                <option value="">All Categories</option>
+                @foreach (var cat in Model.Select(m => m.Category.ToString()).Distinct())
+                {
+                    <option value="@cat">@cat</option>
+                }
+            </select>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <label class="sh-mgmt-stat-label mb-0">Status:</label>
+            <select id="filterEnhancementStatus" class="sh-mgmt-select" onchange="filterEnhancements()">
+                <option value="">All Statuses</option>
+                <option value="Active">Active</option>
+                <option value="Disabled">Disabled</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Table Panel -->
+    <div class="sh-mgmt-panel">
+        <div class="sh-mgmt-panel-header">
+            <h2 class="sh-mgmt-panel-title">
+                <i class="fa fa-list-alt text-muted"></i>
+                <span>Configured Enhancements (@Model.Count)</span>
+            </h2>
+            <span class="sh-mgmt-badge sh-mgmt-badge-neutral">Property ID: @propertyId</span>
+        </div>
+        <div class="sh-mgmt-table-wrap">
+            <table class="sh-mgmt-table" id="tblEnhancements">
+                <thead>
+                    <tr>
+                        <th style="width: 50px;">Sort</th>
+                        <th>Enhancement</th>
+                        <th>Category</th>
+                        <th>Pricing Model</th>
+                        <th>Configured Price</th>
+                        <th>Commitment</th>
+                        <th>Visibility</th>
+                        <th>Handoff Dept</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="10" class="text-center py-4 text-muted">
+                                <em>No enhancements configured yet. Default templates will auto-provision on first request.</em>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in Model)
+                        {
+                            <tr class="enhancement-row @(!item.IsEnabled ? "opacity-75" : "")"
+                                data-category="@item.Category"
+                                data-status="@(item.IsEnabled ? "Active" : "Disabled")"
+                                data-search="@item.DisplayName.ToLower() @item.Code.ToLower() @item.Category.ToString().ToLower()">
+                                <td>@item.SortOrder</td>
+                                <td>
+                                    <strong>@item.DisplayName</strong>
+                                    <div class="small text-muted font-monospace" style="font-size: 0.72rem;">@item.Code</div>
+                                </td>
+                                <td>
+                                    <span class="sh-mgmt-badge sh-mgmt-badge-neutral">@item.Category</span>
+                                </td>
+                                <td class="small">@item.PricingType</td>
+                                <td>
+                                    @if (item.Price > 0)
+                                    {
+                                        <span class="fw-bold" style="color: var(--sh-brand-burgundy, #590817);">₹@item.Price.ToString("N0")</span>
+                                        <span class="text-muted d-block" style="font-size: 0.7rem;">+(GST @((item.TaxRate * 100).ToString("0"))%)</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="sh-mgmt-badge sh-mgmt-badge-gold">Complimentary</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (item.IsGuaranteed)
+                                    {
+                                        <span class="sh-mgmt-badge sh-mgmt-badge-success">Guaranteed</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="sh-mgmt-badge sh-mgmt-badge-warning">Request Only</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (item.BookingVisible)
+                                    {
+                                        <span class="text-success"><i class="fa fa-eye"></i> Visible</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted"><i class="fa fa-eye-slash"></i> Hidden</span>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="sh-mgmt-badge sh-mgmt-badge-info">@item.OperationalHandoffType</span>
+                                </td>
+                                <td>
+                                    @if (item.IsEnabled)
+                                    {
+                                        <span class="sh-mgmt-badge sh-mgmt-badge-success">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="sh-mgmt-badge sh-mgmt-badge-neutral">Disabled</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-inline-flex gap-1">
+                                        <a asp-action="Edit" asp-route-id="@item.Id" asp-route-propertyId="@propertyId"
+                                           class="sh-mgmt-btn-secondary" style="padding: 0.3rem 0.6rem; font-size: 0.75rem;" title="Edit Configuration">
+                                            <i class="fa fa-pencil"></i>
+                                            <span>Edit</span>
+                                        </a>
+
+                                        <form asp-action="Toggle" method="post" class="d-inline" onsubmit="return confirm('Toggle status of @item.DisplayName?');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <input type="hidden" name="propertyId" value="@propertyId" />
+                                            <button type="submit" class="@(item.IsEnabled ? "sh-mgmt-btn-danger" : "sh-mgmt-btn-primary")"
+                                                    style="padding: 0.3rem 0.6rem; font-size: 0.75rem;"
+                                                    title="@(item.IsEnabled ? "Disable enhancement" : "Enable enhancement")">
+                                                <i class="fa @(item.IsEnabled ? "fa-pause" : "fa-play")"></i>
+                                                <span>@(item.IsEnabled ? "Disable" : "Enable")</span>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    function filterEnhancements() {
+        var searchVal = (document.getElementById('filterEnhancementSearch').value || '').toLowerCase().trim();
+        var catVal = (document.getElementById('filterEnhancementCategory').value || '');
+        var statusVal = (document.getElementById('filterEnhancementStatus').value || '');
+
+        var rows = document.querySelectorAll('.enhancement-row');
+        rows.forEach(function(row) {
+            var searchData = row.getAttribute('data-search') || '';
+            var categoryData = row.getAttribute('data-category') || '';
+            var statusData = row.getAttribute('data-status') || '';
+
+            var matchesSearch = !searchVal || searchData.indexOf(searchVal) !== -1;
+            var matchesCategory = !catVal || categoryData === catVal;
+            var matchesStatus = !statusVal || statusData === statusVal;
+
+            if (matchesSearch && matchesCategory && matchesStatus) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    }
+</script>

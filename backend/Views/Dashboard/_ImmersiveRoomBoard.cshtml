@@ -1,0 +1,141 @@
+@model Dotnetdashboard.Application.Reporting.CommandCenterViewModel
+
+<div class="sh-immersive-board" id="immersiveView" style="@(Model.ActiveMode == "immersive" ? "display: flex;" : "display: none;")">
+    @if (Model.Floors.Any())
+    {
+        @foreach (var floor in Model.Floors)
+        {
+            var floorAvailable = floor.Rooms.Count(r => r.OperationalState == "Available");
+            var floorOccupied = floor.Rooms.Count(r => r.OperationalState == "Occupied" || r.OperationalState == "VIP");
+
+            <div class="sh-floor-band">
+                <div class="sh-floor-header">
+                    <div class="sh-floor-title">
+                        <div class="sh-floor-num-badge sh-nums">@floor.FloorNumber</div>
+                        <div>
+                            <h3 class="sh-floor-name">@floor.WingName — Level @floor.FloorNumber</h3>
+                            <div class="sh-floor-meta">
+                                <span><strong class="sh-nums">@floor.Rooms.Count</strong> Rooms &amp; Suites</span>
+                                <span>•</span>
+                                <span class="sh-stat-clean font-weight-600"><strong class="sh-nums">@floorAvailable</strong> Vacant Clean</span>
+                                <span>•</span>
+                                <span class="sh-stat-occupied font-weight-600"><strong class="sh-nums">@floorOccupied</strong> In-House</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Architectural Room Grid -->
+                <div class="sh-room-pod-grid">
+                    @foreach (var room in floor.Rooms)
+                    {
+                        var stateClass = room.OperationalState.ToLowerInvariant();
+                        var ariaLabel = $"Room {room.RoomNumber}, {room.RoomType}, Status {room.OperationalState}";
+                        if (room.HasResidentGuest && !string.IsNullOrEmpty(room.GuestName))
+                        {
+                            ariaLabel += $", Guest: {room.GuestName}";
+                        }
+
+                        <div class="sh-room-pod state-@stateClass" 
+                             role="button" 
+                             tabindex="0" 
+                             data-room-id="@room.RoomId"
+                             aria-label="@ariaLabel">
+                            
+                            <div class="sh-room-pod-header">
+                                <span class="sh-room-number sh-nums">@room.RoomNumber</span>
+                                <span class="sh-room-status-badge badge-@stateClass">
+                                    @if (room.OperationalState == "VIP")
+                                    {
+                                        <i class="fa fa-star" aria-hidden="true"></i>
+                                        <span>VIP</span>
+                                    }
+                                    else if (room.OperationalState == "Available")
+                                    {
+                                        <i class="fa fa-check" aria-hidden="true"></i>
+                                        <span>Inspected &amp; Clean</span>
+                                    }
+                                    else if (room.OperationalState == "Occupied")
+                                    {
+                                        <i class="fa fa-user" aria-hidden="true"></i>
+                                        <span>In-House</span>
+                                    }
+                                    else if (room.OperationalState == "Cleaning")
+                                    {
+                                        <i class="fa fa-refresh" aria-hidden="true"></i>
+                                        <span>Cleaning</span>
+                                    }
+                                    else if (room.OperationalState == "Dirty")
+                                    {
+                                        <i class="fa fa-clock-o" aria-hidden="true"></i>
+                                        <span>Turnover</span>
+                                    }
+                                    else
+                                    {
+                                        <i class="fa fa-wrench" aria-hidden="true"></i>
+                                        <span>Out of Order</span>
+                                    }
+                                </span>
+                            </div>
+
+                            <div class="sh-room-type">@room.RoomType</div>
+
+                            <!-- In-House Guest Details -->
+                            <div class="sh-room-guest-row">
+                                @if (room.HasResidentGuest)
+                                {
+                                    <i class="fa fa-user-o text-muted font-11" aria-hidden="true"></i>
+                                    <span class="text-wrap text-break">@(room.GuestName ?? "In-House Guest")</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted font-11 font-italic">Vacant Clean</span>
+                                }
+                            </div>
+
+                            <!-- Operational Chips -->
+                            <div class="sh-room-chips">
+                                @if (room.ActiveRequestCount > 0)
+                                {
+                                    <span class="sh-room-chip" title="@room.ActiveRequestCount active guest request(s)">
+                                        <i class="fa fa-bell-o" aria-hidden="true"></i> <span class="sh-nums">@room.ActiveRequestCount</span>
+                                    </span>
+                                }
+                                @if (room.PendingDiningCount > 0)
+                                {
+                                    <span class="sh-room-chip" title="@room.PendingDiningCount pending dining order(s)">
+                                        <i class="fa fa-cutlery" aria-hidden="true"></i> <span class="sh-nums">@room.PendingDiningCount</span>
+                                    </span>
+                                }
+                                @if (room.FolioBalance.HasValue && room.FolioBalance.Value > 0)
+                                {
+                                    <span class="sh-room-chip sh-chip-balance" title="Outstanding Folio Balance">
+                                        ₹<span class="sh-nums">@room.FolioBalance.Value.ToString("N0")</span>
+                                    </span>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    }
+    else
+    {
+        <div class="sh-empty-state">
+            <div class="sh-empty-icon">
+                <i class="fa fa-building-o" aria-hidden="true"></i>
+            </div>
+            <h4 class="sh-empty-title">No Active Room Inventory Configured</h4>
+            <p class="sh-empty-desc">
+                No active rooms or suites were found for this property floor plan. Configure rooms in Room Inventory.
+            </p>
+            @if (User.IsInRole("Admin"))
+            {
+                <a asp-controller="ManageRoom" asp-action="CreateView" class="sh-btn-primary btn-sm">
+                    Configure New Room
+                </a>
+            }
+        </div>
+    }
+</div>

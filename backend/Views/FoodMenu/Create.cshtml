@@ -1,0 +1,17 @@
+@model Dotnetdashboard.Models.FoodItem
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Add Food Item";
+}
+
+<div class="card mt-3 shadow-sm">
+    <div class="card-header"><h5 class="mb-0">Add Food Item</h5></div>
+    <div class="card-body">
+        <form asp-action="Create" method="post" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+            <partial name="_FoodItemForm" model="Model" />
+            <button type="submit" class="btn btn-primary">Save</button>
+            <a asp-action="Index" class="btn btn-light">Cancel</a>
+        </form>
+    </div>
+</div>

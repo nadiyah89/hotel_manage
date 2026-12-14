@@ -1,0 +1,236 @@
+@model Dotnetdashboard.Application.Reporting.ImmersiveRoomViewModel
+@{
+    var canViewFinancials = User.IsInRole("Admin") || User.IsInRole("Manager");
+    var isVip = Model.Guest != null && Model.Guest.VipTier != "Standard";
+}
+
+<div class="sh-flyout-header">
+    <div>
+        <div class="d-flex align-items-center gap-2">
+            <h3 class="sh-room-number sh-nums m-0">@Model.RoomNumber</h3>
+            <span class="sh-room-status-badge badge-@(Model.OperationalStatus.ToLowerInvariant())">
+                @Model.OperationalStatus
+            </span>
+            @if (isVip)
+            {
+                <span class="sh-room-status-badge badge-vip"><i class="fa fa-star" aria-hidden="true"></i> @Model.Guest?.VipTier</span>
+            }
+        </div>
+        <span class="sh-room-type text-muted">@Model.RoomType • Floor <span class="sh-nums">@Model.Floor</span></span>
+    </div>
+    <button type="button" class="sh-flyout-close-btn" id="btnCloseRoomFlyout" aria-label="Close Room Details">
+        <i class="fa fa-times" aria-hidden="true"></i>
+    </button>
+</div>
+
+<div class="sh-flyout-body">
+    @if (Model.GalleryImages.Any())
+    {
+        <div class="sh-room-gallery" data-room-gallery>
+            <div class="sh-room-gallery-stage">
+                <button type="button" class="sh-gallery-nav sh-gallery-prev" data-gallery-prev aria-label="Previous room image">
+                    <i class="fa fa-angle-left" aria-hidden="true"></i>
+                </button>
+                <img src="@Model.GalleryImages.First()" alt="@Model.RoomName room image" data-gallery-main />
+                <button type="button" class="sh-gallery-nav sh-gallery-next" data-gallery-next aria-label="Next room image">
+                    <i class="fa fa-angle-right" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div class="sh-room-gallery-thumbs" aria-label="Room image gallery">
+                @for (var i = 0; i < Model.GalleryImages.Count; i++)
+                {
+                    <button type="button"
+                            class="sh-gallery-thumb @(i == 0 ? "active" : "")"
+                            data-gallery-thumb="@i"
+                            data-gallery-src="@Model.GalleryImages[i]"
+                            aria-label="Show room image @(i + 1)">
+                        <img src="@Model.GalleryImages[i]" alt="" />
+                    </button>
+                }
+            </div>
+        </div>
+    }
+
+    <!-- SECTION 1: ROOM DETAILS & STATUS -->
+    <div class="sh-flyout-card">
+        <div class="sh-flyout-card-title">
+            <i class="fa fa-bed" aria-hidden="true"></i> Room Details &amp; Status
+        </div>
+        <div class="row g-2 font-13">
+            <div class="col-6">
+                <span class="text-muted d-block font-11 text-uppercase">Room Type</span>
+                <strong>@Model.RoomType</strong>
+            </div>
+            <div class="col-6">
+                <span class="text-muted d-block font-11 text-uppercase">Bed Type</span>
+                <strong>@Model.BedType</strong>
+            </div>
+            <div class="col-6">
+                <span class="text-muted d-block font-11 text-uppercase">Housekeeping Status</span>
+                <strong>@(Model.CleaningStatus == "Dirty" ? "Departure Turnover" : Model.CleaningStatus)</strong>
+            </div>
+            <div class="col-6">
+                <span class="text-muted d-block font-11 text-uppercase">Nightly Rate</span>
+                <strong>₹<span class="sh-nums">@Model.NightlyRate.ToString("N2")</span></strong>
+            </div>
+            <div class="col-6">
+                <span class="text-muted d-block font-11 text-uppercase">Max Occupancy</span>
+                <strong><span class="sh-nums">@Model.MaxOccupancy</span> Guests</strong>
+            </div>
+            <div class="col-6">
+                <span class="text-muted d-block font-11 text-uppercase">Adults / Children</span>
+                <strong><span class="sh-nums">@Model.Adults</span> / <span class="sh-nums">@Model.Children</span></strong>
+            </div>
+            <div class="col-6">
+                <span class="text-muted d-block font-11 text-uppercase">Extra Adult Capacity</span>
+                <strong><span class="sh-nums">@Model.ExtraAdultCapacity</span></strong>
+            </div>
+            <div class="col-6">
+                <span class="text-muted d-block font-11 text-uppercase">Extension</span>
+                <strong>@(Model.Extension?.ToString() ?? "Not set")</strong>
+            </div>
+            <div class="col-6">
+                <span class="text-muted d-block font-11 text-uppercase">Maintenance State</span>
+                <strong class="@(Model.IsMaintenanceLocked ? "sh-text-critical" : "sh-text-positive")">
+                    @(Model.IsMaintenanceLocked ? "Out of Order (" + Model.MaintenanceReason + ")" : "Operational")
+                </strong>
+            </div>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Model.Amenities))
+        {
+            <div class="sh-room-amenities">
+                <span class="text-muted d-block font-11 text-uppercase">Amenities</span>
+                <p>@Model.Amenities</p>
+            </div>
+        }
+    </div>
+
+    <!-- SECTION 2: GUEST DETAILS -->
+    <div class="sh-flyout-card">
+        <div class="sh-flyout-card-title">
+            <i class="fa fa-user-circle-o" aria-hidden="true"></i> In-House Guest
+        </div>
+        @if (Model.HasResidentGuest && Model.Guest != null)
+        {
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <div>
+                    <h5 class="m-0 font-weight-bold text-dark">@Model.Guest.GuestName</h5>
+                    <span class="text-muted font-12">Ph: <span class="sh-nums">@Model.Guest.MobileNo</span></span>
+                </div>
+                @if (isVip)
+                {
+                    <span class="sh-badge-vip font-11 px-2 py-1"><i class="fa fa-star" aria-hidden="true"></i> VIP</span>
+                }
+            </div>
+            <div class="row g-2 font-13">
+                <div class="col-6">
+                    <span class="text-muted d-block font-11 text-uppercase">Arrival Date</span>
+                    <strong><span class="sh-nums">@Model.Guest.CheckInDate.ToString("dd-MMM-yyyy")</span></strong>
+                </div>
+                <div class="col-6">
+                    <span class="text-muted d-block font-11 text-uppercase">Departure Date</span>
+                    <strong><span class="sh-nums">@Model.Guest.CheckOutDate.ToString("dd-MMM-yyyy")</span></strong>
+                </div>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(Model.Guest.Preferences))
+            {
+                <div class="mt-2 p-2 sh-guest-notes rounded font-12 border">
+                    <strong class="text-muted font-11 text-uppercase d-block">Guest Preferences &amp; Notes:</strong>
+                    <span>@Model.Guest.Preferences</span>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="text-muted font-13 py-2 text-center">
+                <em>No resident guest currently checked in. Room is vacant clean.</em>
+            </div>
+        }
+    </div>
+
+    <!-- SECTION 3: OPERATIONS & DISPATCH -->
+    <div class="sh-flyout-card">
+        <div class="sh-flyout-card-title">
+            <i class="fa fa-tasks" aria-hidden="true"></i> Active Departmental Tasks
+        </div>
+        <div class="row g-2 font-13 mb-2">
+            <div class="col-6">
+                <span class="text-muted d-block font-11 text-uppercase">Active Requests</span>
+                <strong><span class="sh-nums">@Model.ActiveRequests.Count</span> active</strong>
+            </div>
+            <div class="col-6">
+                <span class="text-muted d-block font-11 text-uppercase">In-Room Dining</span>
+                <strong><span class="sh-nums">@Model.PendingFoodOrdersCount</span> order(s)</strong>
+            </div>
+        </div>
+        @if (Model.ActiveRequests.Any())
+        {
+            <div class="d-flex flex-column gap-1 mt-2">
+                @foreach (var req in Model.ActiveRequests)
+                {
+                    <div class="p-2 border rounded font-12 d-flex justify-content-between align-items-center @(req.IsOverdue ? "sh-task-item-overdue" : "sh-task-item-normal")">
+                        <div>
+                            <strong>@req.Category</strong>
+                            <div class="text-muted font-11">Priority: @req.Priority</div>
+                        </div>
+                        <span class="sh-badge-status @(req.IsOverdue ? "sh-badge-critical" : "sh-badge-neutral") font-11">
+                            @(req.IsOverdue ? "Service Limit Overdue" : req.MinutesRemaining + "m left")
+                        </span>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <!-- SECTION 4: FINANCIALS (ROLE RESTRICTED) -->
+    @if (canViewFinancials && Model.HasResidentGuest)
+    {
+        <div class="sh-flyout-card">
+            <div class="sh-flyout-card-title">
+                <i class="fa fa-money" aria-hidden="true"></i> Guest Ledger &amp; Folio State
+            </div>
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <span class="text-muted font-11 text-uppercase d-block">Outstanding Balance</span>
+                    <h4 class="m-0 font-weight-bold @(Model.Folio.BalanceDue > 0 ? "sh-text-critical" : "sh-text-positive")">
+                        ₹<span class="sh-nums">@Model.Folio.BalanceDue.ToString("N2")</span>
+                    </h4>
+                </div>
+                <div class="text-right font-12">
+                    <div>Charges: ₹<span class="sh-nums">@Model.Folio.TotalCharges.ToString("N2")</span></div>
+                    <div>Paid: ₹<span class="sh-nums">@Model.Folio.TotalPayments.ToString("N2")</span></div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- SECTION 5: OPERATIONAL ACTIONS -->
+    <div class="sh-flyout-card">
+        <div class="sh-flyout-card-title">
+            <i class="fa fa-flash" aria-hidden="true"></i> Operational Actions
+        </div>
+        <div class="sh-flyout-actions">
+            @if (!Model.HasResidentGuest && Model.CleaningStatus == "Clean" && !Model.IsMaintenanceLocked)
+            {
+                <a asp-controller="RoomService" asp-action="CheckIn" class="sh-flyout-action-btn sh-flyout-action-primary">
+                    <i class="fa fa-key"></i> Register Arrival for Room @Model.RoomNumber
+                </a>
+            }
+            @if (Model.HasResidentGuest)
+            {
+                <a asp-controller="GuestBookings" asp-action="Index" class="sh-flyout-action-btn sh-flyout-action-secondary">
+                    <i class="fa fa-bell-o"></i> View Guest Requests
+                </a>
+                <a asp-controller="FoodOrders" asp-action="Index" class="sh-flyout-action-btn sh-flyout-action-secondary">
+                    <i class="fa fa-cutlery"></i> In-Room Dining Order
+                </a>
+            }
+            @if (User.IsInRole("Admin"))
+            {
+                <a asp-controller="ManageRoom" asp-action="Index" class="sh-flyout-action-btn sh-flyout-action-secondary">
+                    <i class="fa fa-cog"></i> Room Inventory &amp; Configuration
+                </a>
+            }
+        </div>
+    </div>
+</div>

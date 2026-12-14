@@ -1,0 +1,110 @@
+@model Dotnetdashboard.ViewModels.Booking.ReservationAmendmentQuotePage
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Reservation price preview";
+}
+<link rel="stylesheet" href="~/css/sharannos-amendment-quote.css" asp-append-version="true" />
+
+<main class="amendment-page">
+    <a asp-action="Index" class="amendment-back">← Reservations</a>
+    <header class="amendment-header">
+        <div>
+            <p class="amendment-eyebrow">Reservation #@Model.BookingId · @Model.GuestName</p>
+            <h1>Preview a booking change</h1>
+            <p>Check the new room price and add-ons before discussing a prepaid change with Finance.</p>
+        </div>
+    </header>
+
+    @if (TempData["AmendmentMessage"] is string message)
+    {
+        <div class="amendment-success" role="status">@message</div>
+    }
+    @if (Model.PendingRequest != null)
+    {
+        <div class="amendment-success" role="status">
+            Finance review is pending for this reservation. Request @Model.PendingRequest.Id[..8] was sent by
+            @Model.PendingRequest.RequestedBy on @Model.PendingRequest.RequestedAtUtc.ToString("dd MMM yyyy HH:mm") UTC.
+            The current reservation remains active at ₹@Model.PendingRequest.OriginalTotal.ToString("N2").
+        </div>
+    }
+
+    <section class="amendment-card">
+        <h2>Proposed stay</h2>
+        <form asp-action="PreviewAmendmentQuote" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="BookingId" />
+            <div class="amendment-fields">
+                <label>Arrival<input asp-for="CheckInDate" type="date" asp-format="{0:yyyy-MM-dd}" required /></label>
+                <label>Departure<input asp-for="CheckOutDate" type="date" asp-format="{0:yyyy-MM-dd}" required /></label>
+                <label>Room category
+                    <select asp-for="RoomCategoryId" required>
+                        @foreach (var category in Model.Categories)
+                        {
+                            <option value="@category.Id">@category.CategoryName</option>
+                        }
+                    </select>
+                </label>
+                <label>Adults<input asp-for="Adults" type="number" min="1" required /></label>
+                <label>Children<input asp-for="Children" type="number" min="0" required /></label>
+            </div>
+            <button type="submit" class="amendment-primary">Calculate new price</button>
+        </form>
+    </section>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Error))
+    {
+        <div class="amendment-error" id="amendment-result" role="alert">@Model.Error</div>
+    }
+
+    @if (Model.Quote != null)
+    {
+        var quote = Model.Quote;
+        <section class="amendment-card" id="amendment-result" aria-label="Price comparison">
+            <h2>Price comparison</h2>
+            <p class="amendment-stay">@quote.Proposed.CategoryName · @quote.Proposed.CheckInDate.ToString("dd MMM yyyy")–@quote.Proposed.CheckOutDate.ToString("dd MMM yyyy") · @((quote.Proposed.CheckOutDate - quote.Proposed.CheckInDate).Days) night(s)</p>
+            <dl class="amendment-totals">
+                <div><dt>Current booking</dt><dd>₹@quote.CurrentTotal.ToString("N2")</dd></div>
+                <div><dt>New room amount</dt><dd>₹@quote.Proposed.RoomSubTotal.ToString("N2")</dd></div>
+                <div><dt>Guaranteed add-ons</dt><dd>₹@quote.Proposed.EnhancementsSubTotal.ToString("N2")</dd></div>
+                <div><dt>Tax</dt><dd>₹@quote.Proposed.TaxAmount.ToString("N2")</dd></div>
+                <div class="amendment-grand"><dt>Proposed total</dt><dd>₹@quote.Proposed.GrandTotal.ToString("N2")</dd></div>
+            </dl>
+            <p class="amendment-decision">
+                @if (quote.Difference > 0)
+                {
+                    <span>Additional payment to arrange: <strong>₹@quote.Difference.ToString("N2")</strong></span>
+                }
+                else if (quote.Difference < 0)
+                {
+                    <span>Potential refund for Finance review: <strong>₹@Math.Abs(quote.Difference).ToString("N2")</strong></span>
+                }
+                else
+                {
+                    <span>No price difference.</span>
+                }
+            </p>
+            <p class="amendment-note">This is a preview. The reservation and payment are unchanged. Finance reviews the request; any price difference needs settlement before the change is applied.</p>
+            @if (Model.PendingRequest == null)
+            {
+                <form asp-action="RequestAmendmentReview" method="post" class="amendment-review-form">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="bookingId" value="@Model.BookingId" />
+                    <input type="hidden" name="checkInDate" value="@quote.Proposed.CheckInDate.ToString("yyyy-MM-dd")" />
+                    <input type="hidden" name="checkOutDate" value="@quote.Proposed.CheckOutDate.ToString("yyyy-MM-dd")" />
+                    <input type="hidden" name="roomCategoryId" value="@quote.Proposed.RoomCategoryId" />
+                    <input type="hidden" name="adults" value="@quote.Proposed.Adults" />
+                    <input type="hidden" name="children" value="@quote.Proposed.Children" />
+                    <input type="hidden" name="expectedTotal" value="@quote.Proposed.GrandTotal.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                    <button type="submit" class="amendment-primary">Send to Finance for review</button>
+                </form>
+            }
+        </section>
+    }
+</main>
+@if (Model.Quote != null || !string.IsNullOrWhiteSpace(Model.Error))
+{
+    <script>
+        document.addEventListener('DOMContentLoaded', () =>
+            document.getElementById('amendment-result')?.scrollIntoView({ block: 'start' }));
+    </script>
+}

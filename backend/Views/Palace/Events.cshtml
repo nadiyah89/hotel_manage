@@ -1,0 +1,84 @@
+@{
+    Layout = "~/Views/Shared/_PalaceLayout.cshtml";
+    ViewData["Title"] = "Meetings & Events — Sharann, Udaipur";
+    ViewData["Description"] = "Host weddings, social celebrations, and corporate meetings at Sharann, Udaipur. Beautiful outdoor lawns and flexible indoor banquet spaces.";
+}
+
+<main class="sp-page" data-public-site>
+    <section class="sp-hero-cinematic" style="height: 50vh; min-height: 420px;">
+        <div class="sp-hero-cinematic__media">
+            <img src="/uploads/palace/public/sharann-weddings-events.png" alt="Celebrations at Sharann" class="is-active" />
+        </div>
+        <div class="sp-hero-cinematic__overlay"></div>
+        <div class="sp-hero-cinematic__content sp-reveal">
+            <div class="sp-hero-cinematic__badge">
+                <span>Gatherings</span> &bull; <span>Celebrations &amp; Conclaves</span>
+            </div>
+            <h1 class="sp-hero-cinematic__title" style="font-size: clamp(34px, 5vw, 68px);">Meetings &amp; Events</h1>
+            <p class="sp-hero-cinematic__lead">
+                Distinctive venues for memorable weddings, corporate retreats, and private family celebrations in Udaipur.
+            </p>
+        </div>
+    </section>
+
+    <section class="sp-section" aria-label="Event Venues">
+        <div style="max-width: 1200px; margin: 0 auto;">
+            <div style="text-align: center; max-width: 720px; margin: 0 auto 48px auto;" class="sp-reveal">
+                <span class="sp-eyebrow">Event Spaces</span>
+                <h2 class="sp-display-title">Indoor and outdoor settings.</h2>
+                <p class="sp-subtitle" style="margin: 0 auto;">
+                    Our events team works alongside you to coordinate custom catering, seating layouts, and audiovisual requirements.
+                </p>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 32px;">
+                <article class="sp-journey-card sp-reveal">
+                    <div class="sp-journey-card__media">
+                        <img src="/uploads/palace/public/sharann-wedding-lawn.png" alt="Palace lawns" loading="lazy" />
+                    </div>
+                    <div class="sp-journey-card__body">
+                        <span class="sp-journey-card__number">OUTDOOR</span>
+                        <h3 class="sp-journey-card__title">The Palace Gardens &amp; Lawn</h3>
+                        <p class="sp-journey-card__desc">
+                            Vast open-air garden space suitable for grand wedding receptions, cocktail dinners, and sunset gatherings under the sky.
+                        </p>
+                    </div>
+                </article>
+
+                <article class="sp-journey-card sp-reveal">
+                    <div class="sp-journey-card__media">
+                        <img src="/uploads/palace/public/sharann-lobby-story.png" alt="Banquet hall" loading="lazy" />
+                    </div>
+                    <div class="sp-journey-card__body">
+                        <span class="sp-journey-card__number">INDOOR BANQUET</span>
+                        <h3 class="sp-journey-card__title">The Grand Banquet Hall</h3>
+                        <p class="sp-journey-card__desc">
+                            An elegant pillar-less indoor space designed for formal dinners, corporate keynote sessions, and social celebrations.
+                        </p>
+                    </div>
+                </article>
+
+                <article class="sp-journey-card sp-reveal">
+                    <div class="sp-journey-card__media">
+                        <img src="/uploads/palace/public/sharann-suite-lounge.png" alt="Executive meeting room" loading="lazy" />
+                    </div>
+                    <div class="sp-journey-card__body">
+                        <span class="sp-journey-card__number">MEETING ROOM</span>
+                        <h3 class="sp-journey-card__title">The Executive Boardroom</h3>
+                        <p class="sp-journey-card__desc">
+                            A private meeting environment with modern presentation technology, conference table seating, and discreet catering service.
+                        </p>
+                    </div>
+                </article>
+            </div>
+
+            <div style="text-align: center; margin-top: 48px;">
+                <a asp-controller="Palace" asp-action="Contact" class="sp-button">
+                    <span>Submit Event Inquiry</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <partial name="_PalaceFooter" />
+</main>

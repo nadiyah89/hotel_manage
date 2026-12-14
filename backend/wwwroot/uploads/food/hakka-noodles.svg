@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f4f0e8"/>
+      <stop offset="1" stop-color="#c8b888"/>
+    </linearGradient>
+    <radialGradient id="plate" cx="50%" cy="44%" r="50%">
+      <stop offset="0" stop-color="#fffef8"/>
+      <stop offset=".65" stop-color="#fef8ec"/>
+      <stop offset="1" stop-color="#d8cc9a"/>
+    </radialGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="20" stdDeviation="26" flood-color="#1a1004" flood-opacity=".22"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 622 C300 578 680 648 1200 604 L1200 750 L0 750 Z" fill="#1a1002" opacity=".10"/>
+  <circle cx="600" cy="345" r="228" fill="url(#plate)" stroke="#fdfaf2" stroke-width="16" filter="url(#shadow)"/>
+  <!-- noodle tangle -->
+  <path d="M460 360 C490 320 540 380 570 330 C600 280 640 360 680 310 C720 260 750 340 740 380" fill="none" stroke="#c8a840" stroke-width="12" stroke-linecap="round"/>
+  <path d="M470 380 C500 340 550 400 580 350 C610 300 650 380 690 330 C730 280 760 360 750 400" fill="none" stroke="#d4b850" stroke-width="10" stroke-linecap="round"/>
+  <path d="M452 344 C482 304 532 364 562 314 C592 264 632 344 672 294 C712 244 742 324 732 364" fill="none" stroke="#b89430" stroke-width="8" stroke-linecap="round" opacity=".7"/>
+  <!-- wok-toss char marks (darker streaks) -->
+  <path d="M540 350 C560 338 580 342 600 334" fill="none" stroke="#6a4010" stroke-width="4" opacity=".4"/>
+  <path d="M600 366 C620 354 640 358 660 350" fill="none" stroke="#6a4010" stroke-width="4" opacity=".4"/>
+  <!-- vegetables mixed in -->
+  <ellipse cx="510" cy="340" rx="18" ry="12" fill="#4a8820" opacity=".9" transform="rotate(-20 510 340)"/>
+  <ellipse cx="686" cy="336" rx="16" ry="10" fill="#4a8820" opacity=".85" transform="rotate(15 686 336)"/>
+  <ellipse cx="548" cy="384" rx="14" ry="10" fill="#c83020" opacity=".9" transform="rotate(10 548 384)"/>
+  <ellipse cx="648" cy="378" rx="14" ry="10" fill="#c83020" opacity=".9" transform="rotate(-10 648 378)"/>
+  <!-- scallions -->
+  <path d="M558 296 C556 276 562 258 566 246" stroke="#3a6a1a" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <path d="M640 294 C642 274 646 256 648 244" stroke="#3a6a1a" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <!-- soy drizzle -->
+  <path d="M580 320 C598 316 618 320 634 316" fill="none" stroke="#3a1a04" stroke-width="5" opacity=".5" stroke-linecap="round"/>
+  <text x="600" y="636" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="52" fill="#3a2808">Hakka Noodles</text>
+  <text x="600" y="688" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#7a5820">ASIAN KITCHEN</text>
+</svg>

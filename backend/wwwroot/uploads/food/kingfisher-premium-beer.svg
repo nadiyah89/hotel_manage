@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8f4ec"/>
+      <stop offset="1" stop-color="#c8b880"/>
+    </linearGradient>
+    <linearGradient id="beer" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8a820"/>
+      <stop offset="1" stop-color="#c07810"/>
+    </linearGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#1a1004" flood-opacity=".18"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 618 C300 572 680 642 1200 598 L1200 750 L0 750 Z" fill="#1a1002" opacity=".08"/>
+  <!-- beer pint glass shape -->
+  <path d="M534 252 L556 436 L644 436 L666 252 Z" fill="#e8f0d8" opacity=".25"/>
+  <path d="M538 252 L558 432 L642 432 L662 252 Z" fill="url(#beer)" opacity=".92"/>
+  <!-- foam head -->
+  <ellipse cx="600" cy="256" rx="64" ry="18" fill="#fefef4" opacity=".95"/>
+  <ellipse cx="600" cy="252" rx="58" ry="14" fill="#fffff8"/>
+  <!-- foam bubbles -->
+  <circle cx="578" cy="246" r="8" fill="#fffff8"/>
+  <circle cx="600" cy="244" r="9" fill="#fffff8"/>
+  <circle cx="622" cy="246" r="7" fill="#fffff8"/>
+  <circle cx="562" cy="250" r="6" fill="#fffff8"/>
+  <circle cx="638" cy="250" r="6" fill="#fffff8"/>
+  <!-- carbonation bubbles rising in beer -->
+  <circle cx="570" cy="350" r="4" fill="#f4d040" opacity=".4"/>
+  <circle cx="590" cy="330" r="3.5" fill="#f4d040" opacity=".4"/>
+  <circle cx="612" cy="345" r="4" fill="#f4d040" opacity=".4"/>
+  <circle cx="628" cy="318" r="3" fill="#f4d040" opacity=".35"/>
+  <circle cx="578" cy="390" r="3.5" fill="#f4d040" opacity=".35"/>
+  <!-- glass highlight -->
+  <path d="M544 270 L544 422" stroke="#ffffff" stroke-width="6" opacity=".2"/>
+  <!-- glass base -->
+  <ellipse cx="600" cy="436" rx="54" ry="12" fill="#c8b880" opacity=".7" filter="url(#shadow)"/>
+  <!-- beer drops condensation -->
+  <circle cx="540" cy="310" r="4" fill="#d8e8f0" opacity=".6"/>
+  <circle cx="536" cy="336" r="3" fill="#d8e8f0" opacity=".5"/>
+  <circle cx="538" cy="362" r="3.5" fill="#d8e8f0" opacity=".55"/>
+  <!-- crown cap (Kingfisher branding hint) -->
+  <ellipse cx="600" cy="232" rx="18" ry="8" fill="#e82020" opacity=".7"/>
+  <text x="600" y="628" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="46" fill="#3a2008">Kingfisher Premium Beer</text>
+  <text x="600" y="680" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#7a5020">BAR &amp; BEVERAGE</text>
+</svg>

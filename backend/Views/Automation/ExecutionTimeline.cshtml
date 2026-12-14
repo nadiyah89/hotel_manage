@@ -1,0 +1,55 @@
+@model Dotnetdashboard.Domain.Automation.AutomationExecution
+@using Dotnetdashboard.Controllers
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Automation timeline";
+}
+<link rel="stylesheet" href="~/css/sharannos-automation-details.css" asp-append-version="true" />
+
+<main class="automation-detail-page">
+    <a asp-action="Index" class="automation-back">← Automation Center</a>
+    <header class="automation-detail-header">
+        <div>
+            <p class="automation-eyebrow">Execution #@Model.Id</p>
+            <h1>Automation timeline</h1>
+            <p>@(Model.Rule?.Name ?? Model.Event?.EventType ?? "Operational event")</p>
+        </div>
+        <span class="automation-status">@Model.Status</span>
+    </header>
+
+    <section class="automation-detail-card" aria-label="Execution summary">
+        <h2>What triggered this</h2>
+        <dl class="automation-facts">
+            <div><dt>Event</dt><dd>@(Model.Event?.EventType ?? "Not available")</dd></div>
+            <div><dt>Record</dt><dd>@(Model.Event == null ? "Not available" : $"{Model.Event.EntityName} #{Model.Event.EntityId}")</dd></div>
+            <div><dt>Started</dt><dd>@Model.TriggeredAt.ToString("dd MMM yyyy, HH:mm:ss")</dd></div>
+            <div><dt>Completed</dt><dd>@(Model.CompletedAt?.ToString("dd MMM yyyy, HH:mm:ss") ?? "In progress")</dd></div>
+        </dl>
+        @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+        {
+            <div class="automation-note"><strong>Execution issue</strong><p>@AutomationController.SafeProviderResponse(Model.ErrorMessage)</p></div>
+        }
+    </section>
+
+    <section class="automation-detail-card" aria-label="Messages in this execution">
+        <h2>Messages and attempts</h2>
+        @if (!Model.Messages.Any())
+        {
+            <p class="automation-empty">No messages were created for this execution.</p>
+        }
+        else
+        {
+            <ol class="automation-timeline">
+                @foreach (var message in Model.Messages.OrderBy(m => m.CreatedAt))
+                {
+                    <li>
+                        <div class="automation-step-head"><strong>@message.Channel · @message.Status</strong><time>@message.CreatedAt.ToString("dd MMM yyyy, HH:mm")</time></div>
+                        <p>@message.Subject</p>
+                        <p class="automation-muted">@message.RecipientName · @AutomationController.MaskRecipient(message.Recipient) · @message.Attempts.Count attempt(s)</p>
+                        <a asp-action="MessageDetails" asp-route-id="@message.Id">View delivery details</a>
+                    </li>
+                }
+            </ol>
+        }
+    </section>
+</main>

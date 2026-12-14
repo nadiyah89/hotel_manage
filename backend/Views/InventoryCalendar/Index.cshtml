@@ -1,0 +1,126 @@
+@model Dotnetdashboard.ViewModels.Inventory.InventoryCalendarViewModel
+@{
+    ViewData["Title"] = "Nightly Room Inventory";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var categoryName = Model.Categories.FirstOrDefault(c => c.Id == Model.CategoryId)?.Name;
+}
+
+<style>
+    .inventory-panel { background: var(--sh-bg-elevated, #fff); border: 1px solid var(--sh-border-light, #e7e1dc); border-radius: 10px; padding: 20px; }
+    .inventory-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+    .inventory-filters label { display: block; margin-bottom: 5px; font-size: .82rem; font-weight: 600; }
+    .inventory-filters select, .inventory-filters input { min-width: 150px; max-width: 100%; height: 38px; border: 1px solid var(--sh-border-light, #d9d1cb); border-radius: 5px; padding: 5px 9px; background: #fff; }
+    .inventory-table-wrap { width: 100%; overflow-x: auto; }
+    .inventory-table { width: 100%; min-width: 780px; border-collapse: collapse; font-size: .86rem; }
+    .inventory-table th, .inventory-table td { padding: 10px 12px; text-align: right; border-bottom: 1px solid var(--sh-border-light, #eee); white-space: nowrap; }
+    .inventory-table th:first-child, .inventory-table td:first-child { text-align: left; }
+    .inventory-table th { background: var(--sh-bg-surface, #f4efeb); color: var(--sh-text-secondary, #594f49); font-size: .78rem; }
+    .inventory-table .inventory-free { font-weight: 700; color: #17663f; }
+    .inventory-table .inventory-full { color: #9e301d; font-weight: 700; }
+    .inventory-note { color: var(--sh-text-muted, #70645e); font-size: .8rem; line-height: 1.5; }
+    @@media (max-width: 600px) { .inventory-panel { padding: 14px; } .inventory-filters > div { flex: 1 1 100%; } .inventory-filters select, .inventory-filters input, .inventory-filters button { width: 100%; } }
+</style>
+
+<div class="sh-page-header mb-3">
+    <h1 class="sh-page-title">Nightly Room Inventory</h1>
+    <p class="sh-page-subtitle">See the capacity behind reservation and room-block decisions, one night at a time.</p>
+</div>
+
+<div class="inventory-panel mb-3">
+    <form asp-action="Index" method="get" class="inventory-filters">
+        <div>
+            <label for="inventoryCategory">Room category</label>
+            <select id="inventoryCategory" name="categoryId">
+                @foreach (var category in Model.Categories)
+                {
+                    <option value="@category.Id" selected="@(category.Id == Model.CategoryId ? "selected" : null)">@category.Name</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label for="inventoryStart">Starting night</label>
+            <input id="inventoryStart" name="startDate" type="date" value="@Model.StartDate.ToString("yyyy-MM-dd")" min="@DateTime.UtcNow.Date.ToString("yyyy-MM-dd")" required />
+        </div>
+        <div>
+            <label for="inventoryNights">Nights (1–31)</label>
+            <input id="inventoryNights" name="nights" type="number" min="1" max="31" value="@Model.Nights" required />
+        </div>
+        <button type="submit" class="sh-btn-primary">Show inventory</button>
+        <button type="submit" name="scan" value="true" class="sh-btn-ghost">Scan all categories</button>
+    </form>
+</div>
+
+@if (Model.Reconciliation is { } scan)
+{
+    <div class="inventory-panel mb-3" role="status">
+        <h2 style="font-size:1.1rem;margin:0 0 6px;">Property inventory check</h2>
+        @if (scan.Shortages.Count == 0)
+        {
+            <p class="inventory-note mb-0">No nights with commitments above usable capacity across @scan.CategoriesChecked active categories in this date range.</p>
+        }
+        else
+        {
+            <p class="inventory-note mb-3">@scan.Shortages.Count category-night shortages found across @scan.CategoriesChecked active categories. Review assigned reservations, holds, and room blocks before promising more rooms.</p>
+            <div class="inventory-table-wrap" role="region" aria-label="Inventory shortages" tabindex="0">
+                <table class="inventory-table">
+                    <thead><tr><th scope="col">Night</th><th scope="col">Category</th><th scope="col">Usable</th><th scope="col">Stays</th><th scope="col">Reserved</th><th scope="col">Holds</th><th scope="col">Event</th><th scope="col">Maintenance</th><th scope="col">Short by</th></tr></thead>
+                    <tbody>
+                        @foreach (var issue in scan.Shortages)
+                        {
+                            <tr>
+                                <th scope="row">@issue.Day.Date.ToString("ddd, dd MMM")</th>
+                                <td><a asp-action="Index" asp-route-categoryId="@issue.CategoryId" asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")" asp-route-nights="@Model.Nights">@issue.CategoryName</a></td>
+                                <td>@issue.Day.OperationalRooms</td><td>@issue.Day.ActiveStays</td><td>@issue.Day.Reservations</td><td>@issue.Day.Holds</td><td>@issue.Day.EventBlocks</td><td>@issue.Day.MaintenanceBlocks</td>
+                                <td class="inventory-full">@issue.MissingRooms</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}
+
+@if (Model.Error != null)
+{
+    <div class="alert alert-danger" role="alert">@Model.Error</div>
+}
+else if (Model.Categories.Count == 0)
+{
+    <div class="inventory-panel">No active room categories are configured for this property.</div>
+}
+else if (Model.Days.Count == 0)
+{
+    <div class="inventory-panel">No active physical rooms are configured for @categoryName.</div>
+}
+else
+{
+    <div class="inventory-panel">
+        <h2 style="font-size:1.15rem;margin:0 0 5px;">@categoryName</h2>
+        <p class="inventory-note mb-3">Physical rooms minus rooms out of service give usable capacity. Stays, reservations, active holds, event blocks, and approved maintenance blocks consume it for each night. A negative free count needs review.</p>
+        <div class="inventory-table-wrap" role="region" aria-label="Nightly inventory table" tabindex="0">
+            <table class="inventory-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Night</th><th scope="col">Physical</th><th scope="col">Out of service</th>
+                        <th scope="col">Usable</th><th scope="col">In house</th><th scope="col">Reserved</th>
+                        <th scope="col">Holds</th><th scope="col">Event blocks</th><th scope="col">Maintenance</th><th scope="col">Free</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var day in Model.Days)
+                    {
+                        <tr>
+                            <th scope="row">@day.Date.ToString("ddd, dd MMM")</th>
+                            <td>@day.PhysicalRooms</td><td>@day.OutOfServiceRooms</td><td>@day.OperationalRooms</td>
+                            <td>@day.ActiveStays</td><td>@day.Reservations</td><td>@day.Holds</td>
+                            <td>@day.EventBlocks</td><td>@day.MaintenanceBlocks</td>
+                            <td class="@(day.AvailableRooms > 0 ? "inventory-free" : "inventory-full")">@day.AvailableRooms</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="inventory-note mt-3 mb-0">This is a live planning view. Booking still creates a transactional hold before promising a room.</p>
+    </div>
+}

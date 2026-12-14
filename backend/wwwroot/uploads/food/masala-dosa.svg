@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff8e7"/>
+      <stop offset="1" stop-color="#deba7a"/>
+    </linearGradient>
+    <radialGradient id="plate" cx="50%" cy="44%" r="50%">
+      <stop offset="0" stop-color="#fffef8"/>
+      <stop offset=".7" stop-color="#fef5df"/>
+      <stop offset="1" stop-color="#d5a865"/>
+    </radialGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="20" stdDeviation="26" flood-color="#2a1504" flood-opacity=".22"/></filter>
+    <filter id="crepe-shadow"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#8a4e1a" flood-opacity=".28"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <!-- subtle horizon -->
+  <path d="M0 620 C300 570 600 640 1200 590 L1200 750 L0 750 Z" fill="#1a0a02" opacity=".09"/>
+  <!-- banana leaf background suggestion -->
+  <ellipse cx="600" cy="345" rx="280" ry="50" fill="#2d6a28" opacity=".12" transform="rotate(-12 600 345)"/>
+  <!-- plate -->
+  <circle cx="600" cy="345" r="228" fill="url(#plate)" stroke="#fff8e0" stroke-width="16" filter="url(#shadow)"/>
+  <!-- dosa crepe — elongated golden shape -->
+  <ellipse cx="590" cy="348" rx="170" ry="52" fill="#c97d2a" opacity=".95" filter="url(#crepe-shadow)" transform="rotate(-8 590 348)"/>
+  <ellipse cx="590" cy="344" rx="158" ry="44" fill="#e2963d" opacity=".9" transform="rotate(-8 590 344)"/>
+  <!-- crisp texture lines on dosa -->
+  <path d="M468 326 C510 318 570 320 632 330" fill="none" stroke="#b86820" stroke-width="4" opacity=".5"/>
+  <path d="M472 342 C518 334 578 336 640 346" fill="none" stroke="#b86820" stroke-width="3" opacity=".4"/>
+  <path d="M474 358 C520 350 580 352 638 362" fill="none" stroke="#b86820" stroke-width="3" opacity=".4"/>
+  <!-- filling peeping through -->
+  <ellipse cx="578" cy="344" rx="56" ry="24" fill="#f4bc4a" opacity=".85" transform="rotate(-8 578 344)"/>
+  <!-- sambar bowl -->
+  <ellipse cx="730" cy="370" rx="52" ry="44" fill="#9b3210" opacity=".9"/>
+  <ellipse cx="730" cy="360" rx="48" ry="36" fill="#bf4414"/>
+  <ellipse cx="730" cy="355" rx="44" ry="20" fill="#d4531a" opacity=".7"/>
+  <!-- coconut chutney bowl -->
+  <ellipse cx="480" cy="395" rx="44" ry="36" fill="#5a7a3a" opacity=".85"/>
+  <ellipse cx="480" cy="386" rx="40" ry="28" fill="#76a44e"/>
+  <ellipse cx="480" cy="381" rx="36" ry="16" fill="#96c466" opacity=".7"/>
+  <!-- curry leaf garnish -->
+  <ellipse cx="615" cy="290" rx="8" ry="14" fill="#2c6a1a" opacity=".9" transform="rotate(-30 615 290)"/>
+  <ellipse cx="628" cy="285" rx="7" ry="12" fill="#3a8222" opacity=".85" transform="rotate(-18 628 285)"/>
+  <ellipse cx="641" cy="288" rx="6" ry="11" fill="#2c6a1a" opacity=".8" transform="rotate(-6 641 288)"/>
+  <!-- text -->
+  <text x="600" y="636" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="52" fill="#3a2008">Masala Dosa</text>
+  <text x="600" y="688" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#7a6040">SOUTH INDIAN KITCHEN</text>
+</svg>

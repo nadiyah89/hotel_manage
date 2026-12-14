@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff8e8"/>
+      <stop offset="1" stop-color="#e8c060"/>
+    </linearGradient>
+    <linearGradient id="juice" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4a820"/>
+      <stop offset="1" stop-color="#d08010"/>
+    </linearGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#2a1004" flood-opacity=".20"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 618 C300 572 680 642 1200 598 L1200 750 L0 750 Z" fill="#1a1202" opacity=".09"/>
+  <!-- tall juice glass -->
+  <path d="M544 248 L560 428 L640 428 L656 248 Z" fill="#f8f4ee" opacity=".3"/>
+  <path d="M548 248 L562 424 L638 424 L652 248 Z" fill="url(#juice)" opacity=".9"/>
+  <!-- glass highlight -->
+  <path d="M552 280 L552 410" stroke="#ffffff" stroke-width="5" opacity=".2"/>
+  <path d="M558 280 L558 410" stroke="#ffffff" stroke-width="2" opacity=".1"/>
+  <!-- froth / pulp on surface -->
+  <ellipse cx="600" cy="252" rx="54" ry="12" fill="#fcc830" opacity=".85"/>
+  <ellipse cx="600" cy="248" rx="48" ry="9" fill="#fdd840"/>
+  <!-- orange half beside glass -->
+  <circle cx="454" cy="360" r="80" fill="#f0a020"/>
+  <circle cx="454" cy="360" r="72" fill="#f4b030"/>
+  <!-- orange segment lines -->
+  <path d="M454 288 L454 432" stroke="#e8901a" stroke-width="3" opacity=".6"/>
+  <path d="M382 360 L526 360" stroke="#e8901a" stroke-width="3" opacity=".6"/>
+  <path d="M402 314 L506 406" stroke="#e8901a" stroke-width="2.5" opacity=".5"/>
+  <path d="M506 314 L402 406" stroke="#e8901a" stroke-width="2.5" opacity=".5"/>
+  <!-- cut face of orange -->
+  <circle cx="454" cy="360" r="56" fill="#fcc030" opacity=".85"/>
+  <circle cx="454" cy="360" r="18" fill="#f0a820" opacity=".7"/>
+  <!-- straw in glass -->
+  <rect x="622" y="220" width="10" height="220" rx="5" fill="#e8c840"/>
+  <!-- glass rim -->
+  <ellipse cx="600" cy="248" rx="56" ry="13" fill="#e8e0d0" opacity=".6"/>
+  <text x="600" y="626" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="52" fill="#3a2008">Fresh Orange Juice</text>
+  <text x="600" y="678" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#7a5020">BAR &amp; BEVERAGE</text>
+</svg>

@@ -1,0 +1,561 @@
+/* ==========================================================================
+   SHARANNOS MANAGEMENT MODULE — UNIFIED LUXURY DESIGN SYSTEM
+   Atmosphere: Warm Ivory, Travertine, Fluted Walnut, Imperial Burgundy, Satin Brass
+   Scale: Compact Executive (100% Zoom Default, 18px-21px H1, 24px Stats, 13-14px Body)
+   ========================================================================== */
+
+/* Workspace Root Shell */
+.sh-mgmt-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0.75rem 1rem 3rem;
+  box-sizing: border-box;
+  color: var(--sh-text-primary, #1C1815);
+}
+
+/* ==========================================================================
+   1. COMPACT EXECUTIVE HEADER
+   ========================================================================== */
+.sh-mgmt-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.85rem 1.25rem;
+  background: #FFFFFF;
+  border: 1px solid var(--sh-bg-subtle, #EDE6DC);
+  border-radius: 10px;
+  box-shadow: 0 1px 4px rgba(40, 32, 24, 0.03);
+  box-sizing: border-box;
+}
+
+.sh-mgmt-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.sh-mgmt-crest {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--sh-brass-100, #FDF9F0);
+  border: 1px solid var(--sh-brass-300, #E4D3B2);
+  color: var(--sh-brand-burgundy, #590817);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+.sh-mgmt-title-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sh-mgmt-eyebrow {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+  color: var(--sh-brass-600, #7E633B);
+  margin-bottom: 2px;
+}
+
+.sh-mgmt-title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--sh-brand-burgundy, #590817);
+  margin: 0;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.sh-mgmt-meta {
+  font-size: 0.78rem;
+  color: var(--sh-text-secondary, #585047);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.sh-mgmt-meta-sep {
+  color: var(--sh-brass-300, #D2BA96);
+  font-size: 0.65rem;
+}
+
+.sh-mgmt-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* ==========================================================================
+   2. STATS KPI GRID
+   ========================================================================== */
+.sh-mgmt-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem;
+}
+
+.sh-mgmt-stat-card {
+  background: #FFFFFF;
+  border: 1px solid var(--sh-bg-subtle, #EDE6DC);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  box-shadow: 0 1px 3px rgba(40, 32, 24, 0.03);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 72px;
+}
+
+.sh-mgmt-stat-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  color: var(--sh-text-secondary, #585047);
+}
+
+.sh-mgmt-stat-value {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--sh-brand-burgundy, #590817);
+  line-height: 1.15;
+  margin: 3px 0 1px;
+}
+
+.sh-mgmt-stat-note {
+  font-size: 0.73rem;
+  color: var(--sh-text-muted, #8E8478);
+}
+
+/* ==========================================================================
+   3. PANELS & CONTAINERS
+   ========================================================================== */
+.sh-mgmt-panel {
+  background: #FFFFFF;
+  border: 1px solid var(--sh-bg-subtle, #EDE6DC);
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(40, 32, 24, 0.03);
+  overflow: hidden;
+}
+
+.sh-mgmt-panel-header {
+  padding: 0.75rem 1rem;
+  background: #FAF8F5;
+  border-bottom: 1px solid var(--sh-bg-subtle, #EDE6DC);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.sh-mgmt-panel-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--sh-text-primary, #1C1815);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sh-mgmt-panel-body {
+  padding: 1rem;
+}
+
+/* ==========================================================================
+   4. TABLES
+   ========================================================================== */
+.sh-mgmt-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sh-mgmt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.83rem;
+  margin: 0;
+}
+
+.sh-mgmt-table thead th {
+  background: #F4EFEB;
+  color: var(--sh-text-secondary, #585047);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid var(--sh-bg-subtle, #EDE6DC);
+  white-space: nowrap;
+}
+
+.sh-mgmt-table tbody td {
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid var(--sh-bg-subtle, #EDE6DC);
+  vertical-align: middle;
+  color: var(--sh-text-primary, #1C1815);
+}
+
+.sh-mgmt-table tbody tr:hover {
+  background: #FDFBF8;
+}
+
+.sh-mgmt-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* ==========================================================================
+   4B. ROLE & PROPERTY PILL TOGGLES (Zero-Overlap Bulletproof Checkbox Chips)
+   ========================================================================== */
+.sh-role-pill-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  background: #FAF8F5;
+  border: 1px solid var(--sh-bg-subtle, #EDE6DC);
+  border-radius: 8px;
+}
+
+.sh-role-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.45rem !important;
+  padding: 0.35rem 0.65rem !important;
+  background: #FFFFFF !important;
+  border: 1px solid var(--sh-bg-subtle, #EDE6DC) !important;
+  border-radius: 6px !important;
+  font-size: 0.76rem !important;
+  font-weight: 600 !important;
+  color: var(--sh-text-primary, #1C1815) !important;
+  cursor: pointer !important;
+  user-select: none !important;
+  margin: 0 !important;
+  line-height: 1.2 !important;
+  transition: all 0.15s ease !important;
+  box-shadow: 0 1px 2px rgba(40, 32, 24, 0.02) !important;
+}
+
+.sh-role-pill input[type="checkbox"] {
+  position: static !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 14px !important;
+  height: 14px !important;
+  accent-color: var(--sh-brand-burgundy, #590817) !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+}
+
+.sh-role-pill span {
+  word-break: break-word;
+}
+
+.sh-role-pill:hover {
+  border-color: var(--sh-brand-gold, #C69654) !important;
+  background: #FDFBF8 !important;
+}
+
+.sh-role-pill:focus-within {
+  outline: 2px solid var(--sh-brand-gold, #C69654) !important;
+  outline-offset: 1px;
+}
+
+.sh-role-pill input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--sh-brand-burgundy, #590817) !important;
+  outline-offset: 2px;
+}
+
+.sh-role-pill.selected,
+.sh-role-pill:has(input[type="checkbox"]:checked) {
+  background: #FDF7EF !important;
+  border-color: var(--sh-brand-gold, #C69654) !important;
+  color: var(--sh-brand-burgundy, #590817) !important;
+}
+
+/* ==========================================================================
+   5. BUTTONS
+   ========================================================================== */
+.sh-mgmt-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.95rem;
+  background: var(--sh-brand-burgundy, #590817);
+  color: #FFFFFF !important;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  border: 1px solid var(--sh-brand-burgundy, #590817);
+  border-radius: 6px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+  box-shadow: 0 1px 3px rgba(89, 8, 23, 0.15);
+}
+
+.sh-mgmt-btn-primary:hover {
+  background: var(--sh-brand-burgundy-hover, #721422);
+  border-color: var(--sh-brand-burgundy-hover, #721422);
+  color: #FFFFFF !important;
+}
+
+.sh-mgmt-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.85rem;
+  background: #FFFFFF;
+  color: var(--sh-text-primary, #1C1815) !important;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid var(--sh-bg-subtle, #EDE6DC);
+  border-radius: 6px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+}
+
+.sh-mgmt-btn-secondary:hover {
+  background: #F4EFEB;
+  border-color: var(--sh-brass-300, #D2BA96);
+  color: var(--sh-brand-burgundy, #590817) !important;
+}
+
+.sh-mgmt-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.85rem;
+  background: #FFF5F5;
+  color: #BE123C !important;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid rgba(190, 18, 60, 0.25);
+  border-radius: 6px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+}
+
+.sh-mgmt-btn-danger:hover {
+  background: #FFE4E6;
+  border-color: #BE123C;
+}
+
+/* ==========================================================================
+   6. BADGES & PILLS
+   ========================================================================== */
+.sh-mgmt-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.sh-mgmt-badge-success {
+  background: var(--sh-state-available-bg, #EAF7EE);
+  color: var(--sh-state-available, #15803D);
+  border: 1px solid var(--sh-state-available-border, rgba(21, 128, 61, 0.25));
+}
+
+.sh-mgmt-badge-warning {
+  background: var(--sh-state-dirty-bg, #FEF3C7);
+  color: var(--sh-state-dirty, #B45309);
+  border: 1px solid var(--sh-state-dirty-border, rgba(180, 83, 9, 0.25));
+}
+
+.sh-mgmt-badge-danger {
+  background: var(--sh-state-maintenance-bg, #FFE4E6);
+  color: var(--sh-state-maintenance, #BE123C);
+  border: 1px solid var(--sh-state-maintenance-border, rgba(190, 18, 60, 0.25));
+}
+
+.sh-mgmt-badge-info {
+  background: var(--sh-state-occupied-bg, #EFF4FE);
+  color: var(--sh-state-occupied, #1E40AF);
+  border: 1px solid var(--sh-state-occupied-border, rgba(30, 64, 175, 0.25));
+}
+
+.sh-mgmt-badge-neutral {
+  background: #F4EFEB;
+  color: var(--sh-text-secondary, #585047);
+  border: 1px solid var(--sh-bg-subtle, #EDE6DC);
+}
+
+.sh-mgmt-badge-gold {
+  background: var(--sh-brass-100, #FDF9F0);
+  color: var(--sh-brass-800, #4B391F);
+  border: 1px solid var(--sh-brass-300, #D2BA96);
+}
+
+/* ==========================================================================
+   7. TOOLBARS & FORM CONTROLS
+   ========================================================================== */
+.sh-mgmt-toolbar {
+  padding: 0.65rem 0.85rem;
+  background: #FFFFFF;
+  border: 1px solid var(--sh-bg-subtle, #EDE6DC);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.sh-mgmt-input,
+.sh-mgmt-select {
+  border: 1px solid var(--sh-bg-subtle, #EDE6DC);
+  border-radius: 6px;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.82rem;
+  color: var(--sh-text-primary, #1C1815);
+  background: #FFFFFF;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.sh-mgmt-input:focus,
+.sh-mgmt-select:focus {
+  border-color: var(--sh-brand-gold, #C69654);
+  box-shadow: 0 0 0 2px rgba(198, 150, 84, 0.15);
+}
+
+/* ==========================================================================
+   8. ALERTS & CALLOUTS
+   ========================================================================== */
+.sh-mgmt-alert {
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.sh-mgmt-alert-success {
+  background: #EAF7EE;
+  border: 1px solid rgba(21, 128, 61, 0.25);
+  color: #15803D;
+}
+
+.sh-mgmt-alert-warning {
+  background: #FEF3C7;
+  border: 1px solid rgba(180, 83, 9, 0.25);
+  color: #92400E;
+}
+
+.sh-mgmt-alert-danger {
+  background: #FFE4E6;
+  border: 1px solid rgba(190, 18, 60, 0.25);
+  color: #BE123C;
+}
+
+.sh-mgmt-alert-info {
+  background: #EFF4FE;
+  border: 1px solid rgba(30, 64, 175, 0.25);
+  color: #1E40AF;
+}
+
+/* ==========================================================================
+   9. EMPTY STATES
+   ========================================================================== */
+.sh-mgmt-empty {
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  color: var(--sh-text-muted, #8E8478);
+}
+
+.sh-mgmt-empty-icon {
+  font-size: 2rem;
+  color: var(--sh-brass-400, #BC9E73);
+  margin-bottom: 0.25rem;
+}
+
+.sh-mgmt-empty-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--sh-text-primary, #1C1815);
+  margin: 0;
+}
+
+.sh-mgmt-empty-desc {
+  font-size: 0.82rem;
+  max-width: 440px;
+  margin: 0;
+  line-height: 1.45;
+}
+
+/* ==========================================================================
+   10. RESPONSIVE ADAPTATIONS
+   ========================================================================== */
+@media (max-width: 768px) {
+  .sh-mgmt-workspace {
+    padding: 0.5rem 0.65rem 2rem;
+    gap: 0.75rem;
+  }
+
+  .sh-mgmt-header {
+    padding: 0.75rem 0.85rem;
+  }
+
+  .sh-mgmt-crest {
+    width: 36px;
+    height: 36px;
+    font-size: 1.05rem;
+  }
+
+  .sh-mgmt-title {
+    font-size: 1.15rem;
+  }
+
+  .sh-mgmt-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .sh-mgmt-stat-value {
+    font-size: 1.25rem;
+  }
+
+  .sh-mgmt-btn-primary,
+  .sh-mgmt-btn-secondary {
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 480px) {
+  .sh-mgmt-stats {
+    grid-template-columns: 1fr;
+  }
+}

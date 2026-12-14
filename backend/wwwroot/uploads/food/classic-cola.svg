@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f4f4f8"/>
+      <stop offset="1" stop-color="#b8b8c8"/>
+    </linearGradient>
+    <linearGradient id="cola" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a1a08"/>
+      <stop offset="1" stop-color="#0a0804"/>
+    </linearGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#0a0804" flood-opacity=".22"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 618 C300 572 680 642 1200 598 L1200 750 L0 750 Z" fill="#0a0a08" opacity=".08"/>
+  <!-- cola can shape -->
+  <rect x="540" y="234" width="120" height="194" rx="18" fill="#e82020" opacity=".95"/>
+  <rect x="544" y="238" width="112" height="186" rx="14" fill="#f02828"/>
+  <!-- can top -->
+  <ellipse cx="600" cy="234" rx="62" ry="16" fill="#d01818" filter="url(#shadow)"/>
+  <ellipse cx="600" cy="228" rx="56" ry="12" fill="#e82020"/>
+  <!-- can bottom -->
+  <ellipse cx="600" cy="428" rx="62" ry="16" fill="#c01010"/>
+  <ellipse cx="600" cy="432" rx="56" ry="12" fill="#d01818"/>
+  <!-- brand label area (white stripe) -->
+  <rect x="544" y="290" width="112" height="88" rx="4" fill="#ffffff" opacity=".15"/>
+  <!-- logo circle -->
+  <circle cx="600" cy="334" r="32" fill="#ffffff" opacity=".18"/>
+  <!-- fizz bubbles rising -->
+  <circle cx="570" cy="260" r="5" fill="#ffffff" opacity=".4"/>
+  <circle cx="590" cy="250" r="4" fill="#ffffff" opacity=".35"/>
+  <circle cx="610" cy="258" r="4.5" fill="#ffffff" opacity=".38"/>
+  <circle cx="628" cy="248" r="3.5" fill="#ffffff" opacity=".35"/>
+  <!-- can highlight -->
+  <path d="M548 256 L548 420" stroke="#ffffff" stroke-width="5" opacity=".2"/>
+  <path d="M556 256 L556 420" stroke="#ffffff" stroke-width="2" opacity=".1"/>
+  <!-- ring pull on top -->
+  <ellipse cx="600" cy="218" rx="14" ry="6" fill="#d8d8d0" opacity=".8"/>
+  <path d="M608 218 C614 214 618 210 616 206 C614 202 608 202 606 206" fill="none" stroke="#d8d8d0" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+  <!-- ice cubes beside -->
+  <rect x="440" y="330" width="50" height="50" rx="8" fill="#d8f0f4" opacity=".8" transform="rotate(12 465 355)"/>
+  <rect x="460" y="360" width="44" height="44" rx="8" fill="#d8f0f4" opacity=".7" transform="rotate(-5 482 382)"/>
+  <text x="600" y="628" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="52" fill="#1a1a18">Classic Cola</text>
+  <text x="600" y="680" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#5a5a58">BAR &amp; BEVERAGE</text>
+</svg>

@@ -1,0 +1,340 @@
+<link rel="stylesheet" href="~/css/sharannos-finance.css" asp-append-version="true" />
+<!-- =========================================================================
+     SLIDE-OVER CASHIERING DRAWER & BACKDROP
+     ========================================================================= -->
+<div class="sh-drawer-backdrop" id="folioDrawerBackdrop" onclick="closeFolioDrawer()"></div>
+<div class="sh-fin-drawer" id="folioDrawer">
+    <div id="folioDrawerContent" style="height: 100%; display: flex; flex-direction: column;">
+        <div style="padding: 2rem; text-align: center; color: #8C7D73;">
+            <i class="fa fa-spinner fa-spin fa-2x"></i>
+            <p style="margin-top: 0.5rem;">Loading guest folio ledger...</p>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================================================
+     CASHIERING PAYMENT MODAL
+     ========================================================================= -->
+<div class="sh-fin-modal-overlay" id="paymentModal">
+    <div class="sh-fin-modal-card">
+        <div class="sh-modal-header">
+            <h3 class="sh-modal-title"><i class="fa fa-credit-card"></i> Record Cashiering Payment</h3>
+            <button type="button" class="sh-drawer-close-btn" onclick="closePaymentModal()">&times;</button>
+        </div>
+        <form id="recordPaymentForm" onsubmit="submitPayment(event)">
+            @Html.AntiForgeryToken()
+            <input type="hidden" id="payStayId" name="StayId" />
+            <input type="hidden" id="payFolioId" name="FolioId" />
+            <input type="hidden" id="payIdempotencyKey" name="IdempotencyKey" />
+
+            <div class="sh-modal-body">
+                <div style="background: var(--sh-fin-card-bg-subtle); padding: 0.75rem 1rem; border-radius: 5px; border: 1px solid var(--sh-fin-border);">
+                    <div style="font-size: 0.72rem; text-transform: uppercase; color: #8C7D73; font-weight: 700;">Resident Stay</div>
+                    <div style="font-size: 0.95rem; font-weight: 700; color: var(--sh-fin-walnut);" id="payGuestRoomLabel"></div>
+                    <div style="font-size: 0.8rem; color: var(--sh-fin-burgundy); margin-top: 0.2rem;" id="payBalanceDueLabel"></div>
+                </div>
+
+                <div class="sh-form-group">
+                    <label class="sh-form-label">Payment Tender Method *</label>
+                    <select id="payMethod" name="Method" class="sh-form-control" required onchange="handlePaymentMethodChange()">
+                        <option value="Cash">Cash (Physical Cash Inflow)</option>
+                        <option value="Card">Card (Credit / Debit Terminal)</option>
+                        <option value="UPI">UPI (QR / Instant Merchant Transfer)</option>
+                        <option value="BankTransfer">Bank Transfer (NEFT / RTGS / Wire)</option>
+                    </select>
+                </div>
+
+                <div class="sh-form-group">
+                    <label class="sh-form-label">Payment Amount (₹) *</label>
+                    <input type="number" step="0.01" min="0.01" id="payAmount" name="Amount" class="sh-form-control" required />
+                </div>
+
+                <div class="sh-form-group" id="payRefGroup" style="display: none;">
+                    <label class="sh-form-label">Transaction Reference / UTR / Approval Code *</label>
+                    <input type="text" id="payReference" name="Reference" class="sh-form-control" placeholder="e.g. UPI-12345678 or POS-AUTH-9876" />
+                </div>
+            </div>
+
+            <div class="sh-modal-footer">
+                <button type="button" class="sh-fin-btn sh-fin-btn-outline" onclick="closePaymentModal()">Cancel</button>
+                <button type="submit" id="btnSubmitPayment" class="sh-fin-btn sh-fin-btn-burgundy">
+                    <i class="fa fa-check"></i> Post Settlement Payment
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- =========================================================================
+     VOID CHARGE MODAL (ADMIN / MANAGER ONLY)
+     ========================================================================= -->
+<div class="sh-fin-modal-overlay" id="voidModal">
+    <div class="sh-fin-modal-card">
+        <div class="sh-modal-header" style="background: #B71C1C;">
+            <h3 class="sh-modal-title"><i class="fa fa-ban"></i> Void Ledger Charge</h3>
+            <button type="button" class="sh-drawer-close-btn" onclick="closeVoidModal()">&times;</button>
+        </div>
+        <form id="voidChargeForm" onsubmit="submitVoid(event)">
+            @Html.AntiForgeryToken()
+            <input type="hidden" id="voidFolioItemId" name="FolioItemId" />
+
+            <div class="sh-modal-body">
+                <div style="background: #FFEBEE; padding: 0.75rem 1rem; border-radius: 5px; border: 1px solid #FFCDD2; color: #B71C1C; font-size: 0.82rem;">
+                    <strong>Audit Warning:</strong> This posting will be permanently marked as VOIDED in the audit trail. Charges are never physically erased.
+                </div>
+
+                <div style="font-weight: 600; color: var(--sh-fin-walnut); font-size: 0.9rem;" id="voidItemDescLabel"></div>
+
+                <div class="sh-form-group">
+                    <label class="sh-form-label">Mandatory Void Reason *</label>
+                    <textarea id="voidReason" name="Reason" class="sh-form-control" rows="3" required placeholder="Explain why this charge is being voided (e.g. Billed to wrong room, Manager goodwill)..."></textarea>
+                </div>
+            </div>
+
+            <div class="sh-modal-footer">
+                <button type="button" class="sh-fin-btn sh-fin-btn-outline" onclick="closeVoidModal()">Cancel</button>
+                <button type="submit" id="btnSubmitVoid" class="sh-fin-btn" style="background: #B71C1C; color: #FFFFFF;">
+                    <i class="fa fa-ban"></i> Confirm Auditable Void
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- =========================================================================
+     APPLY DISCOUNT MODAL (ADMIN / MANAGER ONLY)
+     ========================================================================= -->
+<div class="sh-fin-modal-overlay" id="discountModal">
+    <div class="sh-fin-modal-card">
+        <div class="sh-modal-header">
+            <h3 class="sh-modal-title"><i class="fa fa-tag"></i> Apply Commercial Discount</h3>
+            <button type="button" class="sh-drawer-close-btn" onclick="closeDiscountModal()">&times;</button>
+        </div>
+        <form id="applyDiscountForm" onsubmit="submitDiscount(event)">
+            @Html.AntiForgeryToken()
+            <input type="hidden" id="discFolioId" name="FolioId" />
+
+            <div class="sh-modal-body">
+                <div class="sh-form-group">
+                    <label class="sh-form-label">Discount Amount (₹) *</label>
+                    <input type="number" step="0.01" min="0.01" id="discAmount" name="DiscountAmount" class="sh-form-control" required />
+                </div>
+
+                <div class="sh-form-group">
+                    <label class="sh-form-label">Commercial Justification *</label>
+                    <textarea id="discReason" name="Reason" class="sh-form-control" rows="3" required placeholder="e.g. VIP Club Member 10% discount, Service recovery waiver..."></textarea>
+                </div>
+            </div>
+
+            <div class="sh-modal-footer">
+                <button type="button" class="sh-fin-btn sh-fin-btn-outline" onclick="closeDiscountModal()">Cancel</button>
+                <button type="submit" id="btnSubmitDiscount" class="sh-fin-btn sh-fin-btn-primary">
+                    <i class="fa fa-check"></i> Apply Discount
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+<script>
+    // 2. Slide-Over Folio Drawer
+    let currentOpenStayId = 0;
+    let currentOpenFolioId = 0;
+
+    let folioRequest = null;
+    let folioRevision = 0;
+    function openFolioDrawerByStay(stayId) {
+        const id = Number(stayId);
+        if (!Number.isSafeInteger(id) || id <= 0) return;
+        currentOpenStayId = id;
+        const revision = ++folioRevision;
+        if (folioRequest) folioRequest.abort();
+        folioRequest = new AbortController();
+        const content = document.getElementById('folioDrawerContent');
+        document.getElementById('folioDrawerBackdrop').classList.add('active');
+        document.getElementById('folioDrawer').classList.add('active');
+        content.innerHTML = '<div style="padding:3rem;text-align:center;"><i class="fa fa-spinner fa-spin"></i> Loading guest folio ledger...</div>';
+        return fetch('/Finance/FolioDrawerByStay?stayId=' + encodeURIComponent(id), {
+            signal: folioRequest.signal, credentials: 'same-origin'
+        }).then(res => {
+            if (!res.ok || res.redirected) throw new Error('Folio unavailable or access denied.');
+            return res.text();
+        }).then(html => {
+            if (revision === folioRevision && currentOpenStayId === id) content.innerHTML = html;
+        }).catch(err => {
+            if (err.name !== 'AbortError' && revision === folioRevision) content.textContent = 'Could not load this stay folio. Close and retry.';
+        });
+    }
+
+    function closeFolioDrawer() {
+        ++folioRevision;
+        if (folioRequest) folioRequest.abort();
+        currentOpenStayId = 0;
+        document.getElementById('folioDrawerBackdrop').classList.remove('active');
+        document.getElementById('folioDrawer').classList.remove('active');
+    }
+
+    // 3. Payment Modal Handling
+    function openPaymentModal(stayId, folioId, balance, guestName, roomName) {
+        document.getElementById('payStayId').value = stayId;
+        document.getElementById('payFolioId').value = folioId;
+        document.getElementById('payAmount').value = balance > 0 ? balance.toFixed(2) : '';
+        document.getElementById('payAmount').max = balance > 0 ? balance.toFixed(2) : '';
+        document.getElementById('payGuestRoomLabel').textContent = `${guestName} · ${roomName}`;
+        document.getElementById('payBalanceDueLabel').textContent = `Current Balance Due: ₹${balance.toFixed(2)}`;
+        document.getElementById('payIdempotencyKey').value = 'pmt-' + Date.now() + '-' + Math.random().toString(36).substring(2, 8);
+        document.getElementById('payReference').value = '';
+
+        handlePaymentMethodChange();
+        document.getElementById('paymentModal').classList.add('active');
+    }
+
+    function closePaymentModal() {
+        document.getElementById('paymentModal').classList.remove('active');
+    }
+
+    function handlePaymentMethodChange() {
+        const method = document.getElementById('payMethod').value;
+        const refGroup = document.getElementById('payRefGroup');
+        const refInput = document.getElementById('payReference');
+
+        if (method === 'Cash') {
+            refGroup.style.display = 'none';
+            refInput.removeAttribute('required');
+        } else {
+            refGroup.style.display = 'flex';
+            refInput.setAttribute('required', 'required');
+        }
+    }
+
+    function submitPayment(e) {
+        e.preventDefault();
+        const btn = document.getElementById('btnSubmitPayment');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Posting...';
+
+        const form = document.getElementById('recordPaymentForm');
+        const formData = new FormData(form);
+
+        fetch('/Finance/RecordPayment', {
+            method: 'POST',
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa fa-check"></i> Post Settlement Payment';
+            if (data.success) {
+                closePaymentModal();
+                // Refresh drawer
+                if (currentOpenStayId > 0) {
+                    openFolioDrawerByStay(currentOpenStayId);
+                }
+                // Reload main page numbers after brief pause
+                if (document.getElementById('guestLedgerSearch')) {
+                    setTimeout(() => { window.location.reload(); }, 1200);
+                }
+            } else {
+                alert(data.message || 'Payment recording failed.');
+            }
+        })
+        .catch(err => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa fa-check"></i> Post Settlement Payment';
+            alert('Error communicating with server: ' + err.message);
+        });
+    }
+
+    // 4. Void Modal
+    function openVoidModal(itemId, desc) {
+        document.getElementById('voidFolioItemId').value = itemId;
+        document.getElementById('voidItemDescLabel').textContent = desc;
+        document.getElementById('voidReason').value = '';
+        document.getElementById('voidModal').classList.add('active');
+    }
+
+    function closeVoidModal() {
+        document.getElementById('voidModal').classList.remove('active');
+    }
+
+    function submitVoid(e) {
+        e.preventDefault();
+        const btn = document.getElementById('btnSubmitVoid');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Processing...';
+
+        const form = document.getElementById('voidChargeForm');
+        const formData = new FormData(form);
+
+        fetch('/Finance/VoidCharge', {
+            method: 'POST',
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa fa-ban"></i> Confirm Auditable Void';
+            if (data.success) {
+                closeVoidModal();
+                if (currentOpenStayId > 0) {
+                    openFolioDrawerByStay(currentOpenStayId);
+                }
+            } else {
+                alert(data.message || 'Void failed.');
+            }
+        })
+        .catch(err => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa fa-ban"></i> Confirm Auditable Void';
+            alert('Error: ' + err.message);
+        });
+    }
+
+    // 5. Discount Modal
+    function openDiscountModal(folioId) {
+        document.getElementById('discFolioId').value = folioId;
+        document.getElementById('discAmount').value = '';
+        document.getElementById('discReason').value = '';
+        document.getElementById('discountModal').classList.add('active');
+    }
+
+    function closeDiscountModal() {
+        document.getElementById('discountModal').classList.remove('active');
+    }
+
+    function submitDiscount(e) {
+        e.preventDefault();
+        const btn = document.getElementById('btnSubmitDiscount');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Processing...';
+
+        const form = document.getElementById('applyDiscountForm');
+        const formData = new FormData(form);
+
+        fetch('/Finance/ApplyDiscount', {
+            method: 'POST',
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa fa-check"></i> Apply Discount';
+            if (data.success) {
+                closeDiscountModal();
+                if (currentOpenStayId > 0) {
+                    openFolioDrawerByStay(currentOpenStayId);
+                }
+            } else {
+                alert(data.message || 'Discount application failed.');
+            }
+        })
+        .catch(err => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa fa-check"></i> Apply Discount';
+            alert('Error: ' + err.message);
+        });
+    }
+
+
+</script>

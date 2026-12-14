@@ -1,0 +1,161 @@
+@{
+    Layout = "~/Views/Shared/_PalaceLayout.cshtml";
+    ViewData["Title"] = "Rooms & Suites — Sharann, Udaipur";
+    ViewData["Description"] = "Explore the configured guest room and suite categories at Sharann, Udaipur. Authentic architecture, tranquil courtyard vistas, and dedicated care.";
+}
+
+<main class="sp-page" data-public-site>
+    <section class="sp-hero-cinematic" style="height: 50vh; min-height: 420px;">
+        <div class="sp-hero-cinematic__media">
+            <img src="/uploads/palace/public/sharann-suite-gallery.png" alt="Sharann Suite Gallery" class="is-active" />
+        </div>
+        <div class="sp-hero-cinematic__overlay"></div>
+        <div class="sp-hero-cinematic__content sp-reveal">
+            <div class="sp-hero-cinematic__badge">
+                <span>Accommodations</span> &bull; <span>Configured Categories</span>
+            </div>
+            <h1 class="sp-hero-cinematic__title" style="font-size: clamp(34px, 5vw, 68px);">Rooms &amp; Suites</h1>
+            <p class="sp-hero-cinematic__lead">
+                Thoughtfully appointed spaces blending regional character with modern comfort.
+            </p>
+        </div>
+    </section>
+
+    <section class="sp-section" aria-label="Room Categories">
+        <div style="max-width: 1280px; margin: 0 auto;">
+            <div class="sp-suites-grid">
+                <!-- 1. Deluxe Palace Room -->
+                <article class="sp-suite-card sp-reveal">
+                    <div class="sp-suite-card__media">
+                        <img src="/uploads/palace/public/sharann-suite-bedroom.png" alt="Deluxe Palace Room" loading="lazy" />
+                        <span class="sp-suite-card__badge">Courtyard Garden</span>
+                    </div>
+                    <div class="sp-suite-card__body">
+                        <div class="sp-suite-card__meta">
+                            <span>42 SQM (450 SQFT)</span> &bull; <span>King Bed</span> &bull; <span>Non-Smoking</span>
+                        </div>
+                        <h3 class="sp-suite-card__title">Deluxe Palace Room</h3>
+                        <p class="sp-suite-card__desc">
+                            Sumptuous sanctuary featuring heritage Rajasthani jharokha architecture, carved teak furnishings, and tranquil courtyard vistas.
+                        </p>
+                        <div class="sp-suite-card__footer">
+                            <div class="sp-suite-card__price">
+                                <span>From</span>
+                                <strong>&#8377; 42,000 / Night</strong>
+                            </div>
+                            <a asp-controller="Palace" asp-action="Contact" class="sp-button" style="padding: 10px 18px; font-size: 11px;">
+                                <span>Inquire</span>
+                            </a>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- 2. Premier Heritage Chamber -->
+                <article class="sp-suite-card sp-reveal">
+                    <div class="sp-suite-card__media">
+                        <img src="/uploads/palace/public/sharann-suite-lounge.png" alt="Premier Heritage Chamber" loading="lazy" />
+                        <span class="sp-suite-card__badge">Palace Gardens</span>
+                    </div>
+                    <div class="sp-suite-card__body">
+                        <div class="sp-suite-card__meta">
+                            <span>60 SQM (650 SQFT)</span> &bull; <span>King Bed</span> &bull; <span>Non-Smoking</span>
+                        </div>
+                        <h3 class="sp-suite-card__title">Premier Heritage Chamber</h3>
+                        <p class="sp-suite-card__desc">
+                            Expansive chamber overlooking illuminated gardens with authentic hand-painted accents and elegant marble bathroom finishes.
+                        </p>
+                        <div class="sp-suite-card__footer">
+                            <div class="sp-suite-card__price">
+                                <span>From</span>
+                                <strong>&#8377; 75,000 / Night</strong>
+                            </div>
+                            <a asp-controller="Palace" asp-action="Contact" class="sp-button" style="padding: 10px 18px; font-size: 11px;">
+                                <span>Inquire</span>
+                            </a>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- 3. Royal Palace Suite -->
+                <article class="sp-suite-card sp-reveal">
+                    <div class="sp-suite-card__media">
+                        <img src="/uploads/palace/public/sharann-terrace-breakfast.png" alt="Royal Palace Suite" loading="lazy" />
+                        <span class="sp-suite-card__badge">Lake Panorama</span>
+                    </div>
+                    <div class="sp-suite-card__body">
+                        <div class="sp-suite-card__meta">
+                            <span>107 SQM (1,150 SQFT)</span> &bull; <span>King Bed</span> &bull; <span>Club Eligible</span>
+                        </div>
+                        <h3 class="sp-suite-card__title">Royal Palace Suite</h3>
+                        <p class="sp-suite-card__desc">
+                            Majestic suite with separate receiving parlor, royal diwan seating, water panorama, and dedicated butler service.
+                        </p>
+                        <div class="sp-suite-card__footer">
+                            <div class="sp-suite-card__price">
+                                <span>From</span>
+                                <strong>&#8377; 125,000 / Night</strong>
+                            </div>
+                            <a asp-controller="Palace" asp-action="Contact" class="sp-button" style="padding: 10px 18px; font-size: 11px;">
+                                <span>Inquire</span>
+                            </a>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- 4. Jodhpur Terrace Suite -->
+                <article class="sp-suite-card sp-reveal">
+                    <div class="sp-suite-card__media">
+                        <img src="/uploads/palace/public/sharann-pool-pavilion.png" alt="Jodhpur Terrace Suite" loading="lazy" />
+                        <span class="sp-suite-card__badge">Sunset Panorama</span>
+                    </div>
+                    <div class="sp-suite-card__body">
+                        <div class="sp-suite-card__meta">
+                            <span>85 SQM (920 SQFT)</span> &bull; <span>King Bed</span> &bull; <span>Private Terrace</span>
+                        </div>
+                        <h3 class="sp-suite-card__title">Jodhpur Terrace Suite</h3>
+                        <p class="sp-suite-card__desc">
+                            Spacious terrace suite with private stone pavilion, open-sky plunge tub, and sweeping views of western sunsets.
+                        </p>
+                        <div class="sp-suite-card__footer">
+                            <div class="sp-suite-card__price">
+                                <span>From</span>
+                                <strong>&#8377; 98,000 / Night</strong>
+                            </div>
+                            <a asp-controller="Palace" asp-action="Contact" class="sp-button" style="padding: 10px 18px; font-size: 11px;">
+                                <span>Inquire</span>
+                            </a>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- 5. Grand Presidential Residence -->
+                <article class="sp-suite-card sp-reveal">
+                    <div class="sp-suite-card__media">
+                        <img src="/uploads/palace/public/sharann-marble-bath.png" alt="Grand Presidential Residence" loading="lazy" />
+                        <span class="sp-suite-card__badge">Panoramic Residence</span>
+                    </div>
+                    <div class="sp-suite-card__body">
+                        <div class="sp-suite-card__meta">
+                            <span>260 SQM (2,800 SQFT)</span> &bull; <span>Multi-Bedroom</span> &bull; <span>Formal Salon</span>
+                        </div>
+                        <h3 class="sp-suite-card__title">Grand Presidential Residence</h3>
+                        <p class="sp-suite-card__desc">
+                            Multi-bedroom residence with private entry, formal dining salon, and expansive panoramic viewing gallery.
+                        </p>
+                        <div class="sp-suite-card__footer">
+                            <div class="sp-suite-card__price">
+                                <span>From</span>
+                                <strong>&#8377; 350,000 / Night</strong>
+                            </div>
+                            <a asp-controller="Palace" asp-action="Contact" class="sp-button" style="padding: 10px 18px; font-size: 11px;">
+                                <span>Inquire</span>
+                            </a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <partial name="_PalaceFooter" />
+</main>

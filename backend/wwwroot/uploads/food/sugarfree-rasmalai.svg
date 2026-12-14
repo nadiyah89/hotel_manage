@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff8f2"/>
+      <stop offset="1" stop-color="#d8c0a0"/>
+    </linearGradient>
+    <radialGradient id="plate" cx="50%" cy="44%" r="50%">
+      <stop offset="0" stop-color="#fffef8"/>
+      <stop offset=".65" stop-color="#fef8ee"/>
+      <stop offset="1" stop-color="#d8cca0"/>
+    </radialGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="20" stdDeviation="26" flood-color="#1a1004" flood-opacity=".18"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 622 C300 578 680 648 1200 604 L1200 750 L0 750 Z" fill="#1a1202" opacity=".09"/>
+  <circle cx="600" cy="345" r="228" fill="url(#plate)" stroke="#fdfaf2" stroke-width="16" filter="url(#shadow)"/>
+  <!-- rasmalai in saffron milk -->
+  <!-- saffron milk pool -->
+  <ellipse cx="600" cy="368" rx="178" ry="110" fill="#e8b830" opacity=".85"/>
+  <ellipse cx="598" cy="354" rx="164" ry="96" fill="#f0c840"/>
+  <ellipse cx="596" cy="342" rx="144" ry="80" fill="#f8dc58" opacity=".7"/>
+  <!-- two rasmalai discs -->
+  <ellipse cx="536" cy="330" rx="72" ry="48" fill="#fefaf2" opacity=".95"/>
+  <ellipse cx="536" cy="324" rx="66" ry="42" fill="#fffef8"/>
+  <ellipse cx="664" cy="330" rx="72" ry="48" fill="#fefaf2" opacity=".95"/>
+  <ellipse cx="664" cy="324" rx="66" ry="42" fill="#fffef8"/>
+  <!-- saffron strands on rasmalai -->
+  <path d="M514 316 C520 310 552 310 558 316" fill="none" stroke="#e8a010" stroke-width="2.5" opacity=".9" stroke-linecap="round"/>
+  <path d="M514 322 C518 316 542 316 548 320" fill="none" stroke="#e8a010" stroke-width="2" opacity=".8" stroke-linecap="round"/>
+  <path d="M642 316 C648 310 680 310 686 316" fill="none" stroke="#e8a010" stroke-width="2.5" opacity=".9" stroke-linecap="round"/>
+  <!-- pistachio slices on rasmalai -->
+  <ellipse cx="530" cy="310" rx="7" ry="4" fill="#4a7820" opacity=".85" transform="rotate(-15 530 310)"/>
+  <ellipse cx="544" cy="306" rx="7" ry="4" fill="#4a7820" opacity=".8" transform="rotate(10 544 306)"/>
+  <ellipse cx="658" cy="310" rx="7" ry="4" fill="#4a7820" opacity=".85" transform="rotate(-10 658 310)"/>
+  <ellipse cx="672" cy="306" rx="7" ry="4" fill="#4a7820" opacity=".8" transform="rotate(15 672 306)"/>
+  <!-- stevia label indicator (S mark) -->
+  <circle cx="598" cy="280" r="20" fill="#e8f8e8" opacity=".9"/>
+  <text x="598" y="286" text-anchor="middle" font-family="Georgia, serif" font-size="20" fill="#2a6020" font-weight="bold">S</text>
+  <text x="598" y="636" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="52" fill="#3a2808">Sugar-Free Rasmalai</text>
+  <text x="598" y="688" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#7a5828">PASTRY ATELIER</text>
+</svg>

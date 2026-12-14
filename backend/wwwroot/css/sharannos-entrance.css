@@ -1,0 +1,684 @@
+/* ==========================================================================
+   SHARANNOS MASTER CINEMATIC ARRIVAL & BRAND SYSTEM
+   Directive: Imperial Burgundy (#590817), Warm Ivory (#FAF8F5), Warm Beige (#F4EFEB),
+   Restrained Brass (#C69654), Editorial Typography, Living Courtyard Motion.
+   ========================================================================== */
+
+/* 1. Global Viewport Containment */
+html, body {
+  width: 100%;
+  max-width: 100%;
+  min-height: 100dvh;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow-x: hidden !important;
+  background-color: #FAF8F5;
+  color: #1C1815;
+  font-family: var(--sh-font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+/* 2. Cinematic Stage Container */
+.sh-cinematic-stage {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background-color: #FAF8F5;
+  display: flex;
+}
+
+/* Persistent Discreet Skip / Esc Action */
+.sh-skip-transition-btn {
+  position: fixed;
+  top: 24px;
+  right: 28px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(250, 248, 245, 0.94);
+  border: 1px solid #D6CEBF;
+  padding: 7px 14px;
+  border-radius: 9999px;
+  color: #5C554E;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(46, 36, 26, 0.08);
+  transition: background 180ms ease, color 180ms ease, border-color 180ms ease, transform 180ms ease;
+  backdrop-filter: blur(10px);
+}
+.sh-skip-transition-btn:hover {
+  background: #FFFFFF;
+  color: #590817;
+  border-color: #C69654;
+  transform: translateX(2px);
+}
+.sh-skip-transition-btn kbd {
+  background: #EFE9DF;
+  color: #7A7269;
+  border: 1px solid #D6CEBF;
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 9.5px;
+  font-family: inherit;
+}
+
+/* ==========================================================================
+   MASTER SPLIT-SCREEN VIEWPORT GRID (DESKTOP)
+   66% Left Cinematic Arrival Environment | 34% Right Authentication Zone
+   ========================================================================== */
+.sh-login-viewport-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 66fr) minmax(360px, 34fr);
+  width: 100%;
+  height: 100%;
+  min-height: 100dvh;
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   LEFT COLUMN: LIVING HOTEL ARRIVAL COURTYARD
+   ========================================================================== */
+.sh-arrival-hero-col {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #1A1410;
+  z-index: 1;
+}
+
+.sh-arrival-backdrop-wrapper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  transform-origin: center center;
+  transition: transform 2200ms cubic-bezier(0.25, 1, 0.5, 1), filter 1800ms ease;
+}
+
+.sh-arrival-bg-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  display: block;
+  filter: brightness(0.99) contrast(1.01);
+}
+
+/* Atmospheric Gradients */
+.sh-arrival-ambient-gradient {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 60% 45%, rgba(255, 235, 200, 0.08) 0%, transparent 65%),
+              linear-gradient(180deg, rgba(20, 12, 10, 0.25) 0%, transparent 45%, rgba(15, 10, 8, 0.45) 100%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.sh-arrival-right-shadow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 140px;
+  background: linear-gradient(90deg, transparent 0%, rgba(26, 16, 12, 0.5) 100%);
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Ambient Canvas Layer (Subtle Water Shimmer Only) */
+.sh-arrival-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* Bottom-Left Atmospheric Controls Bar */
+.sh-arrival-controls-bar {
+  position: absolute;
+  bottom: 24px;
+  left: 32px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(22, 16, 12, 0.75);
+  border: 1px solid rgba(232, 200, 138, 0.28);
+  border-radius: 9999px;
+  padding: 6px 14px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+.sh-control-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  color: #FAF8F5;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+  transition: color 180ms ease;
+}
+.sh-control-btn:hover {
+  color: #E8C88A;
+}
+.sh-control-btn.active {
+  color: #E8C88A;
+}
+
+.sh-sound-icon,
+.sh-mode-icon {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sh-controls-divider {
+  width: 1px;
+  height: 16px;
+  background: rgba(232, 200, 138, 0.3);
+}
+
+.sh-volume-slider-wrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+.sh-volume-slider {
+  width: 60px;
+  height: 4px;
+  -webkit-appearance: none;
+  background: rgba(232, 200, 138, 0.35);
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+.sh-volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #E8C88A;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+/* ==========================================================================
+   RIGHT COLUMN: AUTHENTICATION ZONE
+   ========================================================================== */
+.sh-auth-zone-col {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: linear-gradient(180deg, #FAF8F5 0%, #F5EFE8 100%);
+  border-left: 1px solid #E8E0D2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 32px;
+  z-index: 10;
+}
+
+.sh-auth-column-surface {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Architectural Warm Ivory Card */
+.sh-architectural-panel {
+  width: 100%;
+  background: #FAF8F5;
+  border: 1px solid #E5DEC6;
+  border-radius: 16px;
+  box-shadow: 0 16px 40px -8px rgba(46, 36, 26, 0.08), 0 4px 12px -2px rgba(46, 36, 26, 0.04);
+  padding: 32px 34px 24px 34px;
+  color: #1C1815;
+  z-index: 20;
+  animation: shPanelGlideIn 800ms cubic-bezier(0.16, 1, 0.3, 1) 300ms both;
+}
+
+/* Logo Header */
+.sh-panel-brand-header {
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.sh-panel-logo {
+  height: 64px;
+  width: auto;
+  max-width: 180px;
+  object-fit: contain;
+  margin-bottom: 2px;
+  display: inline-block;
+  animation: shLogoReveal 700ms ease-out 200ms both;
+}
+
+/* Lotus Accent */
+.sh-panel-lotus-ornament {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 4px auto 14px auto;
+  opacity: 0.85;
+}
+
+/* Title Block */
+.sh-panel-heading {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.sh-panel-title {
+  font-family: var(--sh-font-serif, "Playfair Display", Georgia, serif);
+  font-size: 27px;
+  font-weight: 600;
+  color: #1C1815;
+  letter-spacing: -0.01em;
+  margin: 0 0 4px 0;
+  line-height: 1.2;
+}
+
+.sh-panel-subtitle {
+  font-size: 13.5px;
+  color: #6B6560;
+  margin: 0;
+  font-weight: 400;
+}
+
+/* Inline Accessible Alert */
+.sh-inline-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(185, 28, 28, 0.08);
+  border: 1px solid rgba(185, 28, 28, 0.25);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 18px;
+  font-size: 13px;
+  color: #991B1B;
+  line-height: 1.4;
+}
+
+/* Form Controls */
+.sh-form-group {
+  margin-bottom: 16px;
+}
+
+.sh-form-label {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #585047;
+  margin-bottom: 5px;
+}
+
+.sh-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.sh-input-icon {
+  position: absolute;
+  left: 14px;
+  color: #8E8478;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 2;
+  transition: color 180ms ease;
+}
+
+.sh-form-input {
+  width: 100%;
+  height: 44px;
+  background: #FFFFFF !important;
+  border: 1px solid #D6CEBF !important;
+  border-radius: 8px !important;
+  padding: 0 14px 0 44px !important;
+  font-size: 13.5px !important;
+  color: #1C1815 !important;
+  transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+  font-family: inherit;
+}
+
+.sh-form-input:hover {
+  border-color: #BC9E73 !important;
+}
+
+.sh-form-input:focus,
+.sh-form-input:focus-visible {
+  outline: none !important;
+  border-color: #590817 !important;
+  background: #FFFFFF !important;
+  box-shadow: 0 0 0 2.5px rgba(198, 150, 84, 0.35) !important;
+}
+
+.sh-input-wrapper:focus-within .sh-input-icon {
+  color: #590817 !important;
+}
+
+/* Eliminate any browser/OS autofill pale blue tint */
+.sh-form-input:-webkit-autofill,
+.sh-form-input:-webkit-autofill:hover, 
+.sh-form-input:-webkit-autofill:focus,
+.sh-form-input:-webkit-autofill:active {
+  -webkit-text-fill-color: #1C1815 !important;
+  -webkit-box-shadow: 0 0 0px 1000px #FFFFFF inset !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+.sh-form-input.is-invalid,
+.sh-form-input:invalid:focus {
+  border-color: #BE123C !important;
+  box-shadow: 0 0 0 3px rgba(190, 18, 60, 0.18) !important;
+}
+
+.sh-toggle-password-btn {
+  position: absolute;
+  right: 12px;
+  background: transparent;
+  border: none;
+  color: #8E8478;
+  cursor: pointer;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: color 180ms ease;
+  z-index: 2;
+}
+.sh-toggle-password-btn:hover {
+  color: #590817;
+}
+
+/* Form Meta */
+.sh-form-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 22px;
+  font-size: 13px;
+}
+
+.sh-checkbox-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  margin: 0;
+  user-select: none;
+}
+.sh-checkbox-container input {
+  position: absolute;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.sh-checkbox-mark {
+  width: 16px;
+  height: 16px;
+  background: #FFFFFF;
+  border: 1.5px solid #D6CEBF;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 180ms ease;
+}
+
+.sh-checkbox-container input:checked ~ .sh-checkbox-mark {
+  background: #590817;
+  border-color: #590817;
+}
+
+.sh-checkbox-container input:checked ~ .sh-checkbox-mark::after {
+  content: '';
+  width: 4px;
+  height: 8px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+
+.sh-checkbox-label {
+  color: #5C554E;
+  font-size: 13px;
+}
+
+.sh-forgot-link {
+  color: #5C554E;
+  text-decoration: none;
+  font-size: 13px;
+  transition: color 180ms ease;
+}
+.sh-forgot-link:hover {
+  color: #590817;
+  text-decoration: underline;
+}
+
+/* Primary Imperial Burgundy Submit Button */
+.sh-brand-submit-btn {
+  width: 100%;
+  height: 48px;
+  background: #590817;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 8px;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(89, 8, 23, 0.22);
+  transition: background 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+.sh-brand-submit-btn:hover {
+  background: #721422;
+  box-shadow: 0 6px 18px rgba(89, 8, 23, 0.3);
+  transform: translateY(-1px);
+}
+
+.sh-brand-submit-btn:active {
+  background: #3B030C;
+  transform: translateY(0);
+}
+
+.sh-brand-submit-btn:focus-visible {
+  outline: 2px solid #C69654;
+  outline-offset: 2px;
+}
+
+.sh-brand-submit-btn.is-success {
+  background: #15803D;
+  pointer-events: none;
+}
+
+.sh-btn-arrow {
+  font-size: 16px;
+  transition: transform 180ms ease;
+}
+.sh-brand-submit-btn:hover .sh-btn-arrow {
+  transform: translateX(3px);
+}
+
+/* Panel Footer */
+.sh-panel-footer {
+  text-align: center;
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid #EBE4D8;
+}
+
+.sh-panel-footer-text {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: #8E8478;
+  text-transform: uppercase;
+}
+
+.sh-panel-footer-subtext {
+  display: block;
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: #A89F91;
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+
+/* ==========================================================================
+   AUTHENTICATION SUCCESS & CAMERA PUSH ANIMATION
+   ========================================================================== */
+.sh-cinematic-stage.sh-arrival-push .sh-arrival-backdrop-wrapper {
+  transform: scale(1.06) translateZ(0);
+  filter: brightness(1.03) contrast(1.04);
+}
+
+/* Keyframe Animations */
+@keyframes shPanelGlideIn {
+  0% { opacity: 0; transform: translateY(16px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes shLogoReveal {
+  0% { opacity: 0; transform: scale(0.96); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* ==========================================================================
+   RESPONSIVE BREAKPOINTS
+   ========================================================================== */
+
+/* Laptop (<= 1100px) */
+@media (max-width: 1100px) {
+  .sh-login-viewport-grid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(360px, 0.9fr);
+  }
+  .sh-auth-zone-col {
+    padding: 30px 24px;
+  }
+  .sh-architectural-panel {
+    padding: 32px 28px 24px 28px;
+  }
+}
+
+/* Tablet (<= 900px): Stacked Layout */
+@media (max-width: 900px) {
+  .sh-cinematic-stage {
+    height: auto;
+    min-height: 100dvh;
+    overflow-y: auto;
+    display: block;
+  }
+  .sh-login-viewport-grid {
+    grid-template-columns: 100%;
+    grid-template-rows: 320px auto;
+    height: auto;
+    min-height: 100dvh;
+  }
+  .sh-arrival-hero-col {
+    height: 320px;
+  }
+  .sh-arrival-bg-img {
+    object-position: 28% 30%;
+  }
+  .sh-auth-zone-col {
+    border-left: none;
+    border-top: 1px solid #E8E0D2;
+    padding: 36px 20px 48px 20px;
+    height: auto;
+  }
+  .sh-architectural-panel {
+    max-width: 440px;
+    margin: 0 auto;
+  }
+}
+
+/* Mobile Devices (<= 640px) */
+@media (max-width: 640px) {
+  .sh-login-viewport-grid {
+    grid-template-columns: 100%;
+    grid-template-rows: 240px auto;
+  }
+  .sh-arrival-hero-col {
+    height: 240px;
+  }
+  .sh-arrival-bg-img {
+    object-position: 28% 30%;
+  }
+  .sh-auth-zone-col {
+    padding: 24px 16px 36px 16px;
+  }
+  .sh-architectural-panel {
+    max-width: 100%;
+    padding: 24px 18px 20px 18px;
+    border-radius: 14px;
+  }
+  .sh-panel-logo {
+    height: 52px;
+  }
+  .sh-panel-title {
+    font-size: 24px;
+  }
+  .sh-arrival-controls-bar {
+    bottom: 12px;
+    left: 12px;
+    padding: 4px 10px;
+  }
+  .sh-volume-slider-wrap {
+    display: none;
+  }
+}
+
+/* Prefers Reduced Motion & Mode-Reduced */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.sh-cinematic-stage.mode-reduced *,
+.sh-cinematic-stage.mode-instant * {
+  animation: none !important;
+  transition: none !important;
+}

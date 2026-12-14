@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff3e0"/>
+      <stop offset="1" stop-color="#c8903a"/>
+    </linearGradient>
+    <radialGradient id="plate" cx="50%" cy="44%" r="50%">
+      <stop offset="0" stop-color="#fffef8"/>
+      <stop offset=".65" stop-color="#fef0dc"/>
+      <stop offset="1" stop-color="#d8b878"/>
+    </radialGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="20" stdDeviation="26" flood-color="#2a0804" flood-opacity=".22"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 622 C300 578 680 648 1200 604 L1200 750 L0 750 Z" fill="#1a0802" opacity=".10"/>
+  <circle cx="600" cy="345" r="228" fill="url(#plate)" stroke="#fdfaf2" stroke-width="16" filter="url(#shadow)"/>
+  <!-- three baati balls (round bread) -->
+  <circle cx="530" cy="320" r="52" fill="#c88030"/>
+  <circle cx="530" cy="314" r="48" fill="#dca040"/>
+  <circle cx="530" cy="308" r="38" fill="#f0c060"/>
+  <!-- char cracking pattern on baati -->
+  <path d="M504 300 C512 292 548 292 556 300" fill="none" stroke="#8a4810" stroke-width="4" opacity=".5"/>
+  <path d="M500 316 C508 308 552 308 560 316" fill="none" stroke="#8a4810" stroke-width="3" opacity=".4"/>
+  <circle cx="668" cy="318" r="52" fill="#c88030"/>
+  <circle cx="668" cy="312" r="48" fill="#dca040"/>
+  <circle cx="668" cy="306" r="38" fill="#f0c060"/>
+  <path d="M642 298 C650 290 686 290 694 298" fill="none" stroke="#8a4810" stroke-width="4" opacity=".5"/>
+  <!-- panchmel dal bowl -->
+  <circle cx="598" cy="390" r="64" fill="#a07020" opacity=".9"/>
+  <circle cx="598" cy="382" r="58" fill="#c09030"/>
+  <circle cx="598" cy="374" r="44" fill="#d8a840" opacity=".8"/>
+  <!-- ghee drizzle on dal -->
+  <circle cx="598" cy="366" r="16" fill="#f0d040" opacity=".7"/>
+  <!-- churma mound -->
+  <ellipse cx="598" cy="244" rx="60" ry="30" fill="#d8a028"/>
+  <ellipse cx="598" cy="238" rx="54" ry="24" fill="#e8b838"/>
+  <ellipse cx="598" cy="232" rx="42" ry="18" fill="#f8cc48" opacity=".85"/>
+  <!-- churma garnish with dried fruit -->
+  <circle cx="584" cy="228" r="6" fill="#8a2010" opacity=".8"/>
+  <circle cx="604" cy="226" r="6" fill="#8a2010" opacity=".8"/>
+  <circle cx="596" cy="236" r="5" fill="#8a4020" opacity=".7"/>
+  <text x="600" y="636" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="52" fill="#3a2008">Dal Baati Churma</text>
+  <text x="600" y="688" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#7a5020">PALACE KITCHEN</text>
+</svg>

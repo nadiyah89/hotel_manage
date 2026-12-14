@@ -1,0 +1,92 @@
+@{
+    Layout = "~/Views/Shared/_PalaceLayout.cshtml";
+    ViewData["Title"] = "Menu Selections — The Verandah | Sharann, Udaipur";
+    ViewData["Description"] = "Sample menu selections from The Verandah Fine Dining and Royal Café at Sharann, Udaipur.";
+}
+
+<main class="sp-page" data-public-site>
+    <section class="sp-hero-cinematic" style="height: 45vh; min-height: 380px;">
+        <div class="sp-hero-cinematic__media">
+            <img src="/uploads/palace/public/sharann-dessert-tea.png" alt="Culinary presentation" class="is-active" />
+        </div>
+        <div class="sp-hero-cinematic__overlay"></div>
+        <div class="sp-hero-cinematic__content sp-reveal">
+            <div class="sp-hero-cinematic__badge">
+                <span>The Verandah</span> &bull; <span>Menu Highlights</span>
+            </div>
+            <h1 class="sp-hero-cinematic__title" style="font-size: clamp(32px, 4.5vw, 60px);">Sample Selections</h1>
+            <p class="sp-hero-cinematic__lead">
+                A selection of signature dishes prepared with regional ingredients and traditional techniques.
+            </p>
+        </div>
+    </section>
+
+    <section class="sp-section sp-dark" aria-label="Menu Selections">
+        <div style="max-width: 860px; margin: 0 auto;">
+            <div class="sp-degustation-card sp-reveal">
+                <span style="font-family: var(--sp-font-display); font-size: 11px; letter-spacing: 0.2em; color: var(--sp-gold); text-transform: uppercase;">The Verandah &bull; Signature Dishes</span>
+
+                <ul class="sp-degustation-list">
+                    <li class="sp-degustation-item">
+                        <div class="sp-degustation-course">
+                            <h5>Paneer Tikka</h5>
+                            <span>Appetizer</span>
+                        </div>
+                        <p>Fresh cottage cheese marinated in spiced yogurt, mustard oil, and ground aromatic spices, char-grilled over clay ovens.</p>
+                    </li>
+
+                    <li class="sp-degustation-item">
+                        <div class="sp-degustation-course">
+                            <h5>Murgh Malai Kebab</h5>
+                            <span>Appetizer</span>
+                        </div>
+                        <p>Tender chicken morsels marinated in cardamom cream, white pepper, and mild cheese, finished in the tandoor.</p>
+                    </li>
+
+                    <li class="sp-degustation-item">
+                        <div class="sp-degustation-course">
+                            <h5>Dal Makhani</h5>
+                            <span>Mains</span>
+                        </div>
+                        <p>Slow-simmered whole black lentils, tomatoes, ginger, and butter, cooked overnight over low charcoal embers.</p>
+                    </li>
+
+                    <li class="sp-degustation-item">
+                        <div class="sp-degustation-course">
+                            <h5>Murgh Makhani</h5>
+                            <span>Mains</span>
+                        </div>
+                        <p>Tandoor-roasted chicken in a rich, velvety tomato and fenugreek gravy with fresh cream.</p>
+                    </li>
+
+                    <li class="sp-degustation-item">
+                        <div class="sp-degustation-course">
+                            <h5>Dum Biryani</h5>
+                            <span>Rice Specialty</span>
+                        </div>
+                        <p>Fragrant aged basmati rice layered with aromatic spices and saffron, sealed and slow-cooked in traditional handi.</p>
+                    </li>
+
+                    <li class="sp-degustation-item">
+                        <div class="sp-degustation-course">
+                            <h5>Gulab Jamun &bull; Pistachio</h5>
+                            <span>Dessert</span>
+                        </div>
+                        <p>Warm milk dumplings steeped in cardamom-scented sugar syrup, garnished with crushed slivered pistachios.</p>
+                    </li>
+                </ul>
+
+                <div style="border-top: 1px solid rgba(198, 150, 84, 0.3); padding-top: 24px; margin-top: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+                    <div>
+                        <span style="font-size: 13.5px; color: var(--sp-text-on-dark-muted);">Vegetarian, Jain, and special dietary preparations readily available.</span>
+                    </div>
+                    <a asp-controller="Palace" asp-action="Contact" class="sp-button">
+                        <span>Reserve Table</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <partial name="_PalaceFooter" />
+</main>

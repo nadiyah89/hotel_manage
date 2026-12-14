@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>@ViewData["Title"]</title>
+    @await Html.PartialAsync("_SeoHead")
+    <link href="/admin-assets/vendors/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="/admin-assets/vendors/font-awesome/css/font-awesome.min.css" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/sharannos-guest-portal.css" asp-append-version="true" />
+    <style>
+        :root {
+            --ink: #171717;
+            --muted: #69707d;
+            --line: #e7e1d7;
+            --paper: #fffaf2;
+            --gold: #b88a36;
+            --deep: #101820;
+            --green: #1e7d4f;
+        }
+
+        body {
+            background: #f5f2ec;
+            color: var(--ink);
+            font-family: var(--guest-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif);
+        }
+
+        .guest-shell {
+            max-width: 920px;
+            margin: 0 auto;
+            padding: 14px;
+        }
+
+        .guest-hero {
+            background: var(--deep);
+            color: #fff;
+            border-radius: 8px;
+            padding: 24px;
+        }
+
+        .luxury-hero {
+            background: linear-gradient(135deg, #101820 0%, #253041 62%, #6f5426 100%);
+            box-shadow: 0 18px 40px rgba(16, 24, 32, .18);
+        }
+
+        .hero-kicker {
+            color: #f2d492;
+            font-size: 12px;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+        }
+
+        .hero-facts {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .hero-facts span {
+            background: rgba(255, 255, 255, .12);
+            border: 1px solid rgba(255, 255, 255, .18);
+            border-radius: 6px;
+            padding: 7px 10px;
+            font-size: 13px;
+        }
+
+        .guest-tabs .nav-link {
+            color: var(--deep);
+            border-radius: 6px 6px 0 0;
+        }
+
+        .guest-tabs .nav-link.active {
+            border-color: var(--line) var(--line) #fff;
+            color: var(--gold);
+            font-weight: 700;
+        }
+
+        .guest-card {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            margin-top: 16px;
+            padding: 18px;
+            box-shadow: 0 12px 28px rgba(31, 41, 55, .08);
+        }
+
+        .guest-card.palace-room-card {
+            grid-template-columns: minmax(180px, 320px) 1fr;
+        }
+
+        .guest-card.palace-room-card img {
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            height: auto;
+            min-height: 220px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .guest-card.palace-collection .collection-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .section-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .section-title h5 {
+            margin: 0;
+            font-weight: 700;
+        }
+
+        .section-title span {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .btn-gold {
+            background: var(--gold);
+            color: #fff;
+            border-color: var(--gold);
+        }
+
+        .cart-pill {
+            background: var(--paper);
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            color: var(--deep);
+            font-weight: 700;
+            padding: 8px 10px;
+            white-space: nowrap;
+        }
+
+        .menu-category {
+            color: var(--gold);
+            margin-top: 18px;
+            text-transform: uppercase;
+            font-size: 12px;
+            letter-spacing: .08em;
+        }
+
+        .menu-card {
+            display: grid;
+            grid-template-columns: 84px 1fr 82px;
+            gap: 12px;
+            align-items: center;
+            border: 1px solid #edf0f4;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 10px;
+            background: #fff;
+        }
+
+        .menu-img,
+        .menu-img img,
+        .menu-img-empty {
+            width: 84px;
+            height: 72px;
+            border-radius: 6px;
+        }
+
+        .menu-img img {
+            object-fit: cover;
+        }
+
+        .menu-img-empty {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--paper);
+            color: var(--gold);
+            font-size: 22px;
+        }
+
+        .menu-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 6px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .veg-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            margin-top: 4px;
+            flex: 0 0 14px;
+        }
+
+        .veg-dot.veg {
+            background: var(--green);
+        }
+
+        .veg-dot.nonveg {
+            background: #9b1c1c;
+        }
+
+        .qty-input {
+            max-width: 78px;
+        }
+
+        .payment-box {
+            background: #f9fafb;
+            border: 1px solid #e8ebf0;
+            border-radius: 8px;
+            padding: 14px;
+            margin-top: 16px;
+        }
+
+        .summary-line {
+            display: flex;
+            justify-content: space-between;
+            border-top: 1px solid #e8ebf0;
+            padding-top: 8px;
+            margin-top: 8px;
+        }
+
+        .summary-line.total {
+            color: var(--deep);
+            font-size: 18px;
+        }
+
+        @@media (max-width: 620px) {
+            .guest-shell {
+                padding: 10px;
+            }
+
+            .guest-hero,
+            .guest-card {
+                padding: 15px;
+            }
+
+            .section-title {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .menu-card {
+                grid-template-columns: 72px 1fr;
+            }
+
+            .menu-img,
+            .menu-img img,
+            .menu-img-empty {
+                width: 72px;
+                height: 68px;
+            }
+
+            .menu-qty {
+                grid-column: 1 / -1;
+            }
+
+            .qty-input {
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="guest-shell">
+        @RenderBody()
+    </main>
+    <script src="/admin-assets/vendors/jquery/dist/jquery.min.js"></script>
+    <script src="/admin-assets/vendors/popper.js/dist/umd/popper.min.js" type="text/javascript"></script>
+    <script>
+        if (window.Popper && window.Popper.default) {
+            window.Popper = window.Popper.default;
+        }
+        var Popper = window.Popper;
+    </script>
+    <script src="/admin-assets/vendors/bootstrap/dist/js/bootstrap.min.js"></script>
+    <script src="~/js/sharannos-pwa.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,762 @@
+@model Dotnetdashboard.Models.CheckIn
+@{
+    ViewData["Title"] = "Guest Registration & Arrivals";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+
+    var inHouseStays = ViewBag.InHouseStays as List<Dotnetdashboard.Models.CheckIn> ?? new List<Dotnetdashboard.Models.CheckIn>();
+    var stayRooms = ViewBag.StayRooms as Dictionary<int, Dotnetdashboard.Models.Room.Room> ?? new Dictionary<int, Dotnetdashboard.Models.Room.Room>();
+    var allRooms = ViewBag.Rooms as List<Dotnetdashboard.Models.Room.Room> ?? new List<Dotnetdashboard.Models.Room.Room>();
+    var roomOps = ViewBag.RoomOps as Dictionary<int, Dotnetdashboard.Domain.Operations.RoomOperation> ?? new Dictionary<int, Dotnetdashboard.Domain.Operations.RoomOperation>();
+    var arrivalsToday = ViewBag.ArrivalsToday as List<Dotnetdashboard.Models.GuestBooking> ?? new List<Dotnetdashboard.Models.GuestBooking>();
+
+    var totalInHouseGuests = inHouseStays.Sum(s => s.Adults + s.Children);
+    var readyRoomsCount = allRooms.Count(r => roomOps.TryGetValue(r.ID, out var rop) && Dotnetdashboard.Domain.Operations.CleaningStatus.IsReadyForGuest(rop.CleaningStatus));
+}
+
+<!-- Arrivals Stylesheet -->
+<link rel="stylesheet" href="~/css/sharannos-arrivals.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/sharannos-frontoffice.css" asp-append-version="true" />
+
+<div class="sh-arr-header">
+    <div class="sh-arr-title-block">
+        <h1>Arrivals &amp; Check-In</h1>
+        <p class="sh-arr-subtitle">Check in expected guests or register a walk-in. Hotel business date: <strong>@(((DateTime)(ViewBag.BusinessDate ?? DateTime.Today)).ToString("dd-MMM-yyyy"))</strong></p>
+    </div>
+    <div class="sh-arr-header-links">
+        <a href="#arrivalsTodaySection">Expected arrivals</a>
+        <a href="#inHouseSection">In-house stays</a>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="sh-media-architecture-note" style="background:#F0FDF4;border-color:#BBF7D0;color:#166534;margin-bottom:1.25rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+            <i class="fa fa-check-circle" style="color:#16a34a;font-size:1.2rem;"></i>
+            <div>
+                <strong>@TempData["SuccessMessage"]</strong>
+                @if (TempData["CheckedInStayId"] != null)
+                {
+                    <div style="font-size:0.78rem;color:#166534;margin-top:2px;">
+                        Stay #@TempData["CheckedInStayId"] registered &bull; Folio opened &bull; Key custody ready.
+                    </div>
+                }
+            </div>
+        </div>
+        @if (TempData["CheckedInStayId"] != null)
+        {
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <a href="/Finance/Index?tab=ledger&stayId=@TempData["CheckedInStayId"]" class="sh-fo-btn sh-fo-btn-primary" style="font-size:0.76rem;padding:4px 10px;">
+                    <i class="fa fa-file-text-o"></i> Open Folio
+                </a>
+                <a href="/GuestPortal/QrDirectory" class="sh-fo-btn sh-fo-btn-secondary" style="font-size:0.76rem;padding:4px 10px;">
+                    <i class="fa fa-qrcode"></i> Print Tent Card
+                </a>
+                <a href="/GuestServices/Index" class="sh-fo-btn sh-fo-btn-secondary" style="font-size:0.76rem;padding:4px 10px;">
+                    <i class="fa fa-bell"></i> Guest Requests
+                </a>
+                <a href="/ManageRoom/Index" class="sh-fo-btn sh-fo-btn-secondary" style="font-size:0.76rem;padding:4px 10px;">
+                    <i class="fa fa-bed"></i> Room Board
+                </a>
+            </div>
+        }
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="sh-media-architecture-note" style="background:#FEF2F2;border-color:#FECACA;color:#991B1B;margin-bottom:1.25rem;">
+        <i class="fa fa-exclamation-triangle" style="color:#DC2626;font-size:1.1rem;"></i>
+        <div>@TempData["ErrorMessage"]</div>
+    </div>
+}
+
+<div class="sh-arr-summary-grid">
+    <div class="sh-arr-kpi-card">
+        <div class="sh-arr-kpi-label">
+            <span>Expected today</span>
+        </div>
+        <div class="sh-arr-kpi-value-row">
+            <span class="sh-arr-kpi-val sh-nums">@arrivalsToday.Count</span>
+            <span class="sh-arr-kpi-unit">@(arrivalsToday.Count == 1 ? "arrival" : "arrivals")</span>
+        </div>
+        <div class="sh-arr-kpi-subtext">Confirmed and due to check in</div>
+    </div>
+
+    <div class="sh-arr-kpi-card">
+        <div class="sh-arr-kpi-label">
+            <span>Rooms ready</span>
+        </div>
+        <div class="sh-arr-kpi-value-row">
+            <span class="sh-arr-kpi-val sh-nums">@readyRoomsCount</span>
+            <span class="sh-arr-kpi-unit">@(readyRoomsCount == 1 ? "room" : "rooms")</span>
+        </div>
+        <div class="sh-arr-kpi-subtext">Clean and approved for arrival</div>
+    </div>
+
+    <div class="sh-arr-kpi-card">
+        <div class="sh-arr-kpi-label">
+            <span>In house</span>
+        </div>
+        <div class="sh-arr-kpi-value-row">
+            <span class="sh-arr-kpi-val sh-nums">@inHouseStays.Count</span>
+            <span class="sh-arr-kpi-unit">@(inHouseStays.Count == 1 ? "stay" : "stays")</span>
+        </div>
+        <div class="sh-arr-kpi-subtext">@totalInHouseGuests @(totalInHouseGuests == 1 ? "guest" : "guests") currently staying</div>
+    </div>
+</div>
+
+<!-- 3. CRM VIP & PREFERENCE DOSSIER BANNER (CONTEXTUAL UPON LOOKUP) -->
+<div id="crmDossierBanner" class="sh-crm-banner" style="display:none;">
+    <div class="sh-crm-header">
+        <div>
+            <div class="sh-crm-guest-title">
+                <span id="crmVipBadge" class="sh-crm-vip-badge">VIP Tier</span>
+                <h3 id="crmGuestName"></h3>
+            </div>
+            <div id="crmStayMetrics" class="sh-crm-metrics"></div>
+        </div>
+        <span class="sh-badge-status" style="background:var(--sh-bg-surface);color:var(--sh-brand-burgundy);border:1px solid var(--sh-border-color);font-size:0.75rem;padding:4px 10px;">
+            <i class="fa fa-shield"></i> Recognized Returning Guest
+        </span>
+    </div>
+
+    <div class="sh-crm-prefs-grid">
+        <div class="sh-crm-pref-item">
+            <strong><i class="fa fa-bed" style="color:var(--sh-brass-500);margin-right:4px;"></i> Room Preferences:</strong>
+            <span id="crmRoomPref">None specified</span>
+        </div>
+        <div class="sh-crm-pref-item">
+            <strong><i class="fa fa-cutlery" style="color:var(--sh-brass-500);margin-right:4px;"></i> Dietary Needs:</strong>
+            <span id="crmDietary">None specified</span>
+        </div>
+        <div class="sh-crm-pref-item">
+            <strong><i class="fa fa-wheelchair" style="color:var(--sh-brass-500);margin-right:4px;"></i> Accessibility Needs:</strong>
+            <span id="crmAccess">Standard access</span>
+        </div>
+    </div>
+</div>
+
+<div class="sh-fo-card" id="arrivalsTodaySection" style="margin-bottom:1.5rem;">
+    <div class="sh-fo-card-header sh-arr-arrivals-heading">
+        <div>
+            <h2 class="sh-fo-card-title">Expected arrivals</h2>
+            <div class="sh-fo-card-subtitle">Confirmed bookings due today</div>
+        </div>
+        <span class="sh-fo-badge sh-fo-badge-confirmed">
+            @arrivalsToday.Count due
+        </span>
+    </div>
+    <div class="sh-fo-card-body" style="padding:0;">
+        @if (!arrivalsToday.Any())
+        {
+            <div style="text-align:center;padding:32px 16px;color:var(--sh-fo-muted);">
+                <i class="fa fa-check-circle-o fa-2x mb-2" style="color:var(--sh-fo-brass);"></i>
+                <strong style="display:block;margin-bottom:4px;color:var(--sh-fo-text-primary);">No further arrivals today</strong>
+                <p style="margin:0;font-size:0.88rem;">Walk-in guests can be registered directly below.</p>
+            </div>
+        }
+        else
+        {
+            <div class="sh-arr-arrivals-list">
+                @foreach (var arr in arrivalsToday)
+                {
+                    var assignedId = arr.AssignedRoomId ?? arr.RoomId;
+                    var assignedRm = assignedId.HasValue ? allRooms.FirstOrDefault(r => r.ID == assignedId.Value) : null;
+                    roomOps.TryGetValue(assignedId ?? 0, out var roomState);
+                    var readiness = assignedRm == null ? "Room not assigned" : roomState?.CleaningStatus ?? "Needs inspection";
+                    var isReady = assignedRm != null && roomState != null && Dotnetdashboard.Domain.Operations.CleaningStatus.IsReadyForGuest(roomState.CleaningStatus);
+                    var nights = Math.Max(1, (arr.CheckOutDate.Date - arr.CheckInDate.Date).Days);
+
+                    <article class="sh-arr-arrival-card">
+                        <div class="sh-arr-arrival-guest">
+                            <strong>@arr.GuestName</strong>
+                            <span>Booking #@arr.Id · @arr.MobileNo</span>
+                        </div>
+                        <a asp-controller="RoomService" asp-action="CheckIn" asp-route-bookingId="@arr.Id" class="sh-fo-btn sh-fo-btn-primary sh-arr-arrival-action">Open check-in</a>
+                        <div class="sh-arr-arrival-details">
+                            <div>
+                                <span class="sh-arr-arrival-label">Stay</span>
+                                <strong>@arr.CheckInDate.ToString("dd MMM") – @arr.CheckOutDate.ToString("dd MMM")</strong>
+                                <span>@nights night(s) · @arr.Adults adult(s)@((arr.Children > 0 ? $", {arr.Children} child(ren)" : "")) · @(arr.BoardPlan ?? "EP")</span>
+                            </div>
+                            <div>
+                                <span class="sh-arr-arrival-label">Room</span>
+                                <strong>@(assignedRm == null ? "Not assigned" : $"Room {assignedRm.Name}")</strong>
+                                <span>@(assignedRm?.RoomCategory?.CategoryName ?? assignedRm?.RoomType ?? "Assign at check-in")</span>
+                            </div>
+                            <div>
+                                <span class="sh-arr-arrival-label">Readiness</span>
+                                <span class="sh-arr-readiness @(isReady ? "is-ready" : "is-pending")">@readiness</span>
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<div class="sh-arr-card">
+    <div class="sh-arr-card-header">
+        <h2>Guest registration</h2>
+        <span class="text-muted font-12">Complete check-in to open the guest folio</span>
+    </div>
+
+    <div class="sh-arr-card-body">
+        <form asp-action="CheckIn" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="linkedBookingId" value="@(ViewBag.LinkedBookingId ?? "")" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3 font-weight-bold font-12"></div>
+
+            <div class="sh-arr-form-grid">
+                <!-- SECTION 1: GUEST IDENTITY -->
+                <div class="sh-arr-section">
+                    <div class="sh-arr-section-title">
+                        <i class="fa fa-user"></i> 1. Guest details
+                    </div>
+
+                    <div class="sh-arr-field">
+                        <label class="sh-arr-label">Primary Guest Full Name *</label>
+                        <input asp-for="GuestName" id="guestNameInput" class="sh-arr-input" placeholder="e.g. Maharaja Vikramaditya Singh" required />
+                        <span asp-validation-for="GuestName" class="text-danger font-11"></span>
+                    </div>
+
+                    <div class="sh-arr-row">
+                        <div class="sh-arr-field">
+                            <label class="sh-arr-label">Mobile Number * (CRM Lookup)</label>
+                            <input asp-for="MobileNo" id="guestMobileInput" class="sh-arr-input sh-nums" placeholder="+91 98765 43210" required onblur="lookupGuestCrm()" />
+                            <span asp-validation-for="MobileNo" class="text-danger font-11"></span>
+                        </div>
+
+                        <div class="sh-arr-field">
+                            <label class="sh-arr-label">Email Address</label>
+                            <input asp-for="Email" id="guestEmailInput" type="email" class="sh-arr-input" placeholder="guest@residence.com" />
+                            <span asp-validation-for="Email" class="text-danger font-11"></span>
+                        </div>
+                    </div>
+
+                    <div class="sh-arr-field">
+                        <label class="sh-arr-label">Identity &amp; Passport Verification</label>
+                        <input asp-for="IdentityProof" class="sh-arr-input" placeholder="Passport No. / Govt. ID / Aadhar" />
+                        <span asp-validation-for="IdentityProof" class="text-danger font-11"></span>
+                    </div>
+                </div>
+
+                <!-- SECTION 2: STAY PERIOD & BOARD PLAN -->
+                <div class="sh-arr-section">
+                    <div class="sh-arr-section-title">
+                        <i class="fa fa-calendar"></i> 2. Stay details
+                    </div>
+
+                    <div class="sh-arr-row">
+                        <div class="sh-arr-field">
+                            <label class="sh-arr-label">Check-In Date *</label>
+                            <input asp-for="CheckInDate" type="date" class="sh-arr-input sh-nums" required />
+                            <span asp-validation-for="CheckInDate" class="text-danger font-11"></span>
+                        </div>
+
+                        <div class="sh-arr-field">
+                            <label class="sh-arr-label">Check-Out Date *</label>
+                            <input asp-for="CheckOutDate" type="date" class="sh-arr-input sh-nums" required />
+                            <span asp-validation-for="CheckOutDate" class="text-danger font-11"></span>
+                        </div>
+                    </div>
+
+                    <div class="sh-arr-row">
+                        <div class="sh-arr-field">
+                            <label class="sh-arr-label">Adults Count</label>
+                            <input asp-for="Adults" type="number" min="1" max="10" class="sh-arr-input sh-nums" value="@(Model.Adults > 0 ? Model.Adults : 2)" />
+                            <span asp-validation-for="Adults" class="text-danger font-11"></span>
+                        </div>
+
+                        <div class="sh-arr-field">
+                            <label class="sh-arr-label">Children Count</label>
+                            <input asp-for="Children" type="number" min="0" max="10" class="sh-arr-input sh-nums" value="@Model.Children" />
+                            <span asp-validation-for="Children" class="text-danger font-11"></span>
+                        </div>
+                    </div>
+
+                    <div class="sh-arr-field">
+                        <label class="sh-arr-label">Board Plan Entitlement *</label>
+                        <select asp-for="BoardPlan" class="sh-arr-input" required>
+                            <option value="CP" selected>CP &mdash; Continental Plan (Daily Breakfast Included)</option>
+                            <option value="EP">EP &mdash; European Plan (Room Only)</option>
+                            <option value="MAP">MAP &mdash; Modified American Plan (Breakfast + Dinner)</option>
+                            <option value="AP">AP &mdash; American Plan (Full Board - All Meals)</option>
+                        </select>
+                        <span asp-validation-for="BoardPlan" class="text-danger font-11"></span>
+                    </div>
+                </div>
+
+                <!-- SECTION 3: ROOM ASSIGNMENT -->
+                <div class="sh-arr-section">
+                    <div class="sh-arr-section-title">
+                        <i class="fa fa-bed"></i> 3. Room assignment
+                    </div>
+
+                    <div class="sh-arr-field">
+                        <label class="sh-arr-label">Select Available Room / Suite *</label>
+                        <select asp-for="RoomId" class="sh-arr-input" required>
+                            <option value="">-- Choose from Available Inventory --</option>
+                            @foreach (var room in allRooms)
+                            {
+                                var catName = room.RoomCategory?.CategoryName ?? room.RoomType;
+                                roomOps.TryGetValue(room.ID, out var rop);
+                                var clean = rop?.CleaningStatus ?? "Uninspected";
+                                var cleanBadge = Dotnetdashboard.Domain.Operations.CleaningStatus.IsReadyForGuest(clean) ? "✓ Clean" : $"✗ {clean}";
+                                <option value="@room.ID">Room @room.Name &mdash; @catName [@cleanBadge] (Lvl @room.Floor, ₹@room.Price?.ToString("N0")/nt)</option>
+                            }
+                        </select>
+                        <span asp-validation-for="RoomId" class="text-danger font-11"></span>
+                    </div>
+
+                    <div class="sh-arr-field">
+                        <label class="sh-arr-label">Special Requests &amp; Stay Remarks</label>
+                        <textarea asp-for="Remarks" class="sh-arr-textarea" rows="2" placeholder="Dietary notes, pillow preferences, celebrations..."></textarea>
+                        <span asp-validation-for="Remarks" class="text-danger font-11"></span>
+                    </div>
+                </div>
+
+                <!-- SECTION 4: BILLING & MASTER FOLIO DEPOSIT -->
+                <div class="sh-arr-section">
+                    <div class="sh-arr-section-title">
+                        <i class="fa fa-credit-card"></i> 4. Payment details
+                    </div>
+
+                    <div class="sh-arr-row">
+                        <div class="sh-arr-field">
+                            <label class="sh-arr-label">Agreed Tariff (₹)</label>
+                            <input asp-for="TotalAmount" type="number" step="0.01" class="sh-arr-input sh-nums" placeholder="0.00" />
+                            <span asp-validation-for="TotalAmount" class="text-danger font-11"></span>
+                        </div>
+
+                        <div class="sh-arr-field">
+                            <label class="sh-arr-label">Advance / Guarantee Deposit (₹)</label>
+                            <input asp-for="AdvancePaid" type="number" step="0.01" class="sh-arr-input sh-nums" placeholder="0.00" />
+                            <span asp-validation-for="AdvancePaid" class="text-danger font-11"></span>
+                        </div>
+                    </div>
+
+                    <div class="sh-arr-notice">
+                        <i class="fa fa-shield" style="color:var(--sh-brand-burgundy);"></i>
+                        <div>A guest folio opens automatically when check-in is completed.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ACTION CONTROLS -->
+            <div style="display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--sh-bg-subtle);">
+                <a asp-controller="Dashboard" asp-action="Index" class="sh-btn-action sh-btn-action-view" style="padding:10px 20px;font-size:0.88rem;">
+                    Cancel
+                </a>
+                <button type="submit" class="sh-btn-primary" style="padding:10px 26px;font-size:0.88rem;cursor:pointer;">
+                    <i class="fa fa-check"></i> Complete Check-In &amp; Open Folio
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 5. ACTIVE IN-HOUSE RESIDENTS LEDGER -->
+<div class="sh-ledger-card" id="inHouseSection">
+    <div class="sh-ledger-header">
+        <h2>
+            <i class="fa fa-bed" style="color:var(--sh-brass-500);"></i> Active In-House Residents &amp; Room Upgrade Ledger
+        </h2>
+        <span class="sh-badge-status" style="background:var(--sh-bg-surface);color:var(--sh-brand-burgundy);border:1px solid var(--sh-border-color);font-size:0.75rem;padding:3px 10px;">
+            <strong class="sh-nums">@inHouseStays.Count</strong> Active Resident(s)
+        </span>
+    </div>
+
+    @if (!inHouseStays.Any())
+    {
+        <div style="text-align:center;padding:48px 20px;color:var(--sh-text-muted);">
+            <i class="fa fa-key fa-2x mb-2" style="color:var(--sh-brass-400);"></i>
+            <p style="margin:0;font-size:0.88rem;">No active resident stays currently in-house. Stays will appear here once checked in.</p>
+        </div>
+    }
+    else
+    {
+        <!-- Desktop / Tablet Dense Table -->
+        <div class="sh-ledger-table-scroller">
+            <table class="sh-ledger-table">
+                <thead>
+                    <tr>
+                        <th>Assigned Room</th>
+                        <th>Resident Guest</th>
+                        <th>Contact / Identity</th>
+                        <th>Stay Duration</th>
+                        <th>Board Plan</th>
+                        <th>Room Tariff</th>
+                        <th style="text-align:right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var stay in inHouseStays)
+                    {
+                        stayRooms.TryGetValue(stay.RoomId, out var currentRoom);
+                        var catName = currentRoom?.RoomCategory?.CategoryName ?? currentRoom?.RoomType ?? "Deluxe";
+                        var price = currentRoom?.Price ?? 0;
+                        var nights = Math.Max(1, (stay.CheckOutDate - stay.CheckInDate).Days);
+
+                        <tr>
+                            <td>
+                                <strong class="sh-nums" style="color:var(--sh-brand-burgundy);font-size:0.98rem;">Room @(currentRoom?.Name ?? stay.RoomId.ToString())</strong>
+                                <div class="text-muted font-11">@catName &bull; Level <span class="sh-nums">@(currentRoom?.Floor?.ToString() ?? "1")</span></div>
+                            </td>
+                            <td>
+                                <strong style="color:var(--sh-text-primary);">@stay.GuestName</strong>
+                            </td>
+                            <td>
+                                <div class="sh-nums font-12">@stay.MobileNo</div>
+                                <div class="text-muted font-11">@(string.IsNullOrWhiteSpace(stay.Email) ? "No email recorded" : stay.Email)</div>
+                            </td>
+                            <td>
+                                <div class="sh-nums font-12">@stay.CheckInDate.ToString("dd-MMM") &rarr; @stay.CheckOutDate.ToString("dd-MMM-yyyy")</div>
+                                <div class="text-muted font-11"><span class="sh-nums">@nights</span> night(s)</div>
+                            </td>
+                            <td>
+                                <span class="sh-badge-status" style="background:var(--sh-bg-surface);color:var(--sh-brand-burgundy);border:1px solid var(--sh-border-color);font-size:0.75rem;padding:2px 8px;">
+                                    @(stay.BoardPlan ?? "EP")
+                                </span>
+                            </td>
+                            <td>
+                                <strong class="sh-nums" style="color:var(--sh-brand-burgundy);">₹@price.ToString("N0")</strong> <span class="text-muted font-11">/ night</span>
+                            </td>
+                            <td style="text-align:right;">
+                                <div style="display:inline-flex;gap:6px;">
+                                    <button type="button" class="sh-fo-btn sh-fo-btn-secondary" style="font-size:0.75rem;padding:4px 8px;"
+                                            onclick='window.shOpenGuestStayDrawer({
+                                                id: @stay.Id,
+                                                stayId: @stay.Id,
+                                                guestName: "@Html.Raw(stay.GuestName.Replace("\"", "\\\""))",
+                                                mobileNo: "@Html.Raw((stay.MobileNo ?? "").Replace("\"", "\\\""))",
+                                                email: "@Html.Raw((stay.Email ?? "").Replace("\"", "\\\""))",
+                                                roomName: "@(currentRoom?.Name ?? stay.RoomId.ToString())",
+                                                roomType: "@Html.Raw(catName.Replace("\"", "\\\""))",
+                                                price: @price,
+                                                floor: "@(currentRoom?.Floor?.ToString() ?? "1")",
+                                                checkInDate: "@stay.CheckInDate.ToString("yyyy-MM-dd")",
+                                                checkOutDate: "@stay.CheckOutDate.ToString("yyyy-MM-dd")",
+                                                nights: @nights,
+                                                boardPlan: "@(stay.BoardPlan ?? "EP")",
+                                                adults: @stay.Adults,
+                                                children: @stay.Children,
+                                                remarks: "@Html.Raw((stay.Remarks ?? "").Replace("\"", "\\\""))",
+                                                totalAmount: @stay.TotalAmount.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                                                advancePaid: @stay.AdvancePaid.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                                                balanceDue: @(Math.Max(0, stay.TotalAmount - stay.AdvancePaid).ToString(System.Globalization.CultureInfo.InvariantCulture))
+                                            })'>
+                                        <i class="fa fa-id-card-o"></i> Stay Dossier
+                                    </button>
+                                    <button type="button" class="sh-btn-action sh-btn-action-edit"
+                                            onclick="openUpgradeModal(@stay.Id, '@stay.GuestName', @stay.RoomId, '@(currentRoom?.Name ?? stay.RoomId.ToString())', @price)">
+                                        <i class="fa fa-level-up"></i> Move
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Mobile Resident Record Cards (Shown <768px) -->
+        <div class="sh-ledger-mobile-list">
+            @foreach (var stay in inHouseStays)
+            {
+                stayRooms.TryGetValue(stay.RoomId, out var currentRoom);
+                var catName = currentRoom?.RoomCategory?.CategoryName ?? currentRoom?.RoomType ?? "Deluxe";
+                var price = currentRoom?.Price ?? 0;
+                var nights = Math.Max(1, (stay.CheckOutDate - stay.CheckInDate).Days);
+
+                <div class="sh-ledger-mobile-card">
+                    <div class="sh-ledger-mob-top">
+                        <div>
+                            <strong style="color:var(--sh-brand-burgundy);font-size:1.05rem;">@stay.GuestName</strong>
+                            <div class="text-muted font-11">Room <span class="sh-nums">@(currentRoom?.Name ?? stay.RoomId.ToString())</span> &bull; @catName</div>
+                        </div>
+                        <span class="sh-badge-status" style="background:var(--sh-bg-surface);color:var(--sh-brand-burgundy);border:1px solid var(--sh-border-color);font-size:0.72rem;padding:2px 8px;">
+                            @(stay.BoardPlan ?? "EP")
+                        </span>
+                    </div>
+
+                    <div class="sh-ledger-mob-body">
+                        <div>
+                            <span class="text-muted font-11">Phone:</span>
+                            <span class="sh-nums font-12">@stay.MobileNo</span>
+                        </div>
+                        <div>
+                            <span class="text-muted font-11">Duration:</span>
+                            <span class="sh-nums font-12">@nights night(s)</span>
+                        </div>
+                        <div>
+                            <span class="text-muted font-11">Tariff:</span>
+                            <strong class="sh-nums" style="color:var(--sh-brand-burgundy);">₹@price.ToString("N0")</strong>
+                        </div>
+                        <div>
+                            <span class="text-muted font-11">Check-Out:</span>
+                            <span class="sh-nums font-12">@stay.CheckOutDate.ToString("dd-MMM")</span>
+                        </div>
+                    </div>
+
+                    <div class="sh-ledger-mob-bottom">
+                        <span class="text-muted font-11">Stay #<span class="sh-nums">@stay.Id</span></span>
+                        <div style="display:flex;gap:6px;">
+                            <button type="button" class="sh-fo-btn sh-fo-btn-secondary" style="font-size:0.75rem;padding:3px 8px;"
+                                    onclick='window.shOpenGuestStayDrawer({
+                                        id: @stay.Id,
+                                        stayId: @stay.Id,
+                                        guestName: "@Html.Raw(stay.GuestName.Replace("\"", "\\\""))",
+                                        mobileNo: "@Html.Raw((stay.MobileNo ?? "").Replace("\"", "\\\""))",
+                                        email: "@Html.Raw((stay.Email ?? "").Replace("\"", "\\\""))",
+                                        roomName: "@(currentRoom?.Name ?? stay.RoomId.ToString())",
+                                        roomType: "@Html.Raw(catName.Replace("\"", "\\\""))",
+                                        price: @price,
+                                        floor: "@(currentRoom?.Floor?.ToString() ?? "1")",
+                                        checkInDate: "@stay.CheckInDate.ToString("yyyy-MM-dd")",
+                                        checkOutDate: "@stay.CheckOutDate.ToString("yyyy-MM-dd")",
+                                        nights: @nights,
+                                        boardPlan: "@(stay.BoardPlan ?? "EP")",
+                                        adults: @stay.Adults,
+                                        children: @stay.Children,
+                                        remarks: "@Html.Raw((stay.Remarks ?? "").Replace("\"", "\\\""))",
+                                        totalAmount: @stay.TotalAmount.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                                        advancePaid: @stay.AdvancePaid.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                                        balanceDue: @(Math.Max(0, stay.TotalAmount - stay.AdvancePaid).ToString(System.Globalization.CultureInfo.InvariantCulture))
+                                    })'>
+                                <i class="fa fa-id-card-o"></i> Dossier
+                            </button>
+                            <button type="button" class="sh-btn-action sh-btn-action-edit"
+                                    onclick="openUpgradeModal(@stay.Id, '@stay.GuestName', @stay.RoomId, '@(currentRoom?.Name ?? stay.RoomId.ToString())', @price)">
+                                <i class="fa fa-level-up"></i> Move
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<!-- 6. ROOM UPGRADE & MOVEMENT MODAL -->
+<div class="modal fade" id="upgradeModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog sh-modal-dialog" role="document">
+        <div class="modal-content sh-modal-content">
+            <div class="sh-modal-header">
+                <h3><i class="fa fa-sliders" style="color:var(--sh-brass-500);margin-right:6px;"></i> Room Upgrade &amp; Movement Workflow</h3>
+                <button type="button" class="sh-modal-close-btn" data-dismiss="modal" onclick="closeUpgradeModal()" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+
+            <form asp-action="ExecuteUpgrade" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="checkInId" id="upCheckInId" />
+                <input type="hidden" name="clientOperationId" id="upClientOpId" />
+
+                <div class="sh-modal-body">
+                    <!-- Current Stay Context -->
+                    <div class="sh-modal-context-box">
+                        <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--sh-text-muted);font-weight:700;">Active Resident Stay</div>
+                        <h4 style="margin:4px 0 0 0;font-family:var(--sh-font-serif);color:var(--sh-brand-burgundy);" id="upModalGuest"></h4>
+                        <div style="font-size:0.82rem;color:var(--sh-text-secondary);margin-top:2px;">
+                            Currently assigned: <strong id="upModalCurrentRoom"></strong> &bull; Current Rate: <strong id="upModalCurrentRate"></strong>
+                        </div>
+                    </div>
+
+                    <!-- Target Room Selection -->
+                    <div class="sh-arr-row">
+                        <div class="sh-arr-field">
+                            <label class="sh-arr-label">Select Target Room / Suite *</label>
+                            <select name="newRoomId" id="upNewRoomSelect" class="sh-arr-input" required onchange="fetchUpgradeQuote()">
+                                <option value="">-- Choose Target Room --</option>
+                                @foreach (var rm in allRooms)
+                                {
+                                    var catName = rm.RoomCategory?.CategoryName ?? rm.RoomType;
+                                    <option value="@rm.ID">Room @rm.Name &mdash; @catName (Level @rm.Floor, ₹@rm.Price?.ToString("N0")/night)</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="sh-arr-field">
+                            <label class="sh-arr-label">Movement Category *</label>
+                            <select name="upgradeType" id="upTypeSelect" class="sh-arr-input" required onchange="updateUpgradeTypeBehavior()">
+                                <option value="PaidUpgrade" selected>Paid Upgrade (Folio Charge)</option>
+                                <option value="ComplimentaryVip">Complimentary VIP Upgrade</option>
+                                <option value="ServiceRecovery">Service Recovery Move</option>
+                                <option value="OperationalMove">Operational Room Move</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Financial & Tariff Differential Strip -->
+                    <div id="upQuoteBox" class="sh-modal-quote-strip" style="display:none;">
+                        <div>
+                            <span class="sh-quote-item-label">Rate Diff / Night</span>
+                            <div class="sh-quote-item-val sh-nums" id="upDiffPerNight">₹0.00</div>
+                        </div>
+                        <div>
+                            <span class="sh-quote-item-label">Remaining Nights</span>
+                            <div class="sh-quote-item-val sh-nums" id="upRemainingNights">1</div>
+                        </div>
+                        <div>
+                            <span class="sh-quote-item-label">Estimated Tax</span>
+                            <div class="sh-quote-item-val sh-nums" id="upEstimatedTax">₹0.00</div>
+                        </div>
+                        <div>
+                            <span class="sh-quote-item-label">Total Upgrade Charge</span>
+                            <div class="sh-quote-item-val sh-nums" id="upTotalCharge">₹0.00</div>
+                        </div>
+                    </div>
+                    <div id="upCleanlinessAlert" style="margin-bottom:1rem;font-size:0.8rem;text-align:center;"></div>
+
+                    <div class="sh-arr-row">
+                        <div class="sh-arr-field">
+                            <label class="sh-arr-label">Reason for Move / Upgrade *</label>
+                            <input type="text" name="reason" class="sh-arr-input" placeholder="e.g. Guest requested Lake view suite / Service recovery" required />
+                        </div>
+
+                        <div class="sh-arr-field">
+                            <label class="sh-arr-label">Authorized By (Manager Claim) *</label>
+                            <input type="text" name="authorizedBy" class="sh-arr-input" value="@(User.Identity?.Name ?? "DutyManager")" required />
+                        </div>
+                    </div>
+
+                    <div style="font-size:0.75rem;color:var(--sh-text-muted);line-height:1.45;margin-top:0.5rem;">
+                        <i class="fa fa-info-circle"></i> On confirmation, the previous room transitions to <strong>Dirty</strong> for turnaround cleaning, the new room transitions to <strong>Occupied</strong>, and an immutable entry is recorded in <strong>RoomUpgradeRecords</strong>.
+                    </div>
+                </div>
+
+                <div class="sh-modal-footer">
+                    <button type="button" class="sh-btn-action sh-btn-action-view" data-dismiss="modal" onclick="closeUpgradeModal()">Cancel</button>
+                    <button type="submit" class="sh-btn-primary" id="upSubmitBtn">
+                        <i class="fa fa-check"></i> Execute Room Move
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function generateUuid() {
+        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+            var r = Math.random() * 16 | 0, v = c == 'x' ? r : (r & 0x3 | 0x8);
+            return v.toString(16);
+        });
+    }
+
+    // CRM Lookup
+    function lookupGuestCrm() {
+        var mobile = document.getElementById('guestMobileInput').value;
+        if (!mobile || mobile.trim().length < 5) return;
+
+        fetch('/RoomService/LookupGuestProfile?mobileNo=' + encodeURIComponent(mobile.trim()))
+            .then(function(r) { return r.json(); })
+            .then(function(res) {
+                if (res.success && res.profile) {
+                    var p = res.profile;
+                    document.getElementById('crmDossierBanner').style.display = 'block';
+                    document.getElementById('crmGuestName').innerText = p.fullName;
+                    document.getElementById('crmVipBadge').innerText = p.vipTier;
+                    document.getElementById('crmStayMetrics').innerText = 'Total Lifetime Stays: ' + p.totalStaysCount + ' | Spend: ₹' + (p.totalLifetimeSpend || 0).toLocaleString();
+
+                    if (p.roomPreferences) document.getElementById('crmRoomPref').innerText = p.roomPreferences;
+                    if (p.dietaryRequirements) document.getElementById('crmDietary').innerText = p.dietaryRequirements;
+                    if (p.accessibilityNeeds) document.getElementById('crmAccess').innerText = p.accessibilityNeeds;
+
+                    // Autofill name/email if empty
+                    if (!document.getElementById('guestNameInput').value && p.fullName) {
+                        document.getElementById('guestNameInput').value = p.fullName;
+                    }
+                    if (!document.getElementById('guestEmailInput').value && p.email) {
+                        document.getElementById('guestEmailInput').value = p.email;
+                    }
+                } else {
+                    document.getElementById('crmDossierBanner').style.display = 'none';
+                }
+            })
+            .catch(function(err) {
+                console.log('CRM lookup bypassed:', err);
+            });
+    }
+
+    // Room Upgrade Modal
+    var currentUpgradeCheckInId = 0;
+    function openUpgradeModal(checkInId, guest, currentRoomId, currentRoomName, currentPrice) {
+        currentUpgradeCheckInId = checkInId;
+        document.getElementById('upCheckInId').value = checkInId;
+        document.getElementById('upClientOpId').value = generateUuid();
+        document.getElementById('upModalGuest').innerText = guest;
+        document.getElementById('upModalCurrentRoom').innerText = 'Room ' + currentRoomName;
+        document.getElementById('upModalCurrentRate').innerText = '₹' + currentPrice.toLocaleString() + ' / night';
+        document.getElementById('upNewRoomSelect').value = '';
+        document.getElementById('upQuoteBox').style.display = 'none';
+        document.getElementById('upCleanlinessAlert').innerHTML = '';
+        var m = document.getElementById('upgradeModal');
+        if (m) {
+            m.classList.add('show');
+            m.style.display = 'block';
+        }
+        if (window.jQuery && typeof $('#upgradeModal').modal === 'function') {
+            $('#upgradeModal').modal('show');
+        }
+    }
+
+    function closeUpgradeModal() {
+        var m = document.getElementById('upgradeModal');
+        if (m) {
+            m.classList.remove('show');
+            m.style.display = 'none';
+        }
+        if (window.jQuery && typeof $('#upgradeModal').modal === 'function') {
+            $('#upgradeModal').modal('hide');
+        }
+    }
+
+    function fetchUpgradeQuote() {
+        var newRoomId = document.getElementById('upNewRoomSelect').value;
+        if (!newRoomId || !currentUpgradeCheckInId) {
+            document.getElementById('upQuoteBox').style.display = 'none';
+            document.getElementById('upCleanlinessAlert').innerHTML = '';
+            return;
+        }
+
+        fetch('/RoomService/QuoteUpgrade?checkInId=' + currentUpgradeCheckInId + '&newRoomId=' + newRoomId)
+            .then(function(r) { return r.json(); })
+            .then(function(res) {
+                if (res.success && res.quote) {
+                    var q = res.quote;
+                    document.getElementById('upQuoteBox').style.display = 'grid';
+                    document.getElementById('upDiffPerNight').innerText = '₹' + q.rateDifferencePerNight.toFixed(2);
+                    document.getElementById('upRemainingNights').innerText = q.remainingNights;
+                    document.getElementById('upEstimatedTax').innerText = '₹' + q.estimatedTax.toFixed(2);
+                    document.getElementById('upTotalCharge').innerText = '₹' + q.totalUpgradeCost.toFixed(2);
+
+                    var alertBox = document.getElementById('upCleanlinessAlert');
+                    if (q.isCleanAndReady) {
+                        alertBox.innerHTML = '<span style="color:var(--sh-state-available);font-weight:600;"><i class="fa fa-check-circle"></i> Target Room is ' + q.housekeepingStatus + ' and ready for immediate key handover.</span>';
+                        document.getElementById('upSubmitBtn').disabled = false;
+                    } else {
+                        alertBox.innerHTML = '<span style="color:var(--sh-state-maintenance);font-weight:600;"><i class="fa fa-warning"></i> Target Room is currently ' + q.housekeepingStatus + '. Must be Clean prior to assignment.</span>';
+                        document.getElementById('upSubmitBtn').disabled = true;
+                    }
+                    updateUpgradeTypeBehavior();
+                } else {
+                    alert(res.message || 'Unable to quote upgrade for this room.');
+                    document.getElementById('upQuoteBox').style.display = 'none';
+                    document.getElementById('upCleanlinessAlert').innerHTML = '';
+                }
+            });
+    }
+
+    function updateUpgradeTypeBehavior() {
+        var type = document.getElementById('upTypeSelect').value;
+        if (type !== 'PaidUpgrade') {
+            document.getElementById('upTotalCharge').innerText = '₹0.00 (Zero Folio Charge)';
+        }
+    }
+</script>
+}

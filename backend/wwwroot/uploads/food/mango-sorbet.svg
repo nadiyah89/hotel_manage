@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff8e0"/>
+      <stop offset="1" stop-color="#e8d060"/>
+    </linearGradient>
+    <radialGradient id="plate" cx="50%" cy="44%" r="50%">
+      <stop offset="0" stop-color="#fffef8"/>
+      <stop offset=".65" stop-color="#fef8e0"/>
+      <stop offset="1" stop-color="#e0d070"/>
+    </radialGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="20" stdDeviation="26" flood-color="#1a1a04" flood-opacity=".18"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 622 C300 578 680 648 1200 604 L1200 750 L0 750 Z" fill="#1a1a02" opacity=".08"/>
+  <circle cx="600" cy="345" r="228" fill="url(#plate)" stroke="#fdfdf8" stroke-width="16" filter="url(#shadow)"/>
+  <!-- mango sorbet scoop in a glass cup -->
+  <!-- cup -->
+  <path d="M532 372 L568 446 L632 446 L668 372 Z" fill="#e8e0c8" opacity=".8"/>
+  <path d="M536 372 L570 440 L630 440 L664 372 Z" fill="#f0e8d8"/>
+  <!-- sorbet scoop — sunny mango yellow-orange -->
+  <ellipse cx="600" cy="332" rx="90" ry="72" fill="#f0a020"/>
+  <ellipse cx="600" cy="324" rx="82" ry="64" fill="#f8b830"/>
+  <ellipse cx="600" cy="316" rx="70" ry="52" fill="#ffc840"/>
+  <ellipse cx="600" cy="308" rx="54" ry="38" fill="#ffd850"/>
+  <!-- sorbet texture -->
+  <circle cx="578" cy="306" r="5" fill="#e8a020" opacity=".5"/>
+  <circle cx="606" cy="298" r="5" fill="#e8a020" opacity=".5"/>
+  <circle cx="620" cy="310" r="4" fill="#e8a020" opacity=".45"/>
+  <circle cx="580" cy="320" r="4" fill="#e8a020" opacity=".4"/>
+  <!-- mint sprig -->
+  <path d="M598 286 L596 260 L592 244" stroke="#3a6a1a" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <ellipse cx="592" cy="268" rx="10" ry="16" fill="#2a5a18" opacity=".88" transform="rotate(-15 592 268)"/>
+  <ellipse cx="602" cy="258" rx="9" ry="14" fill="#3a7222" opacity=".82" transform="rotate(10 602 258)"/>
+  <!-- lime zest curl -->
+  <path d="M628 294 C636 284 646 284 652 292" fill="none" stroke="#e8e020" stroke-width="4" stroke-linecap="round" opacity=".85"/>
+  <!-- lime wedge -->
+  <path d="M666 316 C680 304 694 312 688 326 C682 340 666 342 666 328 Z" fill="#b8d820" opacity=".85"/>
+  <text x="600" y="636" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="52" fill="#3a2808">Mango Sorbet</text>
+  <text x="600" y="688" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#7a5828">PASTRY ATELIER</text>
+</svg>

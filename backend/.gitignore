@@ -1,0 +1,96 @@
+## .NET / ASP.NET Core
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+## IDE
+.vs/
+.idea/
+*.DotSettings.user
+
+## Build output
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+
+## NuGet
+*.nupkg
+*.snupkg
+.nuget/
+
+## SQLite database — NEVER commit production/dev data
+*.db
+*.sqlite
+*.sqlite3
+*.db-shm
+*.db-wal
+*.db-journal
+App_Data/*.db
+App_Data/*.db-shm
+App_Data/*.db-wal
+App_Data/*.db-journal
+App_Data/database-backups/
+
+## SQL Server runtime databases / backups
+*.mdf
+*.ldf
+*.ndf
+*.bak
+
+## User Secrets (development)
+## Real secrets go in: dotnet user-secrets
+secrets.json
+
+## ASP.NET Core Data Protection
+DataProtection-Keys/
+App_Data/DataProtectionKeys/
+**/DataProtection-Keys/
+**/DataProtectionKeys/
+**/sqlserver-dpkeys/
+
+## Published output
+publish/
+PublishProfiles/
+
+## Logs
+*.log
+logs/
+
+## OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+
+## Published output
+publish/
+PublishProfiles/
+
+## Logs
+*.log
+logs/
+
+## OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+## Uploaded user content (never commit to git — use blob storage)
+# wwwroot/uploads/rooms/
+# wwwroot/uploads/food/
+# wwwroot/uploads/company/
+# Brand assets and palace images ARE intentionally tracked (static, committed)
+
+## Review artifacts & root mockups
+/review_screenshots/
+/step1_*.png
+/mockup_hero_*.png
+
+!/staff-mobile/assets/*.png
+.codex-build/
+.codex-qa/
+scratch/

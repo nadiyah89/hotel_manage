@@ -1,0 +1,125 @@
+@{
+    Layout = "~/Views/Shared/_PalaceLayout.cshtml";
+    ViewData["Title"] = "Contact & Reservations — Sharann, Udaipur";
+    ViewData["Description"] = "Contact the Sharann guest team for room reservations, dining inquiries, private event planning, and arrival assistance in Udaipur.";
+}
+
+<main class="sp-page" data-public-site>
+    <section class="sp-hero-cinematic" style="height: 45vh; min-height: 380px;">
+        <div class="sp-hero-cinematic__media">
+            <img src="/uploads/palace/public/sharann-arrival-porch.png" alt="Sharann arrival entrance" class="is-active" />
+        </div>
+        <div class="sp-hero-cinematic__overlay"></div>
+        <div class="sp-hero-cinematic__content sp-reveal">
+            <div class="sp-hero-cinematic__badge">
+                <span>Guest Services</span> &bull; <span>Reservations &amp; Inquiries</span>
+            </div>
+            <h1 class="sp-hero-cinematic__title" style="font-size: clamp(34px, 5vw, 68px);">Plan Your Stay</h1>
+            <p class="sp-hero-cinematic__lead">
+                Reach out to our guest team for room inquiries, table reservations, and special event coordination.
+            </p>
+        </div>
+    </section>
+
+    <section class="sp-section" aria-label="Contact Form and Location">
+        <div style="max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1.3fr 1fr; gap: clamp(32px, 5vw, 64px); align-items: start;">
+            <!-- Inquiry Form -->
+            <div class="sp-booking-card sp-reveal" style="margin: 0; max-width: 100%;">
+                <span class="sp-eyebrow">Direct Inquiry</span>
+                <h2 class="sp-display-title" style="font-size: 32px; margin-bottom: 8px;">Reservation Request</h2>
+                <p style="color: var(--sp-text-muted); font-size: 14px; margin-bottom: 24px;">
+                    Please share your details below and our team will get in touch regarding availability.
+                </p>
+
+                <form onsubmit="event.preventDefault(); document.getElementById('contactSuccessAlert').style.display='block'; this.style.opacity='0.6'; this.querySelector('button').disabled = true;">
+                    <div id="contactSuccessAlert" style="display: none; background: #FAF8F5; border: 1px solid var(--sp-border-strong); padding: 16px; margin-bottom: 20px; border-radius: 2px;">
+                        <strong style="color: var(--sp-burgundy); font-family: var(--sp-font-serif); font-size: 18px; display: block;">Inquiry Received</strong>
+                        <p style="font-size: 13.5px; color: var(--sp-text-muted); margin: 4px 0 0 0;">
+                            Thank you for reaching out. A member of our guest services team will contact you shortly.
+                        </p>
+                    </div>
+
+                    <div class="sp-form-grid">
+                        <div class="sp-field">
+                            <label for="contactFullName">Full Name</label>
+                            <input type="text" id="contactFullName" placeholder="Your name" required />
+                        </div>
+                        <div class="sp-field">
+                            <label for="contactEmailAddr">Email Address</label>
+                            <input type="email" id="contactEmailAddr" placeholder="yourname@domain.com" required />
+                        </div>
+                    </div>
+
+                    <div class="sp-form-grid">
+                        <div class="sp-field">
+                            <label for="contactPhoneNo">Telephone Number</label>
+                            <input type="tel" id="contactPhoneNo" placeholder="+91 ..." />
+                        </div>
+                        <div class="sp-field">
+                            <label for="contactRoomChoice">Room Category</label>
+                            <select id="contactRoomChoice">
+                                <option>Deluxe Palace Room</option>
+                                <option>Premier Heritage Chamber</option>
+                                <option>Royal Palace Suite</option>
+                                <option>Jodhpur Terrace Suite</option>
+                                <option>Grand Presidential Residence</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="sp-form-grid">
+                        <div class="sp-field">
+                            <label for="checkInDate">Arrival Date</label>
+                            <input type="date" id="checkInDate" />
+                        </div>
+                        <div class="sp-field">
+                            <label for="checkOutDate">Departure Date</label>
+                            <input type="date" id="checkOutDate" />
+                        </div>
+                    </div>
+
+                    <div class="sp-form-grid full">
+                        <div class="sp-field">
+                            <label for="inquiryNotes">Special Requests or Notes</label>
+                            <textarea id="inquiryNotes" rows="3" placeholder="Number of guests, dietary preferences, arrival timing..."></textarea>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 24px;">
+                        <button type="submit" class="sp-button" style="width: 100%;">
+                            <span>Submit Inquiry</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Location & Contact Details -->
+            <div class="sp-reveal">
+                <span class="sp-eyebrow">Location &amp; Access</span>
+                <h3 style="font-family: var(--sp-font-serif); font-size: 28px; margin: 8px 0 16px 0;">Sharann</h3>
+
+                <address style="font-style: normal; font-size: 14.5px; line-height: 1.7; color: var(--sp-text-muted); margin-bottom: 24px;">
+                    Sharann<br />
+                    Udaipur, Rajasthan<br />
+                    India
+                </address>
+
+                <div style="display: flex; flex-direction: column; gap: 16px; border-top: 1px solid var(--sp-border-subtle); padding-top: 20px;">
+                    <div>
+                        <strong style="display: block; font-family: var(--sp-font-display); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--sp-burgundy); margin-bottom: 4px;">Inquiries</strong>
+                        <span style="font-size: 14.5px; color: var(--sp-text);">Guest inquiries assisted directly via the form above</span>
+                    </div>
+
+                    <div>
+                        <strong style="display: block; font-family: var(--sp-font-display); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--sp-burgundy); margin-bottom: 4px;">Transit Access</strong>
+                        <span style="font-size: 14px; color: var(--sp-text-muted);">
+                            Conveniently accessible from Maharana Pratap Airport (UDR) and Udaipur City Railway Station. Airport transfers can be coordinated prior to arrival.
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <partial name="_PalaceFooter" />
+</main>

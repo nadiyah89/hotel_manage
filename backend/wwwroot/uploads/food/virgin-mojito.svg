@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f0f8f0"/>
+      <stop offset="1" stop-color="#a8c890"/>
+    </linearGradient>
+    <linearGradient id="mojito" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c8eec8"/>
+      <stop offset="1" stop-color="#88c870"/>
+    </linearGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#0a1a04" flood-opacity=".18"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 618 C300 572 680 642 1200 598 L1200 750 L0 750 Z" fill="#0a1a04" opacity=".08"/>
+  <!-- highball glass -->
+  <path d="M544 242 L562 432 L638 432 L656 242 Z" fill="#e8f8e8" opacity=".25"/>
+  <path d="M548 242 L564 428 L636 428 L652 242 Z" fill="url(#mojito)" opacity=".88"/>
+  <!-- ice cubes -->
+  <rect x="560" y="356" width="34" height="34" rx="5" fill="#e8f8f8" opacity=".7" transform="rotate(10 577 373)"/>
+  <rect x="606" y="362" width="32" height="32" rx="5" fill="#e8f8f8" opacity=".7" transform="rotate(-8 622 378)"/>
+  <rect x="558" y="396" width="30" height="30" rx="5" fill="#e8f8f8" opacity=".65" transform="rotate(5 573 411)"/>
+  <!-- mint leaves pressed against glass -->
+  <ellipse cx="574" cy="280" rx="10" ry="18" fill="#1a4a10" opacity=".9" transform="rotate(-15 574 280)"/>
+  <ellipse cx="594" cy="272" rx="10" ry="17" fill="#246020" opacity=".85" transform="rotate(-5 594 272)"/>
+  <ellipse cx="614" cy="278" rx="9" ry="16" fill="#1a4a10" opacity=".85" transform="rotate(12 614 278)"/>
+  <ellipse cx="632" cy="270" rx="8" ry="15" fill="#246020" opacity=".8" transform="rotate(22 632 270)"/>
+  <!-- soda bubbles -->
+  <circle cx="568" cy="340" r="4" fill="#ffffff" opacity=".5"/>
+  <circle cx="578" cy="318" r="3" fill="#ffffff" opacity=".45"/>
+  <circle cx="620" cy="328" r="4" fill="#ffffff" opacity=".5"/>
+  <circle cx="636" cy="308" r="3" fill="#ffffff" opacity=".4"/>
+  <circle cx="590" cy="344" r="3.5" fill="#ffffff" opacity=".45"/>
+  <!-- lime wheel on rim -->
+  <circle cx="648" cy="242" r="30" fill="#b8d020" opacity=".9" transform="rotate(25 648 242)"/>
+  <circle cx="648" cy="242" r="22" fill="#d0e830"/>
+  <path d="M648 220 L648 264" stroke="#a0c018" stroke-width="2" opacity=".6"/>
+  <path d="M626 242 L670 242" stroke="#a0c018" stroke-width="2" opacity=".6"/>
+  <!-- straw -->
+  <rect x="626" y="210" width="8" height="210" rx="4" fill="#c84040" opacity=".85"/>
+  <!-- glass rim -->
+  <ellipse cx="600" cy="242" rx="56" ry="12" fill="#d0e8c8" opacity=".6"/>
+  <text x="600" y="628" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="52" fill="#1a3a0c">Virgin Mojito</text>
+  <text x="600" y="680" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#3a6020">BAR &amp; BEVERAGE</text>
+</svg>

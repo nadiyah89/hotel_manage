@@ -1,0 +1,67 @@
+@model Dotnetdashboard.Domain.Automation.CommunicationMessage
+@using Dotnetdashboard.Controllers
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Delivery details";
+}
+<link rel="stylesheet" href="~/css/sharannos-automation-details.css" asp-append-version="true" />
+
+<main class="automation-detail-page">
+    <a asp-action="Index" class="automation-back">← Automation Center</a>
+    <header class="automation-detail-header">
+        <div>
+            <p class="automation-eyebrow">Message #@Model.Id · @Model.Channel</p>
+            <h1>Delivery details</h1>
+            <p>@Model.Subject</p>
+        </div>
+        <span class="automation-status">@Model.Status</span>
+    </header>
+
+    <section class="automation-detail-card" aria-label="Message summary">
+        <h2>Message</h2>
+        <dl class="automation-facts">
+            <div><dt>Recipient</dt><dd>@Model.RecipientName · @AutomationController.MaskRecipient(Model.Recipient)</dd></div>
+            <div><dt>Created</dt><dd>@Model.CreatedAt.ToString("dd MMM yyyy, HH:mm")</dd></div>
+            <div><dt>Sent</dt><dd>@(Model.SentAt?.ToString("dd MMM yyyy, HH:mm") ?? "Not sent yet")</dd></div>
+            <div><dt>Retries</dt><dd>@Model.RetryCount of @Model.MaxRetries</dd></div>
+            @if (Model.NextAttemptAt.HasValue)
+            {
+                <div><dt>Next attempt</dt><dd>@Model.NextAttemptAt.Value.ToString("dd MMM yyyy, HH:mm")</dd></div>
+            }
+        </dl>
+        @if (!string.IsNullOrWhiteSpace(Model.ProviderResponse))
+        {
+            <div class="automation-note"><strong>Delivery response</strong><p>@AutomationController.SafeProviderResponse(Model.ProviderResponse)</p></div>
+        }
+        <div class="automation-detail-links">
+            @if (Model.DocumentArtifact != null)
+            {
+                <a asp-action="DocumentPreview" asp-route-id="@Model.DocumentArtifact.Id" target="_blank" rel="noopener">Open @Model.DocumentArtifact.DocumentNumber</a>
+            }
+            @if (Model.ExecutionId.HasValue)
+            {
+                <a asp-action="ExecutionTimeline" asp-route-id="@Model.ExecutionId.Value">View execution timeline</a>
+            }
+        </div>
+    </section>
+
+    <section class="automation-detail-card" aria-label="Delivery attempts">
+        <h2>Delivery attempts</h2>
+        @if (!Model.Attempts.Any())
+        {
+            <p class="automation-empty">No provider attempts recorded yet.</p>
+        }
+        else
+        {
+            <ol class="automation-timeline">
+                @foreach (var attempt in Model.Attempts.OrderBy(a => a.AttemptNumber))
+                {
+                    <li>
+                        <div class="automation-step-head"><strong>Attempt @attempt.AttemptNumber · @attempt.Status</strong><time>@attempt.AttemptedAt.ToString("dd MMM yyyy, HH:mm:ss")</time></div>
+                        <p>@(AutomationController.SafeProviderResponse(attempt.ProviderResponse ?? attempt.ErrorMessage) ?? "No provider response recorded")</p>
+                    </li>
+                }
+            </ol>
+        }
+    </section>
+</main>

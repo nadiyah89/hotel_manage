@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff4e4"/>
+      <stop offset="1" stop-color="#c89848"/>
+    </linearGradient>
+    <linearGradient id="tea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8a4010"/>
+      <stop offset="1" stop-color="#5a2808"/>
+    </linearGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="16" stdDeviation="22" flood-color="#2a1004" flood-opacity=".22"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 618 C300 572 680 642 1200 598 L1200 750 L0 750 Z" fill="#1a1002" opacity=".10"/>
+  <!-- brass davara tray -->
+  <ellipse cx="600" cy="430" rx="180" ry="30" fill="#c89040" opacity=".9"/>
+  <ellipse cx="600" cy="425" rx="174" ry="24" fill="#d8a850"/>
+  <!-- tumbler (davara) -->
+  <path d="M548 268 L564 420 L636 420 L652 268 Z" fill="#c89040" opacity=".9"/>
+  <path d="M552 268 L566 416 L634 416 L648 268 Z" fill="#d8a050"/>
+  <!-- tea inside tumbler -->
+  <path d="M556 300 L566 416 L634 416 L644 300 Z" fill="url(#tea)" opacity=".95"/>
+  <path d="M558 308 L566 410 L634 410 L642 308 C620 296 580 296 558 308 Z" fill="#7a3810" opacity=".8"/>
+  <!-- froth/cream on top -->
+  <ellipse cx="600" cy="302" rx="46" ry="16" fill="#e8c88a" opacity=".85"/>
+  <ellipse cx="600" cy="298" rx="38" ry="12" fill="#f0d8a0"/>
+  <!-- tumbler lip (rim) -->
+  <ellipse cx="600" cy="268" rx="52" ry="12" fill="#d8a050"/>
+  <ellipse cx="600" cy="264" rx="48" ry="10" fill="#e8b860"/>
+  <!-- bowl (davara base cup) around tumbler -->
+  <path d="M508 386 L526 430 L674 430 L692 386 C660 374 540 374 508 386 Z" fill="#c89040"/>
+  <path d="M512 382 L528 426 L672 426 L688 382 C658 372 542 372 512 382 Z" fill="#d8a050"/>
+  <!-- steam wisps -->
+  <path d="M584 258 C580 240 586 224 582 210" stroke="#c8a870" stroke-width="4" stroke-linecap="round" fill="none" opacity=".5"/>
+  <path d="M600 254 C596 236 602 220 598 206" stroke="#c8a870" stroke-width="4" stroke-linecap="round" fill="none" opacity=".45"/>
+  <path d="M616 256 C614 238 618 222 614 208" stroke="#c8a870" stroke-width="3" stroke-linecap="round" fill="none" opacity=".4"/>
+  <!-- cardamom pods on saucer -->
+  <ellipse cx="460" cy="424" rx="9" ry="14" fill="#3a5a20" opacity=".8" transform="rotate(-15 460 424)"/>
+  <ellipse cx="740" cy="422" rx="9" ry="14" fill="#3a5a20" opacity=".8" transform="rotate(12 740 422)"/>
+  <!-- ginger slice -->
+  <ellipse cx="480" cy="430" rx="16" ry="10" fill="#e8d0a8" opacity=".8" transform="rotate(10 480 430)"/>
+  <text x="600" y="626" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="52" fill="#3a2008">Masala Chai</text>
+  <text x="600" y="678" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#7a5020">BAR &amp; BEVERAGE</text>
+</svg>

@@ -1,0 +1,300 @@
+@model Dotnetdashboard.Models.Room.Room
+
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Add Room / Suite";
+}
+
+<!-- Room Inventory Stylesheet -->
+<link rel="stylesheet" href="~/css/sharannos-inventory.css" asp-append-version="true" />
+
+<!-- COMPACT PAGE HEADER -->
+<div class="sh-inv-header">
+    <div class="sh-inv-title-block">
+        <h1>Register New Room / Suite</h1>
+        <p class="sh-inv-subtitle">Sharann Luxury Palace &amp; Resorts &mdash; Architectural Inventory &amp; Specification Intake</p>
+    </div>
+    <div>
+        <a asp-action="Index" class="sh-btn-action sh-btn-action-view" style="padding:8px 16px;font-size:0.85rem;">
+            <i class="fa fa-arrow-left"></i> Back to Inventory
+        </a>
+    </div>
+</div>
+
+<!-- TWO-COLUMN OPERATIONAL FORM -->
+<div class="sh-form-card">
+    <div class="sh-form-header">
+        <h2>Room Registration Dossier</h2>
+        <span class="text-muted font-12"><i class="fa fa-shield"></i> Authorized Operations Terminal</span>
+    </div>
+
+    <div class="sh-form-body">
+        <form id="admregdForm" enctype="multipart/form-data">
+
+            <div class="sh-form-sections-grid">
+                <!-- SECTION 1: IDENTITY & CLASSIFICATION -->
+                <div class="sh-form-section-card">
+                    <div class="sh-form-section-title">
+                        <i class="fa fa-building-o"></i> Room Identity &amp; Classification
+                    </div>
+
+                    <div class="sh-form-row">
+                        <div class="sh-form-field">
+                            <label class="sh-form-label">Room Identifier / Number</label>
+                            <input type="text" class="sh-form-input" name="Name" placeholder="e.g. 101, 204, Royal-1">
+                            <div class="text-danger font-12" id="Name_err"></div>
+                        </div>
+
+                        <div class="sh-form-field">
+                            <label class="sh-form-label">Floor Wing</label>
+                            <select class="sh-form-input" name="Floor">
+                                <option value="">-- Select Level --</option>
+                                <option value="1">1st Floor - Grand Colonnade</option>
+                                <option value="2">2nd Floor - Palace Wing</option>
+                                <option value="3">3rd Floor - Heritage Terrace</option>
+                                <option value="4">4th Floor - Royal Enclave</option>
+                                <option value="5">5th Floor - Executive Wing</option>
+                                <option value="6">6th Floor - Sky Suites</option>
+                                <option value="7">7th Floor - Imperial Floor</option>
+                                <option value="8">8th Floor - Penthouse Pavilion</option>
+                            </select>
+                            <div class="text-danger font-12" id="Floor_err"></div>
+                        </div>
+                    </div>
+
+                    <div class="sh-form-row">
+                        <div class="sh-form-field">
+                            <label class="sh-form-label">Category / Taxonomy</label>
+                            <select class="sh-form-input" name="RoomType" id="manageRoomTypeSelect" onchange="onManageRoomTypeChange(this)">
+                                <option value="">-- Select Room Type --</option>
+                                @if (ViewBag.Categories != null)
+                                {
+                                    foreach (var c in (IEnumerable<Dotnetdashboard.Models.Room.RoomCategory>)ViewBag.Categories)
+                                    {
+                                        <option value="@c.CategoryName" data-id="@c.Id" data-price="@c.BasePrice" data-bed="@c.BedType" data-occ="@c.StandardOccupancy" data-adult="@c.MaxAdults" data-child="@c.MaxChildren">
+                                            @c.CategoryName (@c.ShortCode)
+                                        </option>
+                                    }
+                                }
+                                else
+                                {
+                                    <option value="Standard">Standard Room</option>
+                                    <option value="Deluxe">Deluxe Room</option>
+                                    <option value="Superior">Superior Room</option>
+                                    <option value="Executive">Executive Club</option>
+                                    <option value="Suite">Palace Suite</option>
+                                    <option value="Heritage Chamber">Heritage Chamber</option>
+                                    <option value="Courtyard Room">Courtyard Room</option>
+                                    <option value="Royal Suite">Royal Suite</option>
+                                    <option value="Terrace Suite">Terrace Suite</option>
+                                    <option value="Presidential Residence">Presidential Residence</option>
+                                }
+                            </select>
+                            <input type="hidden" name="RoomCategoryId" id="manageRoomCategoryId" value="" />
+                            <div class="text-danger font-12" id="RoomType_err"></div>
+                        </div>
+
+                        <div class="sh-form-field">
+                            <label class="sh-form-label">Bedding Configuration</label>
+                            <select class="sh-form-input" name="BedType">
+                                <option value="">-- Select Bed Type --</option>
+                                <option value="King Size">King Size</option>
+                                <option value="Queen Size">Queen Size</option>
+                                <option value="Double Bed">Double Bed</option>
+                                <option value="Twin Bed">Twin Bed</option>
+                                <option value="Single Bed">Single Bed</option>
+                                <option value="Four Poster King">Four Poster King</option>
+                                <option value="King + Sofa Bed">King + Sofa Bed</option>
+                            </select>
+                            <div class="text-danger font-12" id="BedType_err"></div>
+                        </div>
+                    </div>
+
+                    <div class="sh-form-row">
+                        <div class="sh-form-field">
+                            <label class="sh-form-label">Standard Occupancy</label>
+                            <input type="number" class="sh-form-input" name="Occupancy" min="1" placeholder="e.g. 2">
+                            <div class="text-danger font-12" id="Occupancy_err"></div>
+                        </div>
+
+                        <div class="sh-form-field">
+                            <label class="sh-form-label">Nightly Rack Rate (₹)</label>
+                            <input type="number" class="sh-form-input" name="Price" min="0" placeholder="e.g. 15000">
+                            <div class="text-danger font-12" id="Price_err"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION 2: CAPACITY, TELEPHONY & AMENITIES -->
+                <div class="sh-form-section-card">
+                    <div class="sh-form-section-title">
+                        <i class="fa fa-sliders"></i> Capacity, Extension &amp; Amenities
+                    </div>
+
+                    <div class="sh-form-row">
+                        <div class="sh-form-field">
+                            <label class="sh-form-label">PBX Telephone Extension</label>
+                            <input type="number" class="sh-form-input" name="Extension" min="0" placeholder="e.g. 1001">
+                            <div class="text-danger font-12" id="Extension_err"></div>
+                        </div>
+
+                        <div class="sh-form-field">
+                            <label class="sh-form-label">Base Adults Capacity</label>
+                            <input type="number" class="sh-form-input" name="Adult" min="0" placeholder="e.g. 2">
+                            <div class="text-danger font-12" id="Adult_err"></div>
+                        </div>
+                    </div>
+
+                    <div class="sh-form-row">
+                        <div class="sh-form-field">
+                            <label class="sh-form-label">Children Capacity</label>
+                            <input type="number" class="sh-form-input" name="Children" min="0" placeholder="e.g. 1">
+                            <div class="text-danger font-12" id="Children_err"></div>
+                        </div>
+
+                        <div class="sh-form-field">
+                            <label class="sh-form-label">Extra Adults Permitted</label>
+                            <input type="number" class="sh-form-input" name="ExtraAdult" min="0" placeholder="e.g. 1">
+                            <div class="text-danger font-12" id="ExtraAdult_err"></div>
+                        </div>
+                    </div>
+
+                    <div class="sh-form-field">
+                        <label class="sh-form-label">Signature Amenities</label>
+                        <input type="text" class="sh-form-input" name="Amenity" placeholder="e.g. Wi-Fi, Palace Lake View, Butler Service, Marble Bath">
+                        <div class="text-danger font-12" id="Amenity_err"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 3: AUTHORITATIVE FOUR-PHOTO MEDIA ARCHITECTURE -->
+            <div class="sh-form-section-card" style="margin-top:1.5rem;">
+                <div class="sh-form-section-title">
+                    <i class="fa fa-camera"></i> Authoritative Four-Photo Room Architecture
+                </div>
+
+                <div class="sh-media-architecture-note">
+                    <i class="fa fa-info-circle" style="color:var(--sh-brass-500);font-size:1.1rem;"></i>
+                    <div>
+                        <strong>Four-Photo Operational Architecture:</strong> Upload dedicated perspectives representing the 5-star guest room experience. Replacing individual slots preserves remaining images.
+                    </div>
+                </div>
+
+                <div class="sh-media-slots-container">
+                    <!-- Slot 1: Master Bedroom -->
+                    <div class="sh-media-slot-card">
+                        <div class="sh-media-slot-header">
+                            <span>1. Master Bedroom</span>
+                            <span class="badge" style="background:var(--sh-brand-burgundy);color:#fff;font-size:0.65rem;">Hero</span>
+                        </div>
+                        <img id="preview1" src="/uploads/palace/suite.jpg" alt="Master Bedroom Preview" class="sh-media-slot-preview" />
+                        <span class="sh-media-slot-hint">Primary suite view &amp; bed presentation</span>
+                        <input type="file" class="sh-form-input" style="height:auto;padding:4px 6px;font-size:0.75rem;" name="ImageFile1" accept="image/*" onchange="previewRoomImg(this, 'preview1')">
+                    </div>
+
+                    <!-- Slot 2: En-Suite Bathroom -->
+                    <div class="sh-media-slot-card">
+                        <div class="sh-media-slot-header">
+                            <span>2. En-Suite Bathroom</span>
+                        </div>
+                        <img id="preview2" src="/uploads/palace/suite.jpg" alt="En-Suite Bathroom Preview" class="sh-media-slot-preview" />
+                        <span class="sh-media-slot-hint">Marble vanity, soaking tub &amp; rain shower</span>
+                        <input type="file" class="sh-form-input" style="height:auto;padding:4px 6px;font-size:0.75rem;" name="ImageFile2" accept="image/*" onchange="previewRoomImg(this, 'preview2')">
+                    </div>
+
+                    <!-- Slot 3: Balcony / View -->
+                    <div class="sh-media-slot-card">
+                        <div class="sh-media-slot-header">
+                            <span>3. Balcony / View</span>
+                        </div>
+                        <img id="preview3" src="/uploads/palace/suite.jpg" alt="Balcony View Preview" class="sh-media-slot-preview" />
+                        <span class="sh-media-slot-hint">Private terrace, lake or courtyard aspect</span>
+                        <input type="file" class="sh-form-input" style="height:auto;padding:4px 6px;font-size:0.75rem;" name="ImageFile3" accept="image/*" onchange="previewRoomImg(this, 'preview3')">
+                    </div>
+
+                    <!-- Slot 4: Suite Living / Layout -->
+                    <div class="sh-media-slot-card">
+                        <div class="sh-media-slot-header">
+                            <span>4. Suite Living / Layout</span>
+                        </div>
+                        <img id="preview4" src="/uploads/palace/suite.jpg" alt="Suite Living Preview" class="sh-media-slot-preview" />
+                        <span class="sh-media-slot-hint">Seating salon, writing desk &amp; entryway</span>
+                        <input type="file" class="sh-form-input" style="height:auto;padding:4px 6px;font-size:0.75rem;" name="ImageFile4" accept="image/*" onchange="previewRoomImg(this, 'preview4')">
+                    </div>
+                </div>
+            </div>
+
+            <!-- FORM ACTIONS -->
+            <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--sh-bg-subtle);">
+                <a asp-action="Index" class="sh-btn-action sh-btn-action-view" style="padding:10px 22px;font-size:0.88rem;">
+                    Cancel
+                </a>
+                <button type="submit" class="sh-btn-primary" style="padding:10px 24px;font-size:0.88rem;cursor:pointer;">
+                    <i class="fa fa-plus"></i> Create Room / Suite
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<script>
+    function onManageRoomTypeChange(sel) {
+        const opt = sel.options[sel.selectedIndex];
+        if (!opt) return;
+        const catId = opt.getAttribute('data-id');
+        const price = opt.getAttribute('data-price');
+        const occ = opt.getAttribute('data-occ');
+        const adult = opt.getAttribute('data-adult');
+        const child = opt.getAttribute('data-child');
+
+        if (catId) $('#manageRoomCategoryId').val(catId);
+        if (price && !$('input[name="Price"]').val()) $('input[name="Price"]').val(price);
+        if (occ && !$('input[name="Occupancy"]').val()) $('input[name="Occupancy"]').val(occ);
+        if (adult && !$('input[name="Adult"]').val()) $('input[name="Adult"]').val(adult);
+        if (child && !$('input[name="Children"]').val()) $('input[name="Children"]').val(child);
+    }
+
+    function previewRoomImg(input, targetId) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                document.getElementById(targetId).src = e.target.result;
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    $('#admregdForm').on('submit', function (e) {
+        e.preventDefault();
+
+        $('#admregdForm .text-danger').text('');
+
+        let formData = new FormData(this);
+
+        $.ajax({
+            url: "/ManageRoom/CreateView",
+            method: "POST",
+            data: formData,
+            contentType: false,
+            processData: false,
+            success: function (res) {
+                if (res.status == 200) {
+                    toastr.success(res.message, 'Success!');
+                    window.location.href = '/ManageRoom/Index';
+                }
+                else {
+                    toastr.error(res.message, 'Error!');
+                    if (res.errors) {
+                        res.errors.forEach(function(err){
+                            $('#'+err.Key+'_err').text(err.Errors.join(', '));
+                        });
+                    }
+                }
+            },
+            error: function () {
+                toastr.error('Failed to create room. Please check values.', 'Error');
+            }
+        });
+    });
+</script>

@@ -1,0 +1,881 @@
+@model List<Dotnetdashboard.Models.GuestBooking>
+@using Dotnetdashboard.Application.DevelopmentDemo
+@{
+    var demoWorkspace = Context.RequestServices.GetService<IDemoBookingLifecycle>();
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Reservations Command Desk";
+
+    var totalCount = Model.Count;
+    var confirmedCount = Model.Count(b => b.Status == "Confirmed");
+    var pendingCount = Model.Count(b => b.Status == "Pending" || string.IsNullOrWhiteSpace(b.Status));
+    var cancelledCount = Model.Count(b => b.Status == "Cancelled");
+    var checkedInCount = Model.Count(b => b.Status == "Checked in");
+
+    var activeRooms = ViewBag.ActiveRooms as List<Dotnetdashboard.Models.Room.Room> ?? new List<Dotnetdashboard.Models.Room.Room>();
+    var roomOps = ViewBag.RoomOps as Dictionary<int, Dotnetdashboard.Domain.Operations.RoomOperation> ?? new Dictionary<int, Dotnetdashboard.Domain.Operations.RoomOperation>();
+    var categories = ViewBag.Categories as List<Dotnetdashboard.Models.Room.RoomCategory> ?? new List<Dotnetdashboard.Models.Room.RoomCategory>();
+
+    var currentSearch = ViewBag.CurrentSearch as string ?? "";
+    var currentStatus = ViewBag.CurrentStatus as string ?? "all";
+    var currentArrival = ViewBag.CurrentArrival as string ?? "";
+    var currentDeparture = ViewBag.CurrentDeparture as string ?? "";
+    var currentCategory = ViewBag.CurrentCategory as int?;
+    var currentAssignment = ViewBag.CurrentAssignment as string ?? "all";
+    var currentSource = ViewBag.CurrentSource as string ?? "all";
+}
+
+<link rel="stylesheet" href="~/css/sharannos-arrivals.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/sharannos-frontoffice.css" asp-append-version="true" />
+
+<div class="sh-fo-workspace">
+    <!-- 1. COMPACT PAGE HEADER -->
+    <div class="sh-fo-masthead">
+        <div class="sh-fo-masthead-left">
+            <h1><i class="fa fa-calendar-check-o" style="color:var(--sh-fo-brass);"></i> Reservations Command Desk</h1>
+            <p class="sh-fo-masthead-sub">Sharann Luxury Palace &amp; Resorts &mdash; Authoritative Booking Folio, Pre-Arrival Readiness &amp; Allocation Ledger</p>
+        </div>
+        <div class="sh-fo-masthead-badges">
+            <button type="button" class="sh-fo-btn sh-fo-btn-primary" onclick="openReservationEditor('create')" style="height:34px;font-size:0.8rem;">
+                <i class="fa fa-plus"></i> New Reservation
+            </button>
+            <span class="sh-fo-badge-pill active">
+                <i class="fa fa-database"></i> @(demoWorkspace != null ? "In-Memory Demo Workspace (Not Real DB)" : "Live Database Synchronized")
+            </span>
+            <span class="sh-fo-badge-pill">
+                <i class="fa fa-clock-o"></i> Business Date: @(demoWorkspace != null ? demoWorkspace.Today().ToString("dd-MMM-yyyy") : DateTime.Today.ToString("dd-MMM-yyyy"))
+            </span>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="sh-alert-success" style="margin-bottom:1.15rem;display:flex;align-items:center;gap:0.5rem;padding:0.75rem 1rem;background:rgba(46,125,50,0.08);border:1px solid rgba(46,125,50,0.25);border-radius:8px;color:#1e4620;font-size:0.85rem;">
+            <i class="fa fa-check-circle" style="color:#2e7d32;"></i> @TempData["SuccessMessage"]
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="sh-alert-danger" style="margin-bottom:1.15rem;display:flex;align-items:center;gap:0.5rem;padding:0.75rem 1rem;background:rgba(220,38,38,0.08);border:1px solid rgba(220,38,38,0.25);border-radius:8px;color:#991B1B;font-size:0.85rem;">
+            <i class="fa fa-exclamation-triangle" style="color:#DC2626;"></i> @TempData["ErrorMessage"]
+        </div>
+    }
+
+    <!-- 2. SUMMARY METRICS STRIP -->
+    <div class="sh-fo-summary-strip sh-fo-summary-strip--reservations" style="margin-bottom:18px;">
+        <div class="sh-fo-summary-card">
+            <div class="sh-fo-card-top">
+                <span>Total Bookings</span>
+                <i class="fa fa-book" style="color:var(--sh-fo-burgundy);"></i>
+            </div>
+            <div class="sh-fo-card-val">@totalCount</div>
+            <div class="sh-fo-card-sub">All reservation records</div>
+        </div>
+
+        <div class="sh-fo-summary-card">
+            <div class="sh-fo-card-top">
+                <span>Pending Review</span>
+                <i class="fa fa-hourglass-half" style="color:var(--sh-fo-amber);"></i>
+            </div>
+            <div class="sh-fo-card-val" style="color:var(--sh-fo-amber);">@pendingCount</div>
+            <div class="sh-fo-card-sub">Awaiting confirmation</div>
+        </div>
+
+        <div class="sh-fo-summary-card">
+            <div class="sh-fo-card-top">
+                <span>Confirmed</span>
+                <i class="fa fa-check-circle" style="color:var(--sh-fo-emerald);"></i>
+            </div>
+            <div class="sh-fo-card-val" style="color:var(--sh-fo-emerald);">@confirmedCount</div>
+            <div class="sh-fo-card-sub">Guaranteed arrivals</div>
+        </div>
+
+        <div class="sh-fo-summary-card">
+            <div class="sh-fo-card-top">
+                <span>In-House</span>
+                <i class="fa fa-key" style="color:var(--sh-fo-brass);"></i>
+            </div>
+            <div class="sh-fo-card-val" style="color:var(--sh-fo-brass);">@checkedInCount</div>
+            <div class="sh-fo-card-sub">Currently checked in</div>
+        </div>
+
+        <div class="sh-fo-summary-card">
+            <div class="sh-fo-card-top">
+                <span>Cancelled</span>
+                <i class="fa fa-ban" style="color:var(--sh-fo-text-muted);"></i>
+            </div>
+            <div class="sh-fo-card-val" style="color:var(--sh-fo-text-muted);">@cancelledCount</div>
+            <div class="sh-fo-card-sub">Released inventory</div>
+        </div>
+    </div>
+
+    <!-- 3. ADVANCED SEARCH & MULTI-DIMENSIONAL FILTER FORM -->
+    <form method="get" asp-action="Index" class="sh-ops-card" style="background:#FFF;border:1px solid var(--sh-fo-border);border-radius:6px;padding:14px;margin-bottom:18px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));gap:10px;align-items:end;">
+            <div>
+                <label style="display:block;font-size:0.75rem;font-weight:700;color:var(--sh-fo-text-secondary);margin-bottom:4px;">Search Guest / Phone / Res ID</label>
+                <input type="text" name="search" value="@currentSearch" class="sh-ops-input" placeholder="e.g. Vikram or 9876..." style="width:100%;height:34px;font-size:0.82rem;" />
+            </div>
+
+            <div>
+                <label style="display:block;font-size:0.75rem;font-weight:700;color:var(--sh-fo-text-secondary);margin-bottom:4px;">Arrival Date</label>
+                <input type="date" name="arrivalDate" value="@currentArrival" class="sh-ops-input" style="width:100%;height:34px;font-size:0.82rem;" />
+            </div>
+
+            <div>
+                <label style="display:block;font-size:0.75rem;font-weight:700;color:var(--sh-fo-text-secondary);margin-bottom:4px;">Departure Date</label>
+                <input type="date" name="departureDate" value="@currentDeparture" class="sh-ops-input" style="width:100%;height:34px;font-size:0.82rem;" />
+            </div>
+
+            <div>
+                <label style="display:block;font-size:0.75rem;font-weight:700;color:var(--sh-fo-text-secondary);margin-bottom:4px;">Status Filter</label>
+                <select name="status" class="sh-ops-input" style="width:100%;height:34px;font-size:0.82rem;">
+                    <option value="all" selected="@(currentStatus == "all")">All Statuses</option>
+                    <option value="Confirmed" selected="@(currentStatus == "Confirmed")">Confirmed</option>
+                    <option value="Pending" selected="@(currentStatus == "Pending")">Pending</option>
+                    <option value="Checked in" selected="@(currentStatus == "Checked in")">Checked in</option>
+                    <option value="Checked out" selected="@(currentStatus == "Checked out")">Checked out</option>
+                    <option value="Cancelled" selected="@(currentStatus == "Cancelled")">Cancelled</option>
+                    <option value="No-show" selected="@(currentStatus == "No-show")">No-show</option>
+                </select>
+            </div>
+
+            <div>
+                <label style="display:block;font-size:0.75rem;font-weight:700;color:var(--sh-fo-text-secondary);margin-bottom:4px;">Room Allocation</label>
+                <select name="assignment" class="sh-ops-input" style="width:100%;height:34px;font-size:0.82rem;">
+                    <option value="all" selected="@(currentAssignment == "all")">All Allocations</option>
+                    <option value="assigned" selected="@(currentAssignment == "assigned")">Room Assigned</option>
+                    <option value="unassigned" selected="@(currentAssignment == "unassigned")">Room Unassigned</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="reservationSourceFilter" style="display:block;font-size:0.75rem;font-weight:700;color:var(--sh-fo-text-secondary);margin-bottom:4px;">Booking source</label>
+                <select id="reservationSourceFilter" name="source" class="sh-ops-input" style="width:100%;height:34px;font-size:0.82rem;">
+                    <option value="all" selected="@(currentSource == "all")">All sources</option>
+                    @foreach (var source in Dotnetdashboard.Models.ReservationSource.All)
+                    {
+                        <option value="@source" selected="@(currentSource == source)">@Dotnetdashboard.Models.ReservationSource.Label(source)</option>
+                    }
+                </select>
+            </div>
+
+            <div style="display:flex;gap:6px;">
+                <button type="submit" class="sh-fo-btn sh-fo-btn-primary" style="height:34px;padding:0 14px;font-size:0.8rem;flex:1;">
+                    <i class="fa fa-filter"></i> Apply Filter
+                </button>
+                <a asp-action="Index" class="sh-fo-btn sh-fo-btn-secondary" style="height:34px;padding:0 12px;font-size:0.8rem;" title="Clear filters">
+                    <i class="fa fa-undo"></i>
+                </a>
+            </div>
+        </div>
+    </form>
+
+    <!-- 4. RESERVATIONS WORKSPACE LEDGER -->
+    <div class="sh-ledger-card" style="background:#FFF;border:1px solid var(--sh-fo-border);border-radius:6px;overflow:hidden;box-shadow:var(--sh-fo-shadow-sm);">
+        <div class="sh-ledger-header" style="padding:14px 18px;background:var(--sh-fo-bg-ivory);border-bottom:1px solid var(--sh-fo-border);display:flex;justify-content:space-between;align-items:center;">
+            <h2 style="font-family:var(--sh-font-serif);font-size:1.1rem;margin:0;color:var(--sh-fo-burgundy);">
+                <i class="fa fa-list-alt" style="color:var(--sh-fo-brass);"></i> Operational Reservations Register
+            </h2>
+            <span style="font-size:0.78rem;color:var(--sh-fo-text-secondary);">Showing @Model.Count booking record(s)</span>
+        </div>
+
+        @if (!Model.Any())
+        {
+            <div class="sh-fo-empty-state">
+                <i class="fa fa-calendar-o sh-fo-empty-icon"></i>
+                <div class="sh-fo-empty-title">No Matching Reservations Found</div>
+                <div class="sh-fo-empty-desc">No bookings matched your active search or date criteria. Try adjusting filters or search query.</div>
+                <a asp-action="Index" class="sh-fo-btn sh-fo-btn-secondary">Clear Filters</a>
+            </div>
+        }
+        else
+        {
+            <!-- Desktop Table View (Hidden on mobile) -->
+            <div class="sh-res-table-scroller d-none d-md-block">
+                <table class="sh-res-table" style="width:100%;border-collapse:collapse;">
+                    <thead>
+                        <tr style="background:#FAF8F5;border-bottom:1px solid var(--sh-fo-border);font-size:0.76rem;text-transform:uppercase;color:var(--sh-fo-text-muted);">
+                            <th style="padding:10px 14px;">Res # &amp; Created</th>
+                            <th style="padding:10px 14px;">Guest Details</th>
+                            <th style="padding:10px 14px;">Dates &amp; Stay</th>
+                            <th style="padding:10px 14px;">Room / Category</th>
+                            <th style="padding:10px 14px;">Pre-Arrival Readiness</th>
+                            <th style="padding:10px 14px;">Status</th>
+                            <th style="padding:10px 14px;text-align:right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var booking in Model)
+                        {
+                            var status = string.IsNullOrWhiteSpace(booking.Status) ? "Pending" : booking.Status;
+                            var badgeClass = status switch {
+                                "Confirmed" => "confirmed",
+                                "Checked in" => "inhouse",
+                                "Checked out" => "clean",
+                                "Cancelled" => "cancelled",
+                                "No-show" => "cancelled",
+                                _ => "pending"
+                            };
+                            var nights = Math.Max(1, (booking.CheckOutDate - booking.CheckInDate).Days);
+                            var assignedId = booking.AssignedRoomId ?? booking.RoomId;
+                            var roomAssigned = assignedId.HasValue;
+                            var assignedRoom = roomAssigned ? activeRooms.FirstOrDefault(r => r.ID == assignedId!.Value) : null;
+                            var roomReady = false;
+                            string cleaningState = "Unassigned";
+
+                            if (assignedRoom != null && roomOps.TryGetValue(assignedRoom.ID, out var rop))
+                            {
+                                cleaningState = rop.CleaningStatus;
+                                roomReady = Dotnetdashboard.Domain.Operations.CleaningStatus.IsReadyForGuest(rop.CleaningStatus);
+                            }
+
+                            <tr style="border-bottom:1px solid var(--sh-fo-border-subtle);transition:background 0.15s ease;" onmouseover="this.style.background='var(--sh-fo-bg-ivory)'" onmouseout="this.style.background='transparent'">
+                                <td style="padding:12px 14px;font-size:0.8rem;color:var(--sh-fo-text-secondary);">
+                                    <strong style="color:var(--sh-fo-burgundy);font-family:var(--sh-font-serif);">#@booking.Id</strong>
+                                    <div style="font-size:0.72rem;color:var(--sh-fo-text-muted);margin-top:2px;">
+                                        @booking.CreatedAt.ToString("dd-MMM HH:mm")
+                                    </div>
+                                    <div style="font-size:0.72rem;color:var(--sh-fo-text-muted);margin-top:2px;">
+                                        @Dotnetdashboard.Models.ReservationSource.Label(booking.Source)
+                                    </div>
+                                </td>
+                                <td style="padding:12px 14px;">
+                                    <strong style="font-size:0.88rem;color:var(--sh-fo-text-primary);display:block;">@booking.GuestName</strong>
+                                    <span style="font-size:0.75rem;color:var(--sh-fo-text-muted);">
+                                        <i class="fa fa-phone"></i> @booking.MobileNo
+                                        @if (!string.IsNullOrWhiteSpace(booking.Email))
+                                        {
+                                            <span>&bull; @booking.Email</span>
+                                        }
+                                    </span>
+                                </td>
+                                <td style="padding:12px 14px;font-size:0.82rem;">
+                                    <strong>@booking.CheckInDate.ToString("dd-MMM") &rarr; @booking.CheckOutDate.ToString("dd-MMM")</strong>
+                                    <div style="font-size:0.74rem;color:var(--sh-fo-text-secondary);margin-top:2px;">
+                                        @nights @(nights == 1 ? "night" : "nights") &bull; @booking.Adults A @(booking.Children > 0 ? $"/ {booking.Children} C" : "")
+                                    </div>
+                                </td>
+                                <td style="padding:12px 14px;">
+                                    @if (roomAssigned && assignedRoom != null)
+                                    {
+                                        <div style="font-weight:700;color:var(--sh-fo-burgundy);">
+                                            Room #@assignedRoom.Name
+                                        </div>
+                                        <span class="sh-fo-badge @(roomReady ? "clean" : "dirty")" style="font-size:0.68rem;margin-top:2px;">
+                                            @cleaningState
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span style="color:var(--sh-fo-text-secondary);font-size:0.82rem;">@booking.RoomName</span>
+                                        <span class="sh-fo-badge attention" style="font-size:0.68rem;margin-top:2px;display:inline-block;">
+                                            Unassigned
+                                        </span>
+                                    }
+                                </td>
+                                <td style="padding:12px 14px;">
+                                    <div class="sh-fo-readiness-checklist">
+                                        <span class="sh-fo-check-item @(status == "Confirmed" ? "ok" : "missing")" title="Confirmation Status">
+                                            <i class="fa @(status == "Confirmed" ? "fa-check" : "fa-clock-o")"></i> Confirmed
+                                        </span>
+                                        <span class="sh-fo-check-item @(roomAssigned ? "ok" : "missing")" title="Room Assignment Status">
+                                            <i class="fa @(roomAssigned ? "fa-check" : "fa-times")"></i> Assigned
+                                        </span>
+                                        @if (roomAssigned)
+                                        {
+                                            <span class="sh-fo-check-item @(roomReady ? "ok" : "missing")" title="Room Cleanliness">
+                                                <i class="fa @(roomReady ? "fa-check" : "fa-wrench")"></i> Ready
+                                            </span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(booking.SpecialRequest))
+                                        {
+                                            <span class="sh-fo-check-item ok" title="Special Request Recorded">
+                                                <i class="fa fa-star"></i> Request
+                                            </span>
+                                        }
+                                    </div>
+                                </td>
+                                <td style="padding:12px 14px;">
+                                    <span class="sh-fo-badge @badgeClass">@status</span>
+                                </td>
+                                <td style="padding:12px 14px;text-align:right;">
+                                    <div style="display:inline-flex;gap:6px;align-items:center;">
+                                        <button type="button" class="sh-fo-btn sh-fo-btn-secondary" style="padding:4px 8px;font-size:0.76rem;" onclick="openReservationQuickView(@booking.Id)">
+                                            <i class="fa fa-eye"></i> Quick View
+                                        </button>
+                                        @if (status == "Confirmed" || status == "Pending")
+                                        {
+                                            <button type="button" class="sh-fo-btn sh-fo-btn-secondary" style="padding:4px 8px;font-size:0.76rem;" onclick="openReservationEditorById(@booking.Id)">
+                                                <i class="fa fa-pencil"></i> Edit
+                                            </button>
+                                            <button type="button" class="sh-fo-btn sh-fo-btn-primary" style="padding:4px 8px;font-size:0.76rem;" data-guest-name="@booking.GuestName" onclick="openAssignModal(@booking.Id, this.dataset.guestName, @(assignedId ?? 0))">
+                                                <i class="fa fa-bed"></i> Assign
+                                            </button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Mobile Card View (Visible on mobile screens) -->
+            <div class="d-md-none" style="padding:12px;display:flex;flex-direction:column;gap:12px;">
+                @foreach (var booking in Model)
+                {
+                    var status = string.IsNullOrWhiteSpace(booking.Status) ? "Pending" : booking.Status;
+                    var badgeClass = status switch {
+                        "Confirmed" => "confirmed",
+                        "Checked in" => "inhouse",
+                        "Checked out" => "clean",
+                        "Cancelled" => "cancelled",
+                        "No-show" => "cancelled",
+                        _ => "pending"
+                    };
+                    var nights = Math.Max(1, (booking.CheckOutDate - booking.CheckInDate).Days);
+                    var assignedId = booking.AssignedRoomId ?? booking.RoomId;
+                    var roomAssigned = assignedId.HasValue;
+
+                    <div style="background:var(--sh-fo-bg-ivory);border:1px solid var(--sh-fo-border);border-radius:6px;padding:12px;">
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+                            <div>
+                                <strong style="font-size:0.92rem;color:var(--sh-fo-text-primary);">@booking.GuestName</strong>
+                                <div style="font-size:0.75rem;color:var(--sh-fo-text-muted);">Res #@booking.Id &bull; @booking.MobileNo</div>
+                                <div style="font-size:0.72rem;color:var(--sh-fo-text-muted);">@Dotnetdashboard.Models.ReservationSource.Label(booking.Source)</div>
+                            </div>
+                            <span class="sh-fo-badge @badgeClass">@status</span>
+                        </div>
+                        <div style="font-size:0.8rem;color:var(--sh-fo-text-secondary);margin-bottom:8px;">
+                            <i class="fa fa-calendar"></i> @booking.CheckInDate.ToString("dd-MMM") &rarr; @booking.CheckOutDate.ToString("dd-MMM") (@nights night(s))
+                        </div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--sh-fo-border-subtle);">
+                            <div>
+                                @if (roomAssigned)
+                                {
+                                    <span style="font-weight:700;color:var(--sh-fo-burgundy);font-size:0.8rem;">Room #@booking.RoomName</span>
+                                }
+                                else
+                                {
+                                    <span class="sh-fo-badge attention" style="font-size:0.7rem;">Room Unassigned</span>
+                                }
+                            </div>
+                            <div style="display:flex;gap:6px;">
+                                <button type="button" class="sh-fo-btn sh-fo-btn-secondary" style="padding:4px 8px;font-size:0.74rem;" onclick="openReservationQuickView(@booking.Id)">
+                                    View
+                                </button>
+                                @if (status == "Confirmed" || status == "Pending")
+                                {
+                                    <button type="button" class="sh-fo-btn sh-fo-btn-secondary" style="padding:4px 8px;font-size:0.74rem;" onclick="openReservationEditorById(@booking.Id)">
+                                        Edit
+                                    </button>
+                                    <button type="button" class="sh-fo-btn sh-fo-btn-primary" style="padding:4px 8px;font-size:0.74rem;" data-guest-name="@booking.GuestName" onclick="openAssignModal(@booking.Id, this.dataset.guestName, @(assignedId ?? 0))">
+                                        Assign
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<!-- RESERVATION QUICK VIEW MODAL / DRAWER -->
+<div class="sh-fo-drawer-backdrop" id="shResDrawerBackdrop"></div>
+<aside class="sh-fo-drawer" id="shResDrawer" aria-label="Reservation Details" role="dialog">
+    <div class="sh-fo-drawer-header">
+        <div>
+            <div style="font-size:0.74rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--sh-fo-brass);">
+                <i class="fa fa-bookmark"></i> Reservation Quick View
+            </div>
+            <h3 id="resDrawerGuestName">--</h3>
+            <div id="resDrawerMeta" style="font-size:0.78rem;color:var(--sh-fo-text-secondary);">Res #--</div>
+        </div>
+        <button type="button" class="sh-fo-drawer-close" onclick="closeResDrawer()">
+            <i class="fa fa-times"></i>
+        </button>
+    </div>
+
+    <div class="sh-fo-drawer-body">
+        <div style="margin-bottom:14px;background:var(--sh-fo-bg-ivory);border:1px solid var(--sh-fo-border);border-radius:4px;padding:12px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div>
+                    <small style="color:var(--sh-fo-text-muted);display:block;">Arrival Date</small>
+                    <strong id="resDrawerCheckIn">--</strong>
+                </div>
+                <div>
+                    <small style="color:var(--sh-fo-text-muted);display:block;">Departure Date</small>
+                    <strong id="resDrawerCheckOut">--</strong>
+                </div>
+            </div>
+        </div>
+
+        <div style="background:#FFF;border:1px solid var(--sh-fo-border);border-radius:4px;padding:14px;margin-bottom:14px;">
+            <div style="margin-bottom:6px;"><strong>Phone:</strong> <span id="resDrawerPhone">--</span></div>
+            <div style="margin-bottom:6px;"><strong>Email:</strong> <span id="resDrawerEmail">--</span></div>
+            <div style="margin-bottom:6px;"><strong>Party:</strong> <span id="resDrawerParty">--</span></div>
+            <div style="margin-bottom:6px;"><strong>VIP Tier:</strong> <span id="resDrawerVip" class="sh-fo-badge confirmed">Standard</span></div>
+            <div style="margin-bottom:6px;"><strong>Source:</strong> <span id="resDrawerSource">--</span></div>
+            <div><strong>Board Plan:</strong> <span id="resDrawerBoardPlan">EP</span></div>
+        </div>
+
+        <div style="background:#FFF;border:1px solid var(--sh-fo-border);border-radius:4px;padding:14px;margin-bottom:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span style="font-weight:700;">Assigned Room</span>
+                <span id="resDrawerCleanliness" class="sh-fo-badge clean">Clean</span>
+            </div>
+            <div id="resDrawerRoomName" style="font-size:1.1rem;font-weight:700;color:var(--sh-fo-burgundy);">--</div>
+            <div id="resDrawerCategory" style="font-size:0.8rem;color:var(--sh-fo-text-muted);">--</div>
+        </div>
+
+        <div style="margin-bottom:14px;">
+            <div style="font-size:0.75rem;font-weight:700;color:var(--sh-fo-text-muted);text-transform:uppercase;margin-bottom:4px;">Pre-Arrival Readiness</div>
+            <div id="resDrawerChecklist" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+        </div>
+
+        <div>
+            <div style="font-size:0.75rem;font-weight:700;color:var(--sh-fo-text-muted);text-transform:uppercase;margin-bottom:4px;">Stay Preferences &amp; Requests</div>
+            <div id="resDrawerRequests" style="background:var(--sh-fo-bg-ivory);border:1px dashed var(--sh-fo-border);border-radius:4px;padding:10px;font-size:0.82rem;font-style:italic;">
+                None recorded.
+            </div>
+        </div>
+
+        <div id="resDrawerEnhancementsBox" style="margin-top:14px;background:#FFF;border:1px solid var(--sh-fo-border);border-radius:4px;padding:14px;display:none;">
+            <div style="font-size:0.75rem;font-weight:700;color:var(--sh-fo-text-muted);text-transform:uppercase;margin-bottom:8px;">Booking Add-Ons &amp; Enhancements</div>
+            <div id="resDrawerEnhancementsList"></div>
+            <div id="resDrawerFinancials" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--sh-fo-border);font-size:0.82rem;"></div>
+        </div>
+
+        <div style="margin-top:14px;background:#FFF;border:1px solid var(--sh-fo-border);border-radius:4px;padding:14px;">
+            <div style="font-size:0.75rem;font-weight:700;color:var(--sh-fo-text-muted);text-transform:uppercase;margin-bottom:8px;">Documents &amp; Communication</div>
+            <div id="resDrawerComms" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+        </div>
+    </div>
+
+    <div class="sh-fo-drawer-footer">
+        <form id="resConfirmForm" method="post" asp-action="ConfirmBooking" style="display:inline;">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" id="resConfirmId" />
+            <button type="submit" class="sh-fo-btn sh-fo-btn-success" id="resBtnConfirm">
+                <i class="fa fa-check"></i> Confirm
+            </button>
+        </form>
+        <form id="resNoShowForm" method="post" asp-action="NoShowBooking" style="display:none;" onsubmit="return confirm('Mark this arrival as No-Show?');">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" id="resNoShowId" />
+            <button type="submit" class="sh-fo-btn sh-fo-btn-secondary">
+                <i class="fa fa-user-times"></i> No-Show
+            </button>
+        </form>
+        <a id="resCheckInLink" href="/RoomService/CheckIn" class="sh-fo-btn sh-fo-btn-primary">
+            <i class="fa fa-key"></i> Proceed to Check-In
+        </a>
+        <button type="button" class="sh-fo-btn sh-fo-btn-secondary" id="resBtnEdit" onclick="openReservationEditorFromDrawer()">
+            <i class="fa fa-pencil"></i> Edit
+        </button>
+        <a id="resBtnAmendmentQuote" href="#" class="sh-fo-btn sh-fo-btn-secondary" style="display:none;">
+            <i class="fa fa-calculator"></i> Preview price change
+        </a>
+        <button type="button" class="sh-fo-btn sh-fo-btn-secondary" id="resBtnCancel" onclick="openCancelReservationModal()">
+            <i class="fa fa-ban"></i> Cancel
+        </button>
+        <button type="button" class="sh-fo-btn sh-fo-btn-secondary" onclick="closeResDrawer()">
+            Close
+        </button>
+    </div>
+</aside>
+
+<!-- CREATE / EDIT RESERVATION MODAL -->
+<div class="modal fade" id="reservationEditorModal" tabindex="-1" role="dialog" aria-labelledby="reservationEditorTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
+        <form method="post" id="reservationEditorForm" class="modal-content" style="border:1px solid var(--sh-fo-border);border-radius:8px;">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Id" id="reservationEditorId" />
+            <div class="modal-header" style="background:var(--sh-fo-bg-ivory);border-bottom:1px solid var(--sh-fo-border);padding:14px 18px;">
+                <h5 class="modal-title" id="reservationEditorTitle" style="font-family:var(--sh-font-serif);color:var(--sh-fo-burgundy);margin:0;">
+                    <i class="fa fa-calendar-plus-o"></i> New Reservation
+                </h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close" style="border:none;background:none;font-size:1.2rem;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body" style="padding:18px;">
+                <p id="reservationPricingNotice" class="sh-res-pricing-notice" hidden>
+                    This reservation has a saved price. Dates, guest counts, plan, and room category need a new quote and Finance review. Contact details and a room within the booked category can be updated here.
+                </p>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;">
+                    <label style="font-size:0.78rem;font-weight:700;">Guest Name *
+                        <input name="GuestName" id="reservationGuestName" class="sh-ops-input" required style="width:100%;height:38px;margin-top:5px;" />
+                    </label>
+                    <label style="font-size:0.78rem;font-weight:700;">Mobile *
+                        <input name="MobileNo" id="reservationMobileNo" class="sh-ops-input" required style="width:100%;height:38px;margin-top:5px;" />
+                    </label>
+                    <label style="font-size:0.78rem;font-weight:700;">Email
+                        <input name="Email" id="reservationEmail" type="email" class="sh-ops-input" style="width:100%;height:38px;margin-top:5px;" />
+                    </label>
+                    <label style="font-size:0.78rem;font-weight:700;">Arrival *
+                        <input name="CheckInDate" id="reservationCheckInDate" type="date" class="sh-ops-input" required style="width:100%;height:38px;margin-top:5px;" />
+                    </label>
+                    <label style="font-size:0.78rem;font-weight:700;">Departure *
+                        <input name="CheckOutDate" id="reservationCheckOutDate" type="date" class="sh-ops-input" required style="width:100%;height:38px;margin-top:5px;" />
+                    </label>
+                    <label style="font-size:0.78rem;font-weight:700;">Adults
+                        <input name="Adults" id="reservationAdults" type="number" min="1" max="10" class="sh-ops-input" value="1" style="width:100%;height:38px;margin-top:5px;" />
+                    </label>
+                    <label style="font-size:0.78rem;font-weight:700;">Children
+                        <input name="Children" id="reservationChildren" type="number" min="0" max="10" class="sh-ops-input" value="0" style="width:100%;height:38px;margin-top:5px;" />
+                    </label>
+                    <label style="font-size:0.78rem;font-weight:700;">Board Plan
+                        <select name="BoardPlan" id="reservationBoardPlan" class="sh-ops-input" style="width:100%;height:38px;margin-top:5px;">
+                            <option value="EP">EP</option>
+                            <option value="CP">CP</option>
+                            <option value="MAP">MAP</option>
+                            <option value="AP">AP</option>
+                        </select>
+                    </label>
+                    <label id="reservationSourceLabel" style="font-size:0.78rem;font-weight:700;">Booking source
+                        <select name="Source" id="reservationSource" class="sh-ops-input" style="width:100%;height:38px;margin-top:5px;">
+                            @foreach (var source in Dotnetdashboard.Models.ReservationSource.StaffSelectable)
+                            {
+                                <option value="@source">@Dotnetdashboard.Models.ReservationSource.Label(source)</option>
+                            }
+                        </select>
+                    </label>
+                    <input type="hidden" name="BoardPlan" id="reservationBoardPlanValue" disabled />
+                    <label id="reservationStatusLabel" style="font-size:0.78rem;font-weight:700;">Status
+                        <select name="Status" id="reservationStatus" class="sh-ops-input" style="width:100%;height:38px;margin-top:5px;">
+                            <option value="Pending">Pending</option>
+                            <option value="Confirmed">Confirmed</option>
+                        </select>
+                    </label>
+                    <input type="hidden" name="Status" id="reservationStatusValue" disabled />
+                    <label style="font-size:0.78rem;font-weight:700;">Room Assignment
+                        <select name="AssignedRoomId" id="reservationAssignedRoomId" class="sh-ops-input" style="width:100%;height:38px;margin-top:5px;">
+                            <option value="">Unassigned</option>
+                            @foreach (var rm in activeRooms)
+                            {
+                                roomOps.TryGetValue(rm.ID, out var rop);
+                                var clean = rop?.CleaningStatus ?? "Uninspected";
+                                <option value="@rm.ID" data-category-id="@rm.RoomCategoryId">Room #@rm.Name — @(rm.RoomCategory?.CategoryName ?? rm.RoomType) [@clean]</option>
+                            }
+                        </select>
+                    </label>
+                </div>
+                <label style="font-size:0.78rem;font-weight:700;display:block;margin-top:12px;">Special Request / Pre-arrival Notes
+                    <textarea name="SpecialRequest" id="reservationSpecialRequest" class="sh-ops-input" rows="3" style="width:100%;margin-top:5px;resize:vertical;"></textarea>
+                </label>
+            </div>
+            <div class="modal-footer" style="background:var(--sh-fo-bg-ivory);border-top:1px solid var(--sh-fo-border);padding:12px 18px;">
+                <button type="button" class="sh-fo-btn sh-fo-btn-secondary" data-dismiss="modal">Close</button>
+                <button type="submit" class="sh-fo-btn sh-fo-btn-primary" id="reservationEditorSubmit">Save Reservation</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- CANCEL RESERVATION MODAL -->
+<div class="modal fade" id="cancelReservationModal" tabindex="-1" role="dialog" aria-labelledby="cancelReservationTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <form method="post" asp-action="CancelBooking" class="modal-content" style="border:1px solid var(--sh-fo-border);border-radius:8px;">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" id="cancelReservationId" />
+            <div class="modal-header" style="background:var(--sh-fo-bg-ivory);border-bottom:1px solid var(--sh-fo-border);padding:14px 18px;">
+                <h5 class="modal-title" id="cancelReservationTitle" style="font-family:var(--sh-font-serif);color:var(--sh-fo-burgundy);margin:0;">
+                    <i class="fa fa-ban"></i> Cancel Reservation
+                </h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close" style="border:none;background:none;font-size:1.2rem;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body" style="padding:18px;">
+                <p style="font-size:0.86rem;color:var(--sh-fo-text-secondary);">Record a clear operational reason. External Email/WhatsApp delivery is not simulated.</p>
+                <textarea name="reason" id="cancelReservationReason" class="sh-ops-input" rows="4" required style="width:100%;resize:vertical;" placeholder="Guest requested cancellation / duplicate booking / payment not received"></textarea>
+            </div>
+            <div class="modal-footer" style="background:var(--sh-fo-bg-ivory);border-top:1px solid var(--sh-fo-border);padding:12px 18px;">
+                <button type="button" class="sh-fo-btn sh-fo-btn-secondary" data-dismiss="modal">Close</button>
+                <button type="submit" class="sh-fo-btn sh-fo-btn-primary">Confirm Cancellation</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ROOM ASSIGNMENT MODAL -->
+<div class="modal fade" id="assignRoomModal" tabindex="-1" role="dialog" aria-labelledby="assignModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <form method="post" asp-action="AssignRoom" class="modal-content" style="border:1px solid var(--sh-fo-border);border-radius:8px;">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" id="assignBookingId" />
+            <div class="modal-header" style="background:var(--sh-fo-bg-ivory);border-bottom:1px solid var(--sh-fo-border);padding:14px 18px;">
+                <h5 class="modal-title" id="assignModalTitle" style="font-family:var(--sh-font-serif);color:var(--sh-fo-burgundy);margin:0;">
+                    <i class="fa fa-bed"></i> Assign Physical Room
+                </h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close" style="border:none;background:none;font-size:1.2rem;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body" style="padding:18px;">
+                <div style="margin-bottom:12px;font-size:0.84rem;color:var(--sh-fo-text-secondary);">
+                    Assigning room for guest: <strong id="assignGuestName" style="color:var(--sh-fo-text-primary);">--</strong>
+                </div>
+                <label style="display:block;font-size:0.78rem;font-weight:700;color:var(--sh-fo-text-secondary);margin-bottom:6px;">Select Candidate Room</label>
+                <select name="roomId" id="assignRoomSelect" class="sh-ops-input" style="width:100%;height:38px;font-size:0.86rem;" required>
+                    <option value="">-- Choose Candidate Room --</option>
+                    @foreach (var rm in activeRooms)
+                    {
+                        roomOps.TryGetValue(rm.ID, out var rop);
+                        var clean = rop?.CleaningStatus ?? "Uninspected";
+                        var isClean = Dotnetdashboard.Domain.Operations.CleaningStatus.IsReadyForGuest(clean);
+                        <option value="@rm.ID" data-clean="@clean">
+                            Room #@rm.Name &mdash; @(rm.RoomCategory?.CategoryName ?? rm.RoomType) (Floor @rm.Floor) [@clean] @(isClean ? "✓ Ready" : "")
+                        </option>
+                    }
+                </select>
+                <small style="display:block;margin-top:8px;color:var(--sh-fo-text-muted);font-size:0.76rem;">
+                    *Only rooms approved as Clean are permitted for immediate arrival check-in.
+                </small>
+            </div>
+            <div class="modal-footer" style="background:var(--sh-fo-bg-ivory);border-top:1px solid var(--sh-fo-border);padding:12px 18px;">
+                <button type="button" class="sh-fo-btn sh-fo-btn-secondary" data-dismiss="modal">Cancel</button>
+                <button type="submit" class="sh-fo-btn sh-fo-btn-primary">Confirm Assignment</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    let currentReservationDrawerData = null;
+
+    function todayIso(offsetDays) {
+        const d = new Date();
+        d.setDate(d.getDate() + (offsetDays || 0));
+        return d.toISOString().slice(0, 10);
+    }
+
+    function setModalVisible(id, visible) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (window.jQuery && typeof $('#' + id).modal === 'function') {
+            $('#' + id).modal(visible ? 'show' : 'hide');
+            return;
+        }
+        el.classList.toggle('show', visible);
+        el.style.display = visible ? 'block' : 'none';
+    }
+
+    function openReservationEditor(mode, data) {
+        const isEdit = mode === 'edit';
+        const form = document.getElementById('reservationEditorForm');
+        form.action = isEdit ? '/GuestBookings/EditBooking' : '/GuestBookings/CreateBooking';
+        document.getElementById('reservationEditorTitle').innerHTML = isEdit
+            ? '<i class="fa fa-pencil"></i> Edit Reservation'
+            : '<i class="fa fa-calendar-plus-o"></i> New Reservation';
+        document.getElementById('reservationEditorSubmit').textContent = isEdit ? 'Save Changes' : 'Create Reservation';
+
+        const defaults = {
+            id: '',
+            guestName: '',
+            mobileNo: '',
+            email: '',
+            checkInDate: todayIso(0),
+            checkOutDate: todayIso(1),
+            adults: 1,
+            children: 0,
+            boardPlan: 'EP',
+            grandTotal: 0,
+            paymentStatus: 'Pending',
+            roomCategoryId: null,
+            status: 'Pending',
+            source: 'FrontDesk',
+            specialRequest: '',
+            assignedRoomId: ''
+        };
+        const model = Object.assign(defaults, data || {});
+
+        document.getElementById('reservationEditorId').value = model.id || '';
+        document.getElementById('reservationGuestName').value = model.guestName || '';
+        document.getElementById('reservationMobileNo').value = model.mobileNo || '';
+        document.getElementById('reservationEmail').value = model.email || '';
+        document.getElementById('reservationCheckInDate').value = model.checkInDate || todayIso(0);
+        document.getElementById('reservationCheckOutDate').value = model.checkOutDate || todayIso(1);
+        document.getElementById('reservationAdults').value = model.adults || 1;
+        document.getElementById('reservationChildren').value = model.children || 0;
+        document.getElementById('reservationBoardPlan').value = model.boardPlan || 'EP';
+        const priced = isEdit && (Number(model.grandTotal) > 0 || model.paymentStatus === 'Paid');
+        document.getElementById('reservationPricingNotice').hidden = !priced;
+        for (const id of ['reservationCheckInDate', 'reservationCheckOutDate', 'reservationAdults', 'reservationChildren']) {
+            const field = document.getElementById(id);
+            field.readOnly = priced;
+            field.classList.toggle('sh-res-locked', priced);
+        }
+        document.getElementById('reservationBoardPlan').disabled = priced;
+        document.getElementById('reservationBoardPlanValue').disabled = !priced;
+        document.getElementById('reservationBoardPlanValue').value = model.boardPlan || 'EP';
+        document.getElementById('reservationStatus').value = model.status || 'Pending';
+        document.getElementById('reservationSource').value = isEdit ? 'FrontDesk' : (model.source || 'FrontDesk');
+        document.getElementById('reservationSource').disabled = isEdit;
+        document.getElementById('reservationSourceLabel').hidden = isEdit;
+        document.getElementById('reservationStatus').disabled = isEdit;
+        document.getElementById('reservationStatusLabel').style.display = isEdit ? 'none' : '';
+        document.getElementById('reservationStatusValue').disabled = !isEdit;
+        document.getElementById('reservationStatusValue').value = model.status || 'Pending';
+        document.getElementById('reservationSpecialRequest').value = model.specialRequest || '';
+        const roomSelect = document.getElementById('reservationAssignedRoomId');
+        for (const option of roomSelect.options) {
+            option.disabled = priced && option.value !== '' &&
+                (model.roomCategoryId != null
+                    ? option.dataset.categoryId !== String(model.roomCategoryId)
+                    : option.value !== String(model.assignedRoomId || ''));
+        }
+        roomSelect.value = model.assignedRoomId || '';
+
+        setModalVisible('reservationEditorModal', true);
+    }
+
+    function openReservationEditorById(id) {
+        fetch(`/GuestBookings/QuickView/${id}`)
+            .then(response => {
+                if (!response.ok) throw new Error('Reservation could not be loaded.');
+                return response.json();
+            })
+            .then(data => openReservationEditor('edit', data))
+            .catch(() => window.alert('Unable to load this reservation. Please refresh and try again.'));
+    }
+
+    function openReservationEditorFromDrawer() {
+        if (currentReservationDrawerData) {
+            openReservationEditor('edit', currentReservationDrawerData);
+        }
+    }
+
+    function openCancelReservationModal() {
+        if (!currentReservationDrawerData) return;
+        document.getElementById('cancelReservationId').value = currentReservationDrawerData.id;
+        document.getElementById('cancelReservationReason').value = '';
+        setModalVisible('cancelReservationModal', true);
+    }
+
+    function openReservationQuickView(id) {
+        fetch(`/GuestBookings/QuickView/${id}`)
+            .then(res => res.json())
+            .then(data => {
+                currentReservationDrawerData = {
+                    id: data.id,
+                    guestName: data.guestName,
+                    mobileNo: data.mobileNo,
+                    email: data.email,
+                    checkInDate: data.checkInDate,
+                    checkOutDate: data.checkOutDate,
+                    adults: data.adults,
+                    children: data.children,
+                    boardPlan: data.boardPlan,
+                    grandTotal: data.grandTotal,
+                    paymentStatus: data.paymentStatus,
+                    roomCategoryId: data.roomCategoryId,
+                    status: data.status,
+                    source: data.source,
+                    specialRequest: data.specialRequest,
+                    assignedRoomId: data.assignedRoomId || ''
+                };
+                document.getElementById('resDrawerGuestName').textContent = data.guestName;
+                document.getElementById('resDrawerMeta').textContent = `Res #${data.id} • Status: ${data.status}`;
+                document.getElementById('resDrawerCheckIn').textContent = data.checkInDate;
+                document.getElementById('resDrawerCheckOut').textContent = `${data.checkOutDate} (${data.nights} night(s))`;
+                document.getElementById('resDrawerPhone').textContent = data.mobileNo;
+                document.getElementById('resDrawerEmail').textContent = data.email || 'None';
+                document.getElementById('resDrawerParty').textContent = `${data.adults} Adult(s), ${data.children} Child(ren)`;
+                document.getElementById('resDrawerVip').textContent = data.vipTier;
+                document.getElementById('resDrawerSource').textContent = data.sourceLabel || 'Unknown';
+                document.getElementById('resDrawerBoardPlan').textContent = data.boardPlan;
+                document.getElementById('resDrawerRoomName').textContent = data.assignedRoomName ? `Room #${data.assignedRoomName}` : 'Unassigned';
+                document.getElementById('resDrawerCategory').textContent = data.roomCategory;
+                document.getElementById('resDrawerCleanliness').textContent = data.roomCleanliness;
+                document.getElementById('resDrawerCleanliness').className = 'sh-fo-badge ' + (data.isRoomReady ? 'clean' : (data.roomCleanliness === 'Unassigned' ? 'attention' : 'dirty'));
+                var prefText = [];
+                if (data.guestPreferences) prefText.push(data.guestPreferences);
+                if (data.arrivalEstimatedTime) prefText.push("ETA: " + data.arrivalEstimatedTime);
+                if (data.specialRequest) prefText.push("Notes: " + data.specialRequest);
+                document.getElementById('resDrawerRequests').textContent = prefText.length > 0 ? prefText.join("\n") : 'No special requests recorded.';
+
+                // Enhancements & Financials
+                const enhBox = document.getElementById('resDrawerEnhancementsBox');
+                const enhList = document.getElementById('resDrawerEnhancementsList');
+                const finBox = document.getElementById('resDrawerFinancials');
+                if (data.enhancements && data.enhancements.length > 0) {
+                    enhBox.style.display = 'block';
+                    enhList.innerHTML = data.enhancements.map(e => `
+                        <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px dashed #eee;">
+                            <div>
+                                <strong>${e.displayName}</strong> <span style="font-size:0.75rem;color:#777;">(x${e.quantity})</span>
+                                <span class="sh-fo-badge ${e.isGuaranteed ? 'confirmed' : 'attention'}" style="font-size:0.65rem;margin-left:4px;">
+                                    ${e.isGuaranteed ? 'Confirmed' : 'Request'}
+                                </span>
+                            </div>
+                            <div style="font-weight:600;font-size:0.8rem;">₹${Number(e.grandTotal).toLocaleString()}</div>
+                        </div>
+                    `).join('');
+
+                    finBox.innerHTML = `
+                        <div style="display:flex;justify-content:space-between;"><span>SubTotal:</span> <strong>₹${Number(data.subTotal).toLocaleString()}</strong></div>
+                        <div style="display:flex;justify-content:space-between;"><span>GST:</span> <strong>₹${Number(data.taxAmount).toLocaleString()}</strong></div>
+                        <div style="display:flex;justify-content:space-between;color:var(--sh-fo-burgundy);font-weight:700;margin-top:4px;"><span>Grand Total:</span> <span>₹${Number(data.grandTotal).toLocaleString()}</span></div>
+                        <div style="font-size:0.72rem;color:#888;margin-top:2px;">Payment: ${data.paymentGuaranteeType} (${data.paymentStatus})</div>
+                    `;
+                } else {
+                    enhBox.style.display = 'none';
+                }
+
+                // Checklist
+                const checklist = document.getElementById('resDrawerChecklist');
+                checklist.innerHTML = `
+                    <span class="sh-fo-check-item ${data.status === 'Confirmed' ? 'ok' : 'missing'}"><i class="fa ${data.status === 'Confirmed' ? 'fa-check' : 'fa-clock-o'}"></i> ${data.status}</span>
+                    <span class="sh-fo-check-item ${data.assignedRoomId ? 'ok' : 'missing'}"><i class="fa ${data.assignedRoomId ? 'fa-check' : 'fa-times'}"></i> ${data.assignedRoomId ? 'Assigned' : 'Unassigned'}</span>
+                    <span class="sh-fo-check-item ${data.isRoomReady ? 'ok' : 'missing'}"><i class="fa ${data.isRoomReady ? 'fa-check' : 'fa-wrench'}"></i> ${data.isRoomReady ? 'Clean & Ready' : 'Turnover Required'}</span>
+                    <span class="sh-fo-check-item ${data.hasTransport ? 'ok' : 'missing'}"><i class="fa fa-car"></i> ${data.hasTransport ? 'Transfer Linked' : 'No Transport'}</span>
+                `;
+
+                // Actions
+                document.getElementById('resConfirmId').value = data.id;
+                document.getElementById('resNoShowId').value = data.id;
+                document.getElementById('resBtnConfirm').style.display = (data.status === 'Pending') ? 'inline-flex' : 'none';
+                const activeReservation = data.status === 'Pending' || data.status === 'Confirmed';
+                document.getElementById('resBtnCancel').style.display = activeReservation ? 'inline-flex' : 'none';
+                document.getElementById('resBtnEdit').style.display = activeReservation ? 'inline-flex' : 'none';
+                const quoteLink = document.getElementById('resBtnAmendmentQuote');
+                quoteLink.style.display = data.status === 'Confirmed' && data.paymentGuaranteeType === 'CashfreePayNow' && data.paymentStatus === 'Paid' ? 'inline-flex' : 'none';
+                quoteLink.href = `/GuestBookings/AmendmentQuote?id=${data.id}`;
+                document.getElementById('resNoShowForm').style.display =
+                    activeReservation && data.checkInDate <= todayIso(0) ? 'inline' : 'none';
+                document.getElementById('resCheckInLink').style.display = data.canCheckIn ? 'inline-flex' : 'none';
+                document.getElementById('resCheckInLink').href = `/RoomService/CheckIn?bookingId=${data.id}`;
+                document.getElementById('resDrawerComms').innerHTML = `
+                    <span class="sh-fo-check-item ${data.status === 'Confirmed' ? 'ok' : 'missing'}"><i class="fa fa-envelope-o"></i> Confirmation ${data.status === 'Confirmed' ? 'ready' : 'pending'}</span>
+                    <span class="sh-fo-check-item ${data.assignedRoomId ? 'ok' : 'missing'}"><i class="fa fa-file-text-o"></i> Registration Card ${data.assignedRoomId ? 'ready' : 'needs room'}</span>
+                    <span class="sh-fo-check-item ${data.canCheckIn ? 'ok' : 'missing'}"><i class="fa fa-key"></i> Key Handover ${data.canCheckIn ? 'ready' : 'blocked'}</span>
+                `;
+
+                document.getElementById('shResDrawerBackdrop').classList.add('active');
+                document.getElementById('shResDrawer').classList.add('active');
+            })
+            .catch(err => console.error(err));
+    }
+
+    function closeResDrawer() {
+        document.getElementById('shResDrawerBackdrop').classList.remove('active');
+        document.getElementById('shResDrawer').classList.remove('active');
+        currentReservationDrawerData = null;
+    }
+
+    document.getElementById('shResDrawerBackdrop').addEventListener('click', closeResDrawer);
+
+    function openAssignModal(bookingId, guestName, currentRoomId) {
+        document.getElementById('assignBookingId').value = bookingId;
+        document.getElementById('assignGuestName').textContent = guestName;
+        const select = document.getElementById('assignRoomSelect');
+        if (select && currentRoomId) {
+            select.value = currentRoomId;
+        }
+        $('#assignRoomModal').modal('show');
+    }
+</script>

@@ -1,0 +1,752 @@
+/* ==========================================================================
+   SHARANNOS LIGHT LUXURY DESIGN SYSTEM — CORE TOKENS
+   Atmosphere: Warm Ivory, Natural Travertine, Champagne Brass, Walnut, Muted Sage
+   ========================================================================== */
+
+:root {
+  /* Authoritative SharannOS Brand System (Extracted from Logo) */
+  --sh-brand-burgundy: #590817;       /* Core Imperial Burgundy */
+  --sh-brand-burgundy-hover: #721422; /* Royal Wine Crimson */
+  --sh-brand-burgundy-dark: #3B030C;  /* Deep Obsidian Wine */
+  --sh-brand-gold: #C69654;           /* Tuscan Champagne Brass */
+  --sh-brand-gold-light: #CDA05D;     /* Radiant Pale Champagne */
+  --sh-brand-gold-dark: #97642B;      /* Antique Bronze Brass */
+  --sh-brand-charcoal: #4A4A4A;       /* Architectural Charcoal */
+
+  /* Architectural Stone & Surface Hierarchy (Light Luxury) */
+  --sh-bg-canvas: #FAF8F5;          /* Warm Ivory / Alabaster foundational canvas */
+  --sh-bg-surface: #F4EFEB;         /* Natural Travertine / Honed Limestone */
+  --sh-bg-card: #FAF8F5;            /* Solid Warm Ivory Architectural Panel */
+  --sh-bg-elevated: #FFFFFF;        /* Floating command panels & drawers */
+  --sh-bg-subtle: #EDE6DC;          /* Pale mortar & sand dividers */
+  --sh-bg-glass: rgba(250, 248, 245, 0.94); /* Warm ivory architectural surface */
+  --sh-bg-glass-card: #FAF8F5;
+
+  /* Natural Rich Woods */
+  --sh-wood-walnut: #2E2218;        /* Deep natural walnut */
+  --sh-wood-walnut-mid: #483829;    /* Oiled walnut panel */
+  --sh-wood-walnut-light: #6A543E;  /* Walnut trim & bevels */
+
+  /* Architectural Metallic & Satin Brass Accents */
+  --sh-brass-50: #FBF9F5;
+  --sh-brass-100: #F4ECE0;
+  --sh-brass-200: #E4D3BC;
+  --sh-brass-300: #D2BA96;         /* Soft Champagne Brass */
+  --sh-brass-400: #BC9E73;         /* Warm Satin Brass */
+  --sh-brass-500: #9B7D4F;         /* Primary Accent & Active Emphases */
+  --sh-brass-600: #7E633B;         /* Bronze Engravings & Inset Borders */
+  --sh-brass-800: #4B391F;
+  --sh-brass-900: #291E0E;
+
+  /* Natural Botanical Accent */
+  --sh-sage-50: #F3F6F4;
+  --sh-sage-100: #E4EDE6;
+  --sh-sage-300: #A8C2AC;
+  --sh-sage-500: #647E69;          /* Muted Sage for wellness & quiet serenity */
+  --sh-sage-700: #46594A;
+
+  /* High-Contrast Editorial Typography */
+  --sh-text-primary: #1C1815;       /* Charcoal Obsidian (14.2:1 contrast against canvas) */
+  --sh-text-secondary: #585047;     /* Warm Stone Grey for metadata (6.5:1) */
+  --sh-text-muted: #8E8478;         /* Warm Taupe for hints & inactive labels */
+  --sh-text-accent: var(--sh-brass-500);
+  --sh-text-inverse: #FAF8F5;       /* Crisp Ivory text on dark wood/brass */
+
+  /* Operational State Indicators (Clear, Functional, Accessible) */
+  --sh-state-available: #15803D;    /* Forest Emerald: Ready for check-in */
+  --sh-state-available-bg: #EAF7EE;
+  --sh-state-available-border: rgba(21, 128, 61, 0.25);
+
+  --sh-state-occupied: #1E40AF;     /* Royal Sapphire: Resident guest in-house */
+  --sh-state-occupied-bg: #EFF4FE;
+  --sh-state-occupied-border: rgba(30, 64, 175, 0.25);
+
+  --sh-state-dirty: #B45309;         /* Amber Ocre: Turnaround pending */
+  --sh-state-dirty-bg: #FEF3C7;
+  --sh-state-dirty-border: rgba(180, 83, 9, 0.25);
+
+  --sh-state-cleaning: #6D28D9;      /* Deep Iris: Attendant servicing room */
+  --sh-state-cleaning-bg: #F3E8FF;
+  --sh-state-cleaning-border: rgba(109, 40, 217, 0.25);
+
+  --sh-state-inspected: #0E7490;     /* Ocean Teal: Inspected & approved */
+  --sh-state-inspected-bg: #ECFEFF;
+  --sh-state-inspected-border: rgba(14, 116, 144, 0.25);
+
+  --sh-state-maintenance: #BE123C;   /* Crimson Ruby: Engineering hold */
+  --sh-state-maintenance-bg: #FFE4E6;
+  --sh-state-maintenance-border: rgba(190, 18, 60, 0.25);
+
+  --sh-state-vip: #A16207;           /* Imperial Gold: VIP in-house */
+  --sh-state-vip-bg: #FEF9C3;
+  --sh-state-vip-border: rgba(161, 98, 7, 0.35);
+
+  /* Architectural Framing, Radii & Shadows */
+  --sh-border-light: rgba(94, 76, 55, 0.12);
+  --sh-border-subtle: rgba(94, 76, 55, 0.08);
+  --sh-border-brass: rgba(188, 158, 115, 0.38);
+  --sh-border-focus: var(--sh-brass-500);
+
+  --sh-shadow-sm: 0 1px 2px rgba(40, 32, 24, 0.04);
+  --sh-shadow-card: 0 4px 16px -2px rgba(46, 36, 26, 0.06), 0 2px 6px -1px rgba(46, 36, 26, 0.03);
+  --sh-shadow-elevated: 0 16px 36px -6px rgba(46, 36, 26, 0.10), 0 6px 12px -3px rgba(46, 36, 26, 0.05);
+  --sh-shadow-ambient: 0 24px 64px -12px rgba(46, 36, 26, 0.14);
+
+  --sh-radius-sm: 4px;
+  --sh-radius-md: 8px;
+  --sh-radius-lg: 14px;
+  --sh-radius-xl: 20px;
+  --sh-radius-full: 9999px;
+
+  /* Typography Families */
+  --sh-font-serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --sh-font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --sh-font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+
+  /* Motion & Animation Timing Tiers */
+  --sh-ease-luxury: cubic-bezier(0.16, 1, 0.3, 1);    /* Smooth deceleration for entrances */
+  --sh-ease-exit: cubic-bezier(0.7, 0, 0.84, 0);     /* Swift exit acceleration */
+  --sh-ease-symmetric: cubic-bezier(0.65, 0, 0.35, 1);
+  --sh-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --sh-duration-micro: 140ms;     /* Button hover, focus, state toggle */
+  --sh-duration-ui: 260ms;        /* Modals, dropdowns, card transitions */
+  --sh-duration-panel: 380ms;     /* Drawers, side panels, floor changes */
+  --sh-duration-hero: 850ms;      /* Cinematic door opening sequence */
+}
+
+/* Tabular figures for all numeric indicators */
+.sh-nums, [data-tabular="true"], td.numeric {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* Focus Ring Standard for High Accessibility */
+*:focus-visible {
+  outline: 2px solid var(--sh-brass-500) !important;
+  outline-offset: 2px !important;
+}
+
+/* ==========================================================================
+   THREE EXPERIENCE TIERS DEFINITION
+   ========================================================================== */
+
+/* Tier A: FULL (Architectural 3D Spatial Door Reveal) */
+body.tier-full {
+  --door-open-duration: 850ms;
+  --camera-glide-duration: 900ms;
+}
+
+/* Tier B: STANDARD (Simplified 2D Elegant Slide/Fade) */
+body.tier-standard {
+  --door-open-duration: 280ms;
+  --camera-glide-duration: 280ms;
+}
+body.tier-standard .sh-entrance-doors {
+  transform: none !important;
+}
+
+/* Tier C: REDUCED MOTION (Near-instant transition < 50ms) */
+body.tier-reduced,
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --sh-duration-micro: 0.01ms !important;
+    --sh-duration-ui: 0.01ms !important;
+    --sh-duration-panel: 0.01ms !important;
+    --sh-duration-hero: 0.01ms !important;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ==========================================================================
+   GLOBAL BRAND OVERRIDES FOR BOOTSTRAP / LEGACY UTILITIES
+   Neutralizes all legacy Bootstrap blue (#007bff), cyan (#17a2b8),
+   green (#28a745), yellow (#ffc107), red (#dc3545) into SharannOS tokens.
+   ========================================================================== */
+
+/* Buttons — Primary, Secondary, State & Outline */
+.btn-primary,
+button.btn-primary,
+a.btn-primary {
+  background-color: var(--sh-brand-burgundy, #590817) !important;
+  border-color: var(--sh-brand-burgundy, #590817) !important;
+  color: var(--sh-bg-canvas, #FAF8F5) !important;
+  box-shadow: 0 2px 6px rgba(89, 8, 23, 0.15);
+  font-weight: 600;
+  font-size: 0.82rem;
+  letter-spacing: 0.01em;
+  border-radius: var(--sh-radius-sm, 4px);
+  padding: 6px 14px;
+  transition: all 0.18s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-primary:active,
+button.btn-primary:hover,
+a.btn-primary:hover {
+  background-color: var(--sh-brand-burgundy-hover, #721422) !important;
+  border-color: var(--sh-brand-burgundy-hover, #721422) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 12px rgba(89, 8, 23, 0.25);
+  transform: translateY(-1px);
+}
+
+.btn-secondary,
+button.btn-secondary,
+a.btn-secondary {
+  background-color: var(--sh-bg-surface, #F4EFEB) !important;
+  border-color: var(--sh-border-light, rgba(94, 76, 55, 0.22)) !important;
+  color: var(--sh-text-primary, #1C1815) !important;
+  font-weight: 500;
+  font-size: 0.82rem;
+  border-radius: var(--sh-radius-sm, 4px);
+  padding: 6px 14px;
+  transition: all 0.18s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn-secondary:hover,
+.btn-secondary:focus,
+.btn-secondary:active,
+button.btn-secondary:hover,
+a.btn-secondary:hover {
+  background-color: var(--sh-bg-subtle, #EDE6DC) !important;
+  border-color: var(--sh-border-brass, rgba(188, 158, 115, 0.45)) !important;
+  color: var(--sh-brand-burgundy, #590817) !important;
+}
+
+/* Neutralize legacy .btn-success to Imperial Burgundy for primary actions,
+   while allowing .sh-btn-state-positive for true positive operational state transitions */
+.btn-success,
+button.btn-success,
+a.btn-success {
+  background-color: var(--sh-brand-burgundy, #590817) !important;
+  border-color: var(--sh-brand-burgundy, #590817) !important;
+  color: var(--sh-bg-canvas, #FAF8F5) !important;
+  font-weight: 600;
+  font-size: 0.82rem;
+  border-radius: var(--sh-radius-sm, 4px);
+  padding: 6px 14px;
+  transition: all 0.18s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn-success:hover,
+.btn-success:focus,
+.btn-success:active,
+button.btn-success:hover,
+a.btn-success:hover {
+  background-color: var(--sh-brand-burgundy-hover, #721422) !important;
+  border-color: var(--sh-brand-burgundy-hover, #721422) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 12px rgba(89, 8, 23, 0.25);
+  transform: translateY(-1px);
+}
+
+/* Neutralize legacy .btn-info to Restrained Champagne Brass */
+.btn-info,
+button.btn-info,
+a.btn-info {
+  background-color: var(--sh-brass-500, #9B7D4F) !important;
+  border-color: var(--sh-brass-500, #9B7D4F) !important;
+  color: #FFFFFF !important;
+  font-weight: 500;
+  font-size: 0.82rem;
+  border-radius: var(--sh-radius-sm, 4px);
+  padding: 6px 14px;
+  transition: all 0.18s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn-info:hover,
+.btn-info:focus,
+.btn-info:active,
+button.btn-info:hover,
+a.btn-info:hover {
+  background-color: var(--sh-brass-600, #7E633B) !important;
+  border-color: var(--sh-brass-600, #7E633B) !important;
+  color: #FFFFFF !important;
+  transform: translateY(-1px);
+}
+
+/* Neutralize legacy .btn-warning to Warm Amber Ochre */
+.btn-warning,
+button.btn-warning,
+a.btn-warning {
+  background-color: var(--sh-state-dirty, #B45309) !important;
+  border-color: var(--sh-state-dirty, #B45309) !important;
+  color: #FFFFFF !important;
+  font-weight: 500;
+  font-size: 0.82rem;
+  border-radius: var(--sh-radius-sm, 4px);
+  padding: 6px 14px;
+  transition: all 0.18s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn-warning:hover,
+.btn-warning:focus,
+.btn-warning:active,
+button.btn-warning:hover,
+a.btn-warning:hover {
+  background-color: #92400E !important;
+  border-color: #92400E !important;
+  color: #FFFFFF !important;
+}
+
+/* Neutralize legacy .btn-danger to SharannOS Crimson Ruby */
+.btn-danger,
+button.btn-danger,
+a.btn-danger {
+  background-color: var(--sh-state-maintenance, #BE123C) !important;
+  border-color: var(--sh-state-maintenance, #BE123C) !important;
+  color: #FFFFFF !important;
+  font-weight: 500;
+  font-size: 0.82rem;
+  border-radius: var(--sh-radius-sm, 4px);
+  padding: 6px 14px;
+  transition: all 0.18s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn-danger:hover,
+.btn-danger:focus,
+.btn-danger:active,
+button.btn-danger:hover,
+a.btn-danger:hover {
+  background-color: #9F1239 !important;
+  border-color: #9F1239 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 12px rgba(190, 18, 60, 0.25);
+  transform: translateY(-1px);
+}
+
+.btn-light,
+button.btn-light,
+a.btn-light {
+  background-color: var(--sh-bg-canvas, #FAF8F5) !important;
+  border-color: var(--sh-border-light, rgba(94, 76, 55, 0.16)) !important;
+  color: var(--sh-text-primary, #1C1815) !important;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.btn-dark,
+button.btn-dark,
+a.btn-dark {
+  background-color: var(--sh-wood-walnut, #2E2218) !important;
+  border-color: var(--sh-wood-walnut, #2E2218) !important;
+  color: #FAF8F5 !important;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+/* Outline Buttons */
+.btn-outline-primary {
+  background: transparent !important;
+  border-color: var(--sh-brand-burgundy, #590817) !important;
+  color: var(--sh-brand-burgundy, #590817) !important;
+  font-weight: 600;
+  font-size: 0.82rem;
+}
+.btn-outline-primary:hover {
+  background: var(--sh-brand-burgundy, #590817) !important;
+  color: #FAF8F5 !important;
+}
+
+.btn-outline-secondary {
+  background: transparent !important;
+  border-color: var(--sh-border-light, rgba(94, 76, 55, 0.22)) !important;
+  color: var(--sh-text-secondary, #585047) !important;
+  font-size: 0.82rem;
+}
+.btn-outline-secondary:hover {
+  background: var(--sh-bg-surface, #F4EFEB) !important;
+  color: var(--sh-text-primary, #1C1815) !important;
+}
+
+.btn-outline-danger {
+  background: transparent !important;
+  border-color: var(--sh-state-maintenance-border, rgba(190, 18, 60, 0.35)) !important;
+  color: var(--sh-state-maintenance, #BE123C) !important;
+  font-size: 0.82rem;
+}
+.btn-outline-danger:hover {
+  background: var(--sh-state-maintenance-bg, #FFE4E6) !important;
+  color: var(--sh-state-maintenance, #BE123C) !important;
+}
+
+/* ==========================================================================
+   BADGES — Soft luxury tints with semantic 1px borders & tabular figures
+   ========================================================================== */
+.badge {
+  font-family: var(--sh-font-sans, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.69rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 3px 8px !important;
+  border-radius: var(--sh-radius-full, 9999px) !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: middle;
+  line-height: 1.3;
+}
+
+.badge-primary {
+  background-color: rgba(89, 8, 23, 0.08) !important;
+  color: var(--sh-brand-burgundy, #590817) !important;
+  border: 1px solid rgba(89, 8, 23, 0.22) !important;
+}
+
+.badge-secondary {
+  background-color: var(--sh-bg-surface, #F4EFEB) !important;
+  color: var(--sh-text-secondary, #585047) !important;
+  border: 1px solid var(--sh-border-light, rgba(94, 76, 55, 0.18)) !important;
+}
+
+.badge-success {
+  background-color: var(--sh-state-available-bg, #EAF7EE) !important;
+  color: var(--sh-state-available, #15803D) !important;
+  border: 1px solid var(--sh-state-available-border, rgba(21, 128, 61, 0.25)) !important;
+}
+
+.badge-info {
+  background-color: var(--sh-state-inspected-bg, #ECFEFF) !important;
+  color: var(--sh-state-inspected, #0E7490) !important;
+  border: 1px solid var(--sh-state-inspected-border, rgba(14, 116, 144, 0.25)) !important;
+}
+
+.badge-warning {
+  background-color: var(--sh-state-dirty-bg, #FEF3C7) !important;
+  color: var(--sh-state-dirty, #B45309) !important;
+  border: 1px solid var(--sh-state-dirty-border, rgba(180, 83, 9, 0.25)) !important;
+}
+
+.badge-danger {
+  background-color: var(--sh-state-maintenance-bg, #FFE4E6) !important;
+  color: var(--sh-state-maintenance, #BE123C) !important;
+  border: 1px solid var(--sh-state-maintenance-border, rgba(190, 18, 60, 0.25)) !important;
+}
+
+.badge-light {
+  background-color: var(--sh-bg-canvas, #FAF8F5) !important;
+  color: var(--sh-text-primary, #1C1815) !important;
+  border: 1px solid var(--sh-border-light, rgba(94, 76, 55, 0.15)) !important;
+}
+
+.badge-dark {
+  background-color: var(--sh-bg-subtle, #EDE6DC) !important;
+  color: var(--sh-wood-walnut, #2E2218) !important;
+  border: 1px solid rgba(46, 34, 24, 0.2) !important;
+}
+
+/* ==========================================================================
+   ALERTS — Sophisticated left-accent luxury notifications
+   ========================================================================== */
+.alert {
+  border-radius: var(--sh-radius-md, 8px) !important;
+  padding: 12px 18px !important;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  border: 1px solid transparent !important;
+  border-left-width: 4px !important;
+  margin-bottom: 1rem;
+}
+
+.alert-primary {
+  background-color: var(--sh-bg-canvas, #FAF8F5) !important;
+  border-color: rgba(89, 8, 23, 0.18) !important;
+  border-left-color: var(--sh-brand-burgundy, #590817) !important;
+  color: var(--sh-brand-burgundy, #590817) !important;
+}
+
+.alert-secondary {
+  background-color: var(--sh-bg-surface, #F4EFEB) !important;
+  border-color: var(--sh-border-light, rgba(94, 76, 55, 0.15)) !important;
+  border-left-color: var(--sh-text-secondary, #585047) !important;
+  color: var(--sh-text-primary, #1C1815) !important;
+}
+
+.alert-success,
+.sh-alert-success {
+  background-color: var(--sh-state-available-bg, #EAF7EE) !important;
+  border-color: var(--sh-state-available-border, rgba(21, 128, 61, 0.25)) !important;
+  border-left-color: var(--sh-state-available, #15803D) !important;
+  color: #14532D !important;
+}
+
+.alert-info {
+  background-color: var(--sh-state-inspected-bg, #ECFEFF) !important;
+  border-color: var(--sh-state-inspected-border, rgba(14, 116, 144, 0.25)) !important;
+  border-left-color: var(--sh-state-inspected, #0E7490) !important;
+  color: #155E75 !important;
+}
+
+.alert-warning {
+  background-color: var(--sh-state-dirty-bg, #FEF3C7) !important;
+  border-color: var(--sh-state-dirty-border, rgba(180, 83, 9, 0.25)) !important;
+  border-left-color: var(--sh-state-dirty, #B45309) !important;
+  color: #92400E !important;
+}
+
+.alert-danger {
+  background-color: var(--sh-state-maintenance-bg, #FFE4E6) !important;
+  border-color: var(--sh-state-maintenance-border, rgba(190, 18, 60, 0.25)) !important;
+  border-left-color: var(--sh-state-maintenance, #BE123C) !important;
+  color: #9F1239 !important;
+}
+
+/* ==========================================================================
+   CONTEXTUAL TEXT & BACKGROUNDS
+   ========================================================================== */
+.text-primary { color: var(--sh-brand-burgundy, #590817) !important; }
+.text-secondary { color: var(--sh-text-secondary, #585047) !important; }
+.text-muted { color: var(--sh-text-muted, #8E8478) !important; }
+.text-success { color: var(--sh-state-available, #15803D) !important; }
+.text-info { color: var(--sh-state-inspected, #0E7490) !important; }
+.text-warning { color: var(--sh-state-dirty, #B45309) !important; }
+.text-danger { color: var(--sh-state-maintenance, #BE123C) !important; }
+
+.bg-primary {
+  background-color: var(--sh-brand-burgundy, #590817) !important;
+  color: #FAF8F5 !important;
+}
+.bg-secondary {
+  background-color: var(--sh-bg-surface, #F4EFEB) !important;
+  color: var(--sh-text-primary, #1C1815) !important;
+}
+.bg-light {
+  background-color: var(--sh-bg-canvas, #FAF8F5) !important;
+  color: var(--sh-text-primary, #1C1815) !important;
+}
+.bg-dark {
+  background-color: var(--sh-wood-walnut, #2E2218) !important;
+  color: #FAF8F5 !important;
+}
+.bg-white {
+  background-color: #FFFFFF !important;
+}
+
+.border-primary { border-color: var(--sh-brand-burgundy, #590817) !important; }
+.border-secondary { border-color: var(--sh-border-light, rgba(94, 76, 55, 0.16)) !important; }
+.border-success { border-color: var(--sh-state-available-border, rgba(21, 128, 61, 0.3)) !important; }
+.border-info { border-color: var(--sh-state-inspected-border, rgba(14, 116, 144, 0.3)) !important; }
+.border-warning { border-color: var(--sh-state-dirty-border, rgba(180, 83, 9, 0.3)) !important; }
+.border-danger { border-color: var(--sh-state-maintenance-border, rgba(190, 18, 60, 0.3)) !important; }
+
+/* ==========================================================================
+   FORM CONTROLS — No raw blue focus outlines; elegant Champagne Brass ring
+   ========================================================================== */
+.form-control,
+.form-select,
+select.form-control,
+textarea.form-control {
+  background-color: #FFFFFF !important;
+  border: 1px solid var(--sh-border-light, rgba(94, 76, 55, 0.22)) !important;
+  border-radius: var(--sh-radius-sm, 4px) !important;
+  color: var(--sh-text-primary, #1C1815) !important;
+  font-family: var(--sh-font-sans, 'Plus Jakarta Sans', sans-serif) !important;
+  font-size: 0.85rem !important;
+  padding: 7px 12px !important;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.form-control:focus,
+.form-select:focus,
+select.form-control:focus,
+textarea.form-control:focus {
+  border-color: var(--sh-brass-500, #9B7D4F) !important;
+  box-shadow: 0 0 0 3px rgba(198, 150, 84, 0.18) !important;
+  outline: none !important;
+}
+
+.form-control::placeholder {
+  color: var(--sh-text-muted, #8E8478) !important;
+  opacity: 0.85;
+}
+
+.form-label,
+label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--sh-text-secondary, #585047);
+  margin-bottom: 5px;
+  display: inline-block;
+}
+
+.input-group-text {
+  background-color: var(--sh-bg-surface, #F4EFEB) !important;
+  border-color: var(--sh-border-light, rgba(94, 76, 55, 0.22)) !important;
+  color: var(--sh-text-secondary, #585047) !important;
+  font-size: 0.85rem;
+}
+
+/* ==========================================================================
+   CARDS & PANELS — Architectural Warm Ivory & Travertine
+   ========================================================================== */
+.card {
+  background-color: #FFFFFF !important;
+  border: 1px solid var(--sh-border-light, rgba(94, 76, 55, 0.12)) !important;
+  border-radius: var(--sh-radius-md, 8px) !important;
+  box-shadow: var(--sh-shadow-sm, 0 1px 3px rgba(40, 32, 24, 0.04)) !important;
+  overflow: hidden;
+  margin-bottom: 1.25rem;
+}
+
+.card-header {
+  background-color: var(--sh-bg-surface, #F4EFEB) !important;
+  border-bottom: 1px solid var(--sh-border-light, rgba(94, 76, 55, 0.12)) !important;
+  color: var(--sh-text-primary, #1C1815) !important;
+  padding: 12px 18px !important;
+  font-family: var(--sh-font-sans, 'Plus Jakarta Sans', sans-serif);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.card-body {
+  padding: 18px 20px !important;
+  background-color: #FFFFFF !important;
+  color: var(--sh-text-primary, #1C1815);
+}
+
+.card-footer {
+  background-color: var(--sh-bg-surface, #F4EFEB) !important;
+  border-top: 1px solid var(--sh-border-light, rgba(94, 76, 55, 0.1)) !important;
+  padding: 10px 18px !important;
+}
+
+/* ==========================================================================
+   TABLES — Dense, high contrast, tabular figures
+   ========================================================================== */
+.table {
+  width: 100%;
+  color: var(--sh-text-primary, #1C1815) !important;
+  font-size: 0.86rem;
+  border-collapse: collapse;
+}
+
+.table thead th {
+  background-color: var(--sh-bg-surface, #F4EFEB) !important;
+  border-bottom: 2px solid var(--sh-brand-burgundy, #590817) !important;
+  border-top: none !important;
+  color: var(--sh-text-secondary, #585047) !important;
+  font-size: 0.7rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.07em !important;
+  text-transform: uppercase !important;
+  padding: 10px 14px !important;
+  white-space: nowrap;
+}
+
+.table tbody tr {
+  border-bottom: 1px solid var(--sh-border-subtle, rgba(94, 76, 55, 0.08));
+  transition: background 0.14s ease;
+}
+
+.table tbody tr:hover {
+  background-color: var(--sh-bg-surface, #F4EFEB) !important;
+}
+
+.table td {
+  padding: 10px 14px !important;
+  vertical-align: middle !important;
+  border-top: none !important;
+}
+
+/* ==========================================================================
+   MODALS, DROPDOWNS, PAGINATION
+   ========================================================================== */
+.modal-content {
+  background-color: var(--sh-bg-canvas, #FAF8F5) !important;
+  border: 1px solid var(--sh-border-light, rgba(94, 76, 55, 0.2)) !important;
+  border-radius: var(--sh-radius-lg, 14px) !important;
+  box-shadow: var(--sh-shadow-elevated, 0 16px 36px -6px rgba(46, 36, 26, 0.12)) !important;
+  overflow: hidden;
+}
+
+.modal-header {
+  background-color: var(--sh-bg-surface, #F4EFEB) !important;
+  border-bottom: 1px solid var(--sh-border-light, rgba(94, 76, 55, 0.12)) !important;
+  border-top: 3px solid var(--sh-brand-burgundy, #590817) !important;
+  padding: 14px 20px !important;
+}
+
+.modal-header .modal-title {
+  font-family: var(--sh-font-serif, 'Playfair Display', serif);
+  font-weight: 600;
+  color: var(--sh-brand-burgundy, #590817);
+  font-size: 1.15rem;
+}
+
+.modal-body {
+  padding: 20px !important;
+  background-color: #FFFFFF;
+}
+
+.modal-footer {
+  background-color: var(--sh-bg-surface, #F4EFEB) !important;
+  border-top: 1px solid var(--sh-border-light, rgba(94, 76, 55, 0.12)) !important;
+  padding: 12px 20px !important;
+}
+
+.dropdown-menu {
+  background-color: var(--sh-bg-canvas, #FAF8F5) !important;
+  border: 1px solid var(--sh-border-light, rgba(94, 76, 55, 0.16)) !important;
+  border-radius: var(--sh-radius-md, 8px) !important;
+  box-shadow: var(--sh-shadow-card, 0 4px 16px -2px rgba(46, 36, 26, 0.08)) !important;
+  padding: 6px 0;
+}
+
+.dropdown-item {
+  color: var(--sh-text-primary, #1C1815) !important;
+  font-size: 0.84rem;
+  padding: 8px 16px;
+  transition: all 0.14s ease;
+}
+
+.dropdown-item:hover,
+.dropdown-item:focus {
+  background-color: var(--sh-bg-surface, #F4EFEB) !important;
+  color: var(--sh-brand-burgundy, #590817) !important;
+}
+
+.page-item.active .page-link {
+  background-color: var(--sh-brand-burgundy, #590817) !important;
+  border-color: var(--sh-brand-burgundy, #590817) !important;
+  color: #FAF8F5 !important;
+}
+
+.page-link {
+  color: var(--sh-brand-burgundy, #590817) !important;
+  background-color: #FFFFFF !important;
+  border-color: var(--sh-border-light, rgba(94, 76, 55, 0.15)) !important;
+}

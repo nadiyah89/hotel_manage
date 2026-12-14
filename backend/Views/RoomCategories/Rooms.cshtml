@@ -1,0 +1,421 @@
+@model Dotnetdashboard.Models.Room.RoomCategory
+@{
+    ViewData["Title"] = $"{Model.CategoryName} — Physical Room Inventory";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+
+    var rooms = Model.Rooms.Where(r => r.Status != 3).OrderBy(r => r.Floor).ThenBy(r => r.Name).ToList();
+    var operations = ViewBag.Operations as Dictionary<int, Dotnetdashboard.Domain.Operations.RoomOperation> ?? new();
+    
+    var totalRooms = rooms.Count;
+    var cleanRooms = rooms.Count(r => operations.TryGetValue(r.ID, out var op) && op.CleaningStatus == "Clean");
+    var dirtyRooms = rooms.Count(r => operations.TryGetValue(r.ID, out var op) && (op.CleaningStatus == "Dirty" || op.CleaningStatus == "Cleaning"));
+    var occupiedRooms = rooms.Count(r => operations.TryGetValue(r.ID, out var op) && op.CleaningStatus == "Occupied");
+    
+    var heroImg = !string.IsNullOrWhiteSpace(Model.HeroImage) ? Model.HeroImage : "/uploads/palace/suite.jpg";
+}
+
+<!-- Room Inventory Stylesheet -->
+<link rel="stylesheet" href="~/css/sharannos-inventory.css" asp-append-version="true" />
+
+<!-- COMPACT PAGE HEADER & BREADCRUMB -->
+<div class="sh-inv-header">
+    <div style="display:flex;align-items:center;gap:12px;">
+        <a asp-action="Index" class="btn-gradient-back" title="Back to All Categories">
+            <i class="fa fa-arrow-left"></i>
+        </a>
+        <div class="sh-inv-title-block">
+            <div style="display:flex;align-items:center;gap:8px;">
+                <h1 style="margin:0;">@Model.CategoryName</h1>
+                <span style="background:var(--sh-brand-burgundy);color:#FAF8F5;padding:2px 8px;border-radius:4px;font-size:0.75rem;font-weight:700;letter-spacing:0.06em;">
+                    @Model.ShortCode
+                </span>
+                @if (Model.ClubEligible)
+                {
+                    <span style="background:var(--sh-brass-500);color:#2A040B;padding:2px 7px;border-radius:4px;font-size:0.7rem;font-weight:700;">
+                        <i class="fa fa-star"></i> Royal Club
+                    </span>
+                }
+            </div>
+            <p class="sh-inv-subtitle" style="margin-top:2px;">
+                Physical Room Register &middot; Base Rate: <strong class="sh-nums">₹@Model.BasePrice.ToString("N0")</strong> / night &middot; Tier <strong class="sh-nums">@Model.UpgradeRank</strong> &middot; @Model.AreaSqFt sq ft
+            </p>
+        </div>
+    </div>
+    <div class="sh-inv-header-actions">
+        <button type="button" class="sh-btn-primary" data-toggle="modal" data-target="#modalAddSingleRoom" style="padding:8px 16px;font-size:0.85rem;">
+            <i class="fa fa-plus"></i> Add Physical Room
+        </button>
+        <button type="button" class="sh-btn-secondary" data-toggle="modal" data-target="#modalBulkAddRooms" style="padding:8px 16px;font-size:0.85rem;background:#FFFFFF;border:1px solid var(--sh-brass-500);color:var(--sh-brand-burgundy);font-weight:600;">
+            <i class="fa fa-cubes"></i> Bulk Add Rooms
+        </button>
+        <a asp-action="Details" asp-route-id="@Model.Id" class="sh-btn-ghost" style="padding:8px 14px;font-size:0.85rem;">
+            <i class="fa fa-camera"></i> Category Gallery
+        </a>
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="sh-btn-ghost" style="padding:8px 14px;font-size:0.85rem;">
+            <i class="fa fa-pencil"></i> Edit Category
+        </a>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="sh-media-architecture-note" style="background:#F0FDF4;border-color:#BBF7D0;color:#166534;margin-bottom:1.25rem;">
+        <i class="fa fa-check-circle" style="color:#16a34a;font-size:1.1rem;"></i>
+        <div>@TempData["SuccessMessage"]</div>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="sh-media-architecture-note" style="background:#FEF2F2;border-color:#FECACA;color:#991B1B;margin-bottom:1.25rem;">
+        <i class="fa fa-exclamation-triangle" style="color:#DC2626;font-size:1.1rem;"></i>
+        <div>@TempData["ErrorMessage"]</div>
+    </div>
+}
+
+<!-- CATEGORY SUMMARY RIBBON -->
+<div class="sh-inv-summary-grid mb-4">
+    <div class="sh-inv-kpi-card sh-kpi-accent-total">
+        <div class="sh-inv-kpi-label">
+            <span>Total Mapped Rooms</span>
+            <i class="fa fa-key"></i>
+        </div>
+        <div class="sh-inv-kpi-value-row">
+            <span class="sh-inv-kpi-val sh-nums">@totalRooms</span>
+            <span class="sh-inv-kpi-unit">Keys</span>
+        </div>
+        <div class="sh-inv-kpi-subtext">
+            <span>Configured physical inventory</span>
+        </div>
+    </div>
+
+    <div class="sh-inv-kpi-card sh-kpi-accent-clean">
+        <div class="sh-inv-kpi-label">
+            <span>Clean &amp; Ready</span>
+            <i class="fa fa-check-circle-o"></i>
+        </div>
+        <div class="sh-inv-kpi-value-row">
+            <span class="sh-inv-kpi-val sh-nums" style="color:var(--sh-state-available);">@cleanRooms</span>
+            <span class="sh-inv-kpi-unit">Ready</span>
+        </div>
+        <div class="sh-inv-kpi-subtext">
+            <span>Immediate arrival assignment</span>
+        </div>
+    </div>
+
+    <div class="sh-inv-kpi-card sh-kpi-accent-capacity">
+        <div class="sh-inv-kpi-label">
+            <span>Occupied</span>
+            <i class="fa fa-user"></i>
+        </div>
+        <div class="sh-inv-kpi-value-row">
+            <span class="sh-inv-kpi-val sh-nums" style="color:var(--sh-brass-600);">@occupiedRooms</span>
+            <span class="sh-inv-kpi-unit">Stays</span>
+        </div>
+        <div class="sh-inv-kpi-subtext">
+            <span>Active in-house guests</span>
+        </div>
+    </div>
+
+    <div class="sh-inv-kpi-card sh-kpi-accent-rates">
+        <div class="sh-inv-kpi-label">
+            <span>Dirty / Turnaround</span>
+            <i class="fa fa-hourglass-half"></i>
+        </div>
+        <div class="sh-inv-kpi-value-row">
+            <span class="sh-inv-kpi-val sh-nums" style="color:var(--sh-state-occupied);">@dirtyRooms</span>
+            <span class="sh-inv-kpi-unit">In Turn</span>
+        </div>
+        <div class="sh-inv-kpi-subtext">
+            <span>Housekeeping turnaround active</span>
+        </div>
+    </div>
+</div>
+
+<!-- PHYSICAL ROOMS TABLE -->
+<div class="sh-inv-table-card">
+    <div class="sh-inv-table-header" style="padding:14px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--sh-bg-subtle);">
+        <h3 style="margin:0;font-family:var(--sh-font-serif);color:var(--sh-brand-burgundy);font-size:1.15rem;font-weight:700;">
+            Physical Room Register — @Model.CategoryName
+        </h3>
+        <span class="text-muted font-12">
+            Showing <strong class="sh-nums">@totalRooms</strong> physical rooms
+        </span>
+    </div>
+
+    @if (totalRooms == 0)
+    {
+        <div style="padding:48px 24px;text-align:center;">
+            <div style="width:64px;height:64px;border-radius:50%;background:rgba(198,150,84,0.1);display:inline-flex;align-items:center;justify-content:center;margin-bottom:16px;">
+                <i class="fa fa-bed" style="font-size:1.8rem;color:var(--sh-brass-600);"></i>
+            </div>
+            <h4 style="font-family:var(--sh-font-serif);color:var(--sh-brand-burgundy);margin-bottom:6px;">No Physical Rooms Created Yet</h4>
+            <p style="color:var(--sh-text-muted);max-width:480px;margin:0 auto 20px auto;font-size:0.9rem;">
+                This category is active but has no physical rooms mapped. Add rooms individually or use the bulk creator to add whole wings/floors at once.
+            </p>
+            <div style="display:flex;justify-content:center;gap:12px;">
+                <button type="button" class="sh-btn-primary" data-toggle="modal" data-target="#modalAddSingleRoom">
+                    <i class="fa fa-plus"></i> Add Single Room
+                </button>
+                <button type="button" class="sh-btn-secondary" data-toggle="modal" data-target="#modalBulkAddRooms" style="border:1px solid var(--sh-brass-500);color:var(--sh-brand-burgundy);font-weight:600;">
+                    <i class="fa fa-cubes"></i> Bulk Add Rooms (e.g. 201-220)
+                </button>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="sh-inv-table-scroller">
+            <table class="sh-inv-table">
+                <thead>
+                    <tr>
+                        <th>Room Number</th>
+                        <th>Floor Wing</th>
+                        <th>Bedding &amp; Layout</th>
+                        <th>Max Capacity</th>
+                        <th class="numeric">Tariff</th>
+                        <th class="numeric">Ext.</th>
+                        <th>Cleanliness Status</th>
+                        <th>Inventory Status</th>
+                        <th style="text-align:right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var room in rooms)
+                    {
+                        operations.TryGetValue(room.ID, out var op);
+                        var cleanStatus = op?.CleaningStatus ?? "Clean";
+                        var statusBadgeClass = cleanStatus switch
+                        {
+                            "Clean" => "sh-badge-available",
+                            "Inspected" => "sh-badge-available",
+                            "Occupied" => "sh-badge-occupied",
+                            "Dirty" => "sh-badge-dirty",
+                            "Cleaning" => "sh-badge-cleaning",
+                            _ => "sh-badge-dirty"
+                        };
+
+                        <tr>
+                            <td>
+                                <strong class="sh-nums font-15" style="color:var(--sh-brand-burgundy);">@room.Name</strong>
+                            </td>
+                            <td>
+                                <span class="sh-inv-badge-pill">Floor <strong class="sh-nums">@room.Floor</strong></span>
+                            </td>
+                            <td>
+                                <span style="font-weight:600;color:var(--sh-text-primary);">@room.BedType</span>
+                            </td>
+                            <td>
+                                <span class="sh-nums">@room.Occupancy</span> Guests <span class="text-muted font-11">(@room.Adult A / @room.Children C)</span>
+                            </td>
+                            <td class="numeric">
+                                <strong class="sh-nums">₹@room.Price?.ToString("N0")</strong> <span class="font-11 text-muted">/ night</span>
+                            </td>
+                            <td class="numeric">
+                                <span class="sh-nums text-muted">#@room.Extension</span>
+                            </td>
+                            <td>
+                                <span class="sh-badge-operational @statusBadgeClass">
+                                    @cleanStatus
+                                </span>
+                            </td>
+                            <td>
+                                @if (room.Status == 1)
+                                {
+                                    <span style="color:#16a34a;font-weight:600;font-size:0.8rem;"><i class="fa fa-check-circle"></i> Active</span>
+                                }
+                                else
+                                {
+                                    <span style="color:#dc2626;font-weight:600;font-size:0.8rem;"><i class="fa fa-ban"></i> Inactive</span>
+                                }
+                            </td>
+                            <td style="text-align:right;">
+                                <div style="display:inline-flex;gap:6px;">
+                                    <a asp-controller="ManageRoom" asp-action="View" asp-route-id="@room.ID" class="sh-btn-action sh-btn-action-view" title="View Room Dossier">
+                                        <i class="fa fa-eye"></i> View
+                                    </a>
+                                    <a asp-controller="ManageRoom" asp-action="Edit" asp-route-id="@room.ID" class="sh-btn-action sh-btn-action-edit" title="Edit Room Specifications">
+                                        <i class="fa fa-pencil"></i> Edit
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<!-- =========================================================================
+     MODAL 1: ADD SINGLE PHYSICAL ROOM
+     ========================================================================= -->
+<div class="modal fade" id="modalAddSingleRoom" tabindex="-1" role="dialog" aria-labelledby="modalAddSingleRoomLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content" style="border-radius:12px;border:1px solid var(--sh-bg-subtle);box-shadow:0 12px 36px rgba(0,0,0,0.15);">
+            <div class="modal-header" style="background:#FAF8F5;border-bottom:1px solid var(--sh-bg-subtle);padding:16px 22px;">
+                <div>
+                    <h5 class="modal-title" id="modalAddSingleRoomLabel" style="font-family:var(--sh-font-serif);color:var(--sh-brand-burgundy);font-weight:700;margin:0;">
+                        Add Physical Room
+                    </h5>
+                    <p style="margin:2px 0 0 0;font-size:0.8rem;color:var(--sh-text-muted);">
+                        Assigning inventory under: <strong>@Model.CategoryName</strong>
+                    </p>
+                </div>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close" style="font-size:1.4rem;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form asp-action="AddPhysicalRoom" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="categoryId" value="@Model.Id" />
+                <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+
+                <div class="modal-body" style="padding:22px;">
+                    <div class="row">
+                        <div class="col-md-6 form-group mb-3">
+                            <label class="sh-form-label font-weight-600">Room Number / Key *</label>
+                            <input type="text" name="roomName" class="form-control" placeholder="e.g. 201, 305, P-10" required />
+                        </div>
+                        <div class="col-md-6 form-group mb-3">
+                            <label class="sh-form-label font-weight-600">Floor Wing *</label>
+                            <input type="number" name="floor" class="form-control" value="1" min="1" max="50" required />
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 form-group mb-3">
+                            <label class="sh-form-label font-weight-600">Bedding Setup</label>
+                            <input type="text" name="bedType" class="form-control" value="@Model.BedType" />
+                        </div>
+                        <div class="col-md-6 form-group mb-3">
+                            <label class="sh-form-label font-weight-600">Nightly Rate (₹)</label>
+                            <input type="number" name="price" class="form-control" value="@Model.BasePrice.ToString("F0")" />
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 form-group mb-3">
+                            <label class="sh-form-label font-weight-600">Max Capacity</label>
+                            <input type="number" name="occupancy" class="form-control" value="@Model.StandardOccupancy" min="1" max="10" />
+                        </div>
+                        <div class="col-md-4 form-group mb-3">
+                            <label class="sh-form-label font-weight-600">Max Adults</label>
+                            <input type="number" name="adult" class="form-control" value="@Model.MaxAdults" min="1" max="10" />
+                        </div>
+                        <div class="col-md-4 form-group mb-3">
+                            <label class="sh-form-label font-weight-600">Max Children</label>
+                            <input type="number" name="children" class="form-control" value="@Model.MaxChildren" min="0" max="6" />
+                        </div>
+                    </div>
+
+                    <div class="form-group mb-2">
+                        <label class="sh-form-label font-weight-600">PBX Extension</label>
+                        <input type="number" name="extension" class="form-control" placeholder="Defaults to room number" />
+                    </div>
+                </div>
+
+                <div class="modal-footer" style="background:#FAF8F5;border-top:1px solid var(--sh-bg-subtle);padding:14px 22px;">
+                    <button type="button" class="sh-btn-ghost" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="sh-btn-primary">
+                        <i class="fa fa-plus"></i> Create &amp; Activate Room
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================================================
+     MODAL 2: BULK ADD ROOMS
+     ========================================================================= -->
+<div class="modal fade" id="modalBulkAddRooms" tabindex="-1" role="dialog" aria-labelledby="modalBulkAddRoomsLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
+        <div class="modal-content" style="border-radius:12px;border:1px solid var(--sh-bg-subtle);box-shadow:0 12px 36px rgba(0,0,0,0.15);">
+            <div class="modal-header" style="background:#FAF8F5;border-bottom:1px solid var(--sh-bg-subtle);padding:16px 22px;">
+                <div>
+                    <h5 class="modal-title" id="modalBulkAddRoomsLabel" style="font-family:var(--sh-font-serif);color:var(--sh-brand-burgundy);font-weight:700;margin:0;">
+                        Bulk Add Physical Rooms
+                    </h5>
+                    <p style="margin:2px 0 0 0;font-size:0.8rem;color:var(--sh-text-muted);">
+                        Rapid multi-room inventory generator for: <strong>@Model.CategoryName</strong>
+                    </p>
+                </div>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close" style="font-size:1.4rem;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form asp-action="BulkAddRooms" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="categoryId" value="@Model.Id" />
+                <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+
+                <div class="modal-body" style="padding:22px;">
+                    <div class="sh-media-architecture-note mb-3" style="background:rgba(198,150,84,0.08);border-color:rgba(198,150,84,0.25);color:var(--sh-text-primary);">
+                        <i class="fa fa-info-circle" style="color:var(--sh-brass-600);font-size:1.1rem;"></i>
+                        <div>
+                            Generate up to 100 rooms per batch. Automatically inherits spatial specifications, pricing, and initializes clean operational status. Existing room numbers will be safely skipped to prevent duplicates.
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 form-group mb-3">
+                            <label class="sh-form-label font-weight-600">Floor Level *</label>
+                            <input type="number" name="floor" class="form-control" value="2" min="1" max="50" required />
+                            <small class="text-muted">Floor wing for all generated rooms in this batch</small>
+                        </div>
+                        <div class="col-md-6 form-group mb-3">
+                            <label class="sh-form-label font-weight-600">Optional Room Prefix</label>
+                            <input type="text" name="prefix" class="form-control" placeholder="e.g. 'W-' or leave blank for numeric" />
+                            <small class="text-muted">Example: 'W-' + 201 produces 'W-201'</small>
+                        </div>
+                    </div>
+
+                    <div style="background:#FFFFFF;border:1px solid var(--sh-bg-subtle);border-radius:8px;padding:16px;margin-bottom:18px;">
+                        <h6 style="color:var(--sh-brand-burgundy);font-weight:700;margin-bottom:12px;">
+                            Option A: Sequential Number Range
+                        </h6>
+                        <div class="row">
+                            <div class="col-md-6 form-group mb-2">
+                                <label class="sh-form-label">Start Room Number</label>
+                                <input type="number" name="startRoomNumber" class="form-control" placeholder="e.g. 201" />
+                            </div>
+                            <div class="col-md-6 form-group mb-2">
+                                <label class="sh-form-label">End Room Number</label>
+                                <input type="number" name="endRoomNumber" class="form-control" placeholder="e.g. 220" />
+                            </div>
+                        </div>
+                        <small class="text-muted">Generates all numbers between start and end inclusive (e.g. 201 through 220 = 20 rooms).</small>
+                    </div>
+
+                    <div style="background:#FFFFFF;border:1px solid var(--sh-bg-subtle);border-radius:8px;padding:16px;margin-bottom:18px;">
+                        <h6 style="color:var(--sh-brand-burgundy);font-weight:700;margin-bottom:12px;">
+                            Option B: Custom Numbers List / Sub-ranges
+                        </h6>
+                        <div class="form-group mb-1">
+                            <textarea name="roomNumbersList" class="form-control" rows="2" placeholder="e.g. 201, 202, 205-210, 215, 218"></textarea>
+                        </div>
+                        <small class="text-muted">Comma-separated room numbers or dash sub-ranges for non-sequential room numbering.</small>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 form-group mb-2">
+                            <label class="sh-form-label font-weight-600">Nightly Tariff (₹)</label>
+                            <input type="number" name="price" class="form-control" value="@Model.BasePrice.ToString("F0")" />
+                        </div>
+                        <div class="col-md-6 form-group mb-2">
+                            <label class="sh-form-label font-weight-600">Bedding Type</label>
+                            <input type="text" name="bedType" class="form-control" value="@Model.BedType" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer" style="background:#FAF8F5;border-top:1px solid var(--sh-bg-subtle);padding:14px 22px;">
+                    <button type="button" class="sh-btn-ghost" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="sh-btn-primary">
+                        <i class="fa fa-cubes"></i> Execute Bulk Room Generation
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

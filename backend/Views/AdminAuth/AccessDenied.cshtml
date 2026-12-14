@@ -1,0 +1,103 @@
+@{
+    Layout = "~/Views/Shared/_LoginLayout.cshtml";
+    ViewData["Title"] = "Access Denied";
+    var returnUrl = ViewData["ReturnUrl"]?.ToString() ?? "/";
+}
+
+<style>
+    .access-denied-shell {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 32px 18px;
+        background:
+            radial-gradient(circle at 18% 18%, rgba(122, 12, 31, .08), transparent 28%),
+            linear-gradient(135deg, #fffaf3 0%, #f7efe4 48%, #fffdf8 100%);
+        color: #2b1712;
+    }
+
+    .access-denied-card {
+        width: min(620px, 100%);
+        border: 1px solid rgba(122, 12, 31, .16);
+        border-left: 5px solid #7a0c1f;
+        background: rgba(255, 255, 255, .92);
+        box-shadow: 0 24px 70px rgba(43, 23, 18, .14);
+        padding: clamp(28px, 5vw, 52px);
+    }
+
+    .access-denied-logo {
+        width: 168px;
+        max-width: 54vw;
+        height: auto;
+        display: block;
+        margin-bottom: 24px;
+    }
+
+    .access-denied-kicker {
+        margin: 0 0 10px;
+        color: #9d7b4d;
+        font-size: .78rem;
+        font-weight: 800;
+        letter-spacing: .18em;
+        text-transform: uppercase;
+    }
+
+    .access-denied-card h1 {
+        margin: 0;
+        color: #670817;
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: clamp(2.4rem, 7vw, 4.2rem);
+        line-height: .95;
+        letter-spacing: 0;
+    }
+
+    .access-denied-card p {
+        margin: 20px 0 0;
+        max-width: 48ch;
+        color: rgba(43, 23, 18, .74);
+        font-size: 1.02rem;
+        line-height: 1.72;
+    }
+
+    .access-denied-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 28px;
+    }
+
+    .access-denied-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 46px;
+        padding: 0 18px;
+        border: 1px solid rgba(122, 12, 31, .22);
+        background: #7a0c1f;
+        color: #fff;
+        font-weight: 800;
+        text-decoration: none;
+    }
+
+    .access-denied-btn.secondary {
+        background: #fff;
+        color: #670817;
+    }
+</style>
+
+<main class="access-denied-shell">
+    <section class="access-denied-card" aria-labelledby="accessDeniedTitle">
+        <img src="/uploads/brand/sharannos-logo-transparent.png" class="access-denied-logo" alt="SharannOS" />
+        <p class="access-denied-kicker">Permission Required</p>
+        <h1 id="accessDeniedTitle">Access denied</h1>
+        <p>
+            This account is signed in, but it does not have permission for the requested hotel workspace.
+            Switch to an authorized role or return to your assigned command area.
+        </p>
+        <div class="access-denied-actions">
+            <a class="access-denied-btn" asp-controller="Dashboard" asp-action="Index">Go to Command Center</a>
+            <a class="access-denied-btn secondary" asp-controller="AdminAuth" asp-action="Loginview">Sign in with another account</a>
+        </div>
+        <p style="font-size:.82rem;color:rgba(43,23,18,.52);word-break:break-word;">Requested: @returnUrl</p>
+    </section>
+</main>

@@ -1,0 +1,124 @@
+﻿@model Dotnetdashboard.Models.RegisterViewModel
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+
+<div class="container">
+    <div class="row mt-5 no-gutters shadow-lg">
+        <div class="col-md-10 mx-auto bg-white p-5">
+            <div id="first_div">
+                <div class="form-style">
+                    <form id="admregdForm">
+                        <div class="form-group pb-3 row">
+                            <div class="col-md-6">
+                                <label for="Name">User Name</label>
+                                <input type="text" placeholder="User Name" class="form-control" name="Name" id="Name">
+                                <div class="text text-danger" id="Name_err"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="Email">Email Id</label>
+                                <input type="email" placeholder="Email Address" class="form-control" name="Email" id="Email">
+                                <div class="text text-danger" id="Email_err"></div>
+                            </div>
+                        </div>
+                        <div class="form-group pb-3 row">
+                            <div class="col-md-6">
+                                <label for="MobileNo">Mobile No</label>
+                                <input type="text" placeholder="Mobile No" class="form-control" name="MobileNo" id="MobileNo">
+                                <div class="text text-danger" id="MobileNo_err"></div>
+                            </div>
+                        </div>
+                        <div class="form-group pb-3 row">
+                            <div class="col-md-6">
+                                <label for="Password">Password</label>
+                                <input type="password" placeholder="Password" class="form-control" name="Password" id="Password">
+                                <div class="text text-danger" id="Password_err"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="ConfirmPassword">Confirm Password</label>
+                                <input type="password" placeholder="Confirm Password" class="form-control" name="ConfirmPassword" id="ConfirmPassword">
+                                <div class="text text-danger" id="ConfirmPassword_err"></div>
+                            </div>
+                        </div>
+                        <div class="pb-2">
+                            <button type="submit" class="btn btn-warning font-weight-bold mt-2 float-right" id="addBtn">
+                                <i class="fa fa-plus" aria-hidden="true"></i> Create User
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <script>
+
+    $('#admregdForm').on('submit', function (e) {
+            e.preventDefault();
+
+        $('#Name_err').html('');
+        $('#Email_err').html('');
+        $('#MobileNo_err').html('');
+        $('#Password_err').html('');
+        $('#ConfirmPassword_err').html('');
+
+            var url = '/AdminAuth/Register';
+
+        if ($('#Name').val() == '') {
+            $('#Name_err').html('Enter User Name');
+            }
+        else if ($('#Email').val() == '') {
+            $('#Email_err').html('Enter your valid email id');
+            }
+
+        else if ($('#MobileNo').val() == '') {
+            $('#MobileNo_err').html('Enter Mobile number');
+            }
+        else if (!/^\d{10}$/.test($('#MobileNo').val())) {
+            $('#MobileNo_err').html('Mobile number must be exactly 10 digits');
+            }
+        else if ($('#Password').val() == '') {
+            $('#Password_err').html('Enter a password');
+        }
+        else if ($('#Password').val().length < 6) {
+            $('#Password_err').html('Password must be at least 6 characters');
+        }
+        else if ($('#ConfirmPassword').val() == '') {
+            $('#ConfirmPassword_err').html('Confirm your password');
+        }
+        else if ($('#Password').val() !== $('#ConfirmPassword').val()) {
+            $('#ConfirmPassword_err').html('Password & Confirm Password did not match');
+        }
+
+            else {
+                
+                $.ajax({
+                    url: url,
+                    method: "POST",
+                    data: new FormData(this),
+                    contentType: false,
+                    cache: false,
+                    processData: false,
+                    success: function (res) {
+
+                        if (res.status == 200) {
+                           toastr.success(res.message, 'Success!');
+                        window.location.href = '@Url.Action("RegisterView", "AdminAuth")';
+                        }
+
+                        if (res.status == 400) {
+                            toastr.error(res.message, 'Error!');
+                        
+                        }
+                       
+
+                    }
+
+                });
+            }
+
+        });
+    </script>
+    

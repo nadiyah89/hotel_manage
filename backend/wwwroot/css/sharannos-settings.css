@@ -1,0 +1,903 @@
+/* ==========================================================================
+   SHARANNOS PROPERTY SETTINGS & CONFIGURATION STYLESHEET
+   Light Luxury Architectural Hotel UI: Warm Ivory, Travertine, Fluted Walnut, Imperial Burgundy
+   ========================================================================== */
+
+.sh-settings-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding-bottom: 4rem;
+  box-sizing: border-box;
+}
+
+/* ==========================================================================
+   1. COMPACT EXECUTIVE SETTINGS HEADER
+   ========================================================================== */
+.sh-settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  background: #FFFFFF;
+  border: 1px solid var(--sh-bg-subtle, #EDE6DC);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(28, 24, 21, 0.02);
+  box-sizing: border-box;
+}
+
+.sh-settings-title-group {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.sh-settings-crest {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--sh-brass-100, #FDF9F0);
+  border: 1px solid var(--sh-brass-300, #E4D3B2);
+  color: var(--sh-brand-burgundy, #590817);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  flex-shrink: 0;
+}
+
+.sh-settings-title-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sh-settings-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--sh-brand-burgundy, #590817);
+  margin: 0 0 0.2rem 0;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.sh-settings-meta {
+  font-size: 0.8rem;
+  color: var(--sh-text-secondary, #6B6560);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.sh-settings-property-tag {
+  font-weight: 600;
+  color: var(--sh-text-primary, #1C1815);
+}
+
+.sh-settings-sep {
+  color: var(--sh-brass-400, #C69654);
+  font-size: 0.7rem;
+}
+
+.sh-settings-status-tag {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.1rem 0.45rem;
+  border-radius: 4px;
+  background: var(--sh-brass-100, #FDF9F0);
+  color: var(--sh-brass-800, #5C4A28);
+  border: 1px solid var(--sh-brass-300, #E4D3B2);
+}
+
+.sh-settings-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+.sh-btn-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.4rem;
+  min-height: 40px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  background: var(--sh-brand-burgundy, #590817);
+  color: #FFFFFF !important;
+  border: 1px solid var(--sh-brand-burgundy, #590817);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 2px 6px rgba(89, 8, 23, 0.15);
+  text-decoration: none !important;
+  white-space: nowrap;
+}
+
+.sh-btn-save:hover {
+  background: var(--sh-brand-burgundy-hover, #420611);
+  border-color: var(--sh-brand-burgundy-hover, #420611);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(89, 8, 23, 0.25);
+}
+
+/* ==========================================================================
+   2. SETTINGS NAVIGATION RIBBON
+   ========================================================================== */
+.sh-settings-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.25rem 0;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.sh-settings-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.sh-settings-tab {
+  padding: 0.45rem 1rem;
+  min-height: 36px;
+  border-radius: 20px;
+  background: #FFFFFF;
+  border: 1px solid var(--sh-bg-subtle, #EDE6DC);
+  color: var(--sh-text-secondary, #6B6560);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+  box-shadow: 0 1px 3px rgba(28, 24, 21, 0.02);
+}
+
+.sh-settings-tab:hover {
+  color: var(--sh-brand-burgundy, #590817);
+  border-color: var(--sh-brass-300, #E4D3B2);
+  background: var(--sh-bg-surface, #FAF8F5);
+}
+
+.sh-settings-tab.active {
+  background: var(--sh-brand-burgundy, #590817);
+  color: #FFFFFF !important;
+  border-color: var(--sh-brand-burgundy, #590817);
+}
+
+/* ==========================================================================
+   3. ARCHITECTURAL SETTINGS CARDS
+   ========================================================================== */
+.sh-settings-card {
+  background: #FFFFFF;
+  border: 1px solid var(--sh-bg-subtle, #EDE6DC);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(28, 24, 21, 0.02);
+  display: flex;
+  flex-direction: column;
+  scroll-margin-top: 88px;
+  box-sizing: border-box;
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sh-settings-card:hover {
+  border-color: var(--sh-brass-300, #E4D3B2);
+  box-shadow: 0 4px 14px rgba(28, 24, 21, 0.04);
+}
+
+.sh-settings-card-header {
+  padding: 1.15rem 1.5rem;
+  border-bottom: 1px solid var(--sh-bg-subtle, #EDE6DC);
+  background: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.sh-settings-card-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--sh-text-primary, #1C1815);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.sh-settings-card-icon {
+  font-size: 1rem;
+  color: var(--sh-brand-burgundy, #590817);
+}
+
+.sh-settings-badge {
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 0.2rem 0.55rem;
+  border-radius: 4px;
+  background: var(--sh-bg-surface, #FAF8F5);
+  color: var(--sh-text-secondary, #6B6560);
+  border: 1px solid var(--sh-border-color, #E8E2D9);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.sh-settings-card-body {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  box-sizing: border-box;
+}
+
+/* ==========================================================================
+   4. FORM CONTROLS & RESPONSIVE FIELD GRIDS
+   ========================================================================== */
+.sh-field-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 1.25rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.sh-col-12 { grid-column: span 12; }
+.sh-col-6  { grid-column: span 6; }
+.sh-col-4  { grid-column: span 4; }
+.sh-col-3  { grid-column: span 3; }
+
+@media (max-width: 900px) {
+  .sh-col-6 { grid-column: span 12; }
+  .sh-col-4 { grid-column: span 12; }
+  .sh-col-3 { grid-column: span 6; }
+}
+
+@media (max-width: 600px) {
+  .sh-col-3 { grid-column: span 12; }
+}
+
+.sh-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.sh-field-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--sh-text-primary, #1C1815);
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.sh-req-star {
+  color: var(--sh-state-maintenance, #BE123C);
+  font-weight: 700;
+}
+
+.sh-input {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  min-height: 42px;
+  font-size: 0.88rem;
+  color: var(--sh-text-primary, #1C1815);
+  background: #FFFFFF;
+  border: 1px solid var(--sh-border-color, #E8E2D9);
+  border-radius: 8px;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  font-family: inherit;
+}
+
+.sh-input:focus {
+  outline: none;
+  border-color: var(--sh-brass-400, #C69654);
+  box-shadow: 0 0 0 3px rgba(198, 150, 84, 0.18);
+  background: #FFFFFF;
+}
+
+.sh-textarea {
+  min-height: 80px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.sh-field-hint {
+  font-size: 0.72rem;
+  color: var(--sh-text-muted, #948C84);
+}
+
+.sh-field-validation {
+  font-size: 0.72rem;
+  color: var(--sh-state-maintenance, #BE123C);
+  font-weight: 600;
+  margin-top: 0.15rem;
+}
+
+/* ==========================================================================
+   5. BRAND IDENTITY SHOWCASE
+   ========================================================================== */
+.sh-brand-preview-wrap {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1.25rem 1.5rem;
+  background: var(--sh-bg-surface, #FAF8F5);
+  border: 1px solid var(--sh-bg-subtle, #EDE6DC);
+  border-radius: 10px;
+  flex-wrap: wrap;
+  box-sizing: border-box;
+}
+
+.sh-brand-logo-frame {
+  width: 180px;
+  height: 72px;
+  background: #FFFFFF;
+  border: 1px solid var(--sh-border-color, #E8E2D9);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  box-shadow: 0 1px 4px rgba(28, 24, 21, 0.04);
+}
+
+.sh-brand-logo-preview {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.sh-brand-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  flex-grow: 1;
+  min-width: 220px;
+}
+
+.sh-brand-info-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--sh-text-primary, #1C1815);
+}
+
+.sh-brand-info-desc {
+  font-size: 0.78rem;
+  color: var(--sh-text-secondary, #6B6560);
+  line-height: 1.45;
+}
+
+.sh-brand-path-chip {
+  font-family: SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.72rem;
+  color: var(--sh-brand-burgundy, #590817);
+  background: var(--sh-brass-100, #FDF9F0);
+  border: 1px solid var(--sh-brass-300, #E4D3B2);
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  width: fit-content;
+}
+
+/* ==========================================================================
+   6. OPERATIONAL MODULES GRID (Backed by PropertyFeatureSettings)
+   ========================================================================== */
+.sh-modules-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.85rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.sh-module-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  background: var(--sh-bg-surface, #FAF8F5);
+  border: 1px solid var(--sh-bg-subtle, #EDE6DC);
+  border-radius: 8px;
+  gap: 0.75rem;
+}
+
+.sh-module-main {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--sh-text-primary, #1C1815);
+}
+
+.sh-module-icon {
+  font-size: 0.85rem;
+  color: var(--sh-brass-500, #C69654);
+  width: 16px;
+  text-align: center;
+}
+
+.sh-module-status {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.status-enabled {
+  background: #DCFCE7;
+  color: #15803D;
+  border: 1px solid #BBF7D0;
+}
+
+.status-disabled {
+  background: var(--sh-bg-subtle, #EDE6DC);
+  color: var(--sh-text-muted, #948C84);
+  border: 1px solid var(--sh-border-color, #E8E2D9);
+}
+
+/* ==========================================================================
+   7. POLICIES & STAY GUIDELINES
+   ========================================================================== */
+.sh-policy-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.sh-policy-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  background: var(--sh-bg-surface, #FAF8F5);
+  border: 1px solid var(--sh-bg-subtle, #EDE6DC);
+  border-radius: 8px;
+}
+
+.sh-policy-icon {
+  font-size: 0.95rem;
+  color: var(--sh-brand-burgundy, #590817);
+  margin-top: 0.1rem;
+  flex-shrink: 0;
+}
+
+.sh-policy-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.sh-policy-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--sh-text-primary, #1C1815);
+}
+
+.sh-policy-text {
+  font-size: 0.78rem;
+  color: var(--sh-text-secondary, #6B6560);
+  line-height: 1.45;
+}
+
+/* ==========================================================================
+   8. FOOTER SAVE ACTIONS & NOTIFICATIONS
+   ========================================================================== */
+.sh-settings-footer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.15rem 1.5rem;
+  background: #FFFFFF;
+  border: 1px solid var(--sh-bg-subtle, #EDE6DC);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(28, 24, 21, 0.02);
+  margin-top: 0.5rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.sh-footer-meta {
+  font-size: 0.8rem;
+  color: var(--sh-text-secondary, #6B6560);
+}
+
+.sh-alert-success {
+  padding: 0.85rem 1.25rem;
+  background: #DCFCE7;
+  border: 1px solid #BBF7D0;
+  color: #15803D;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* ==========================================================================
+   8. OPERATIONAL MODULE CONFIGURATION MODAL & CONTROLS
+   ========================================================================== */
+.sh-btn-configure-modules {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.85rem;
+  background: transparent;
+  color: var(--sh-burgundy-700, #590817);
+  border: 1px solid var(--sh-burgundy-700, #590817);
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.sh-btn-configure-modules:hover {
+  background: var(--sh-burgundy-700, #590817);
+  color: #FFFFFF;
+}
+
+.sh-badge-counter {
+  background: var(--sh-bg-surface, #FAF8F5);
+  color: var(--sh-text-primary, #1C1815);
+  border: 1px solid var(--sh-border-color, #E8E2D9);
+  padding: 0.25rem 0.65rem;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.sh-config-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(28, 24, 21, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 1050;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.sh-config-modal-overlay.active {
+  display: flex;
+}
+
+.sh-config-modal-dialog {
+  background: #FFFFFF;
+  border: 1px solid var(--sh-bg-subtle, #EDE6DC);
+  border-radius: 12px;
+  width: 100%;
+  max-width: 760px;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+  animation: shModalSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes shModalSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.sh-config-modal-header {
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--sh-border-color, #E8E2D9);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  background: var(--sh-bg-surface, #FAF8F5);
+  border-radius: 12px 12px 0 0;
+}
+
+.sh-config-modal-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--sh-burgundy-700, #590817);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sh-config-modal-subtitle {
+  margin: 0.25rem 0 0 0;
+  font-size: 0.8rem;
+  color: var(--sh-text-muted, #736B63);
+}
+
+.sh-config-modal-close {
+  background: transparent;
+  border: none;
+  font-size: 1.25rem;
+  color: var(--sh-text-muted, #736B63);
+  cursor: pointer;
+  padding: 0.25rem;
+  line-height: 1;
+  transition: color 0.2s;
+}
+
+.sh-config-modal-close:hover {
+  color: var(--sh-burgundy-700, #590817);
+}
+
+.sh-config-modal-body {
+  padding: 1.25rem 1.5rem;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.sh-config-group-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--sh-brass-600, #966C3B);
+  margin: 1rem 0 0.65rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.sh-config-group-title:first-of-type {
+  margin-top: 0;
+}
+
+.sh-config-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.sh-config-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1rem;
+  background: var(--sh-bg-surface, #FAF8F5);
+  border: 1px solid var(--sh-border-color, #E8E2D9);
+  border-radius: 8px;
+  gap: 1rem;
+  transition: border-color 0.2s;
+}
+
+.sh-config-item:hover {
+  border-color: var(--sh-brass-400, #D4AF37);
+}
+
+.sh-config-item.locked {
+  background: #FDFDFD;
+  border-color: #EDE8E2;
+}
+
+.sh-config-item.incomplete {
+  background: #FCFAF8;
+  border-style: dashed;
+}
+
+.sh-config-info {
+  flex: 1;
+}
+
+.sh-config-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--sh-text-primary, #1C1815);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sh-config-desc {
+  font-size: 0.76rem;
+  color: var(--sh-text-muted, #736B63);
+  margin-top: 0.2rem;
+  line-height: 1.35;
+}
+
+.sh-config-incomplete-tag {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #92400E;
+  background: #FEF3C7;
+  border: 1px solid #FDE68A;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  margin-top: 0.25rem;
+}
+
+/* Luxury Toggle Switch */
+.sh-switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.sh-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.sh-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: var(--sh-bg-subtle, #EDE6DC);
+  border: 1px solid var(--sh-border-color, #E8E2D9);
+  transition: 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  border-radius: 24px;
+}
+
+.sh-slider:before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 2px;
+  bottom: 2px;
+  background-color: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  transition: 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  border-radius: 50%;
+}
+
+.sh-switch input:checked + .sh-slider {
+  background-color: var(--sh-burgundy-700, #590817);
+  border-color: var(--sh-burgundy-700, #590817);
+}
+
+.sh-switch input:focus + .sh-slider {
+  box-shadow: 0 0 0 3px rgba(89, 8, 23, 0.15);
+}
+
+.sh-switch input:checked + .sh-slider:before {
+  transform: translateX(20px);
+}
+
+.sh-switch input:disabled + .sh-slider {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.sh-config-modal-footer {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--sh-border-color, #E8E2D9);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  background: var(--sh-bg-surface, #FAF8F5);
+  border-radius: 0 0 12px 12px;
+}
+
+.sh-btn-cancel-modal {
+  padding: 0.55rem 1.15rem;
+  background: transparent;
+  border: 1px solid var(--sh-border-color, #E8E2D9);
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--sh-text-primary, #1C1815);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.sh-btn-cancel-modal:hover {
+  background: var(--sh-bg-subtle, #EDE6DC);
+}
+
+.sh-btn-save-modal {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1.25rem;
+  background: var(--sh-burgundy-700, #590817);
+  color: #FFFFFF;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(89, 8, 23, 0.25);
+  transition: all 0.2s;
+}
+
+.sh-btn-save-modal:hover {
+  background: #420611;
+  transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   9. RESPONSIVENESS & TOUCH ADAPTATIONS
+   ========================================================================== */
+@media (max-width: 768px) {
+  .sh-settings-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .sh-settings-header-actions {
+    width: 100%;
+  }
+  .sh-btn-save {
+    width: 100%;
+    justify-content: center;
+  }
+  .sh-brand-preview-wrap {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .sh-brand-logo-frame {
+    width: 100%;
+  }
+  .sh-settings-card-body {
+    padding: 1rem;
+  }
+  .sh-config-modal-dialog {
+    max-height: 94vh;
+    margin: 0.5rem;
+  }
+  .sh-config-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  .sh-config-item .sh-switch,
+  .sh-config-item .sh-module-status {
+    align-self: flex-end;
+  }
+}
+
+/* Reduced Motion Optimization */
+@media (prefers-reduced-motion: reduce) {
+  .sh-settings-card,
+  .sh-settings-tab,
+  .sh-btn-save,
+  .sh-input,
+  .sh-slider,
+  .sh-config-modal-dialog {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+}

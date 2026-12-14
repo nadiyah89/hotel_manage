@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SharannOS Login</title>
+  <style>
+    :root {
+      --wine: #6f1020;
+      --wine-dark: #3e080f;
+      --brass: #c79a50;
+      --ivory: #fff8ea;
+      --paper: rgba(255, 248, 235, .9);
+      --ink: #211511;
+      --muted: #806f61;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ivory);
+      background: #120705;
+      overflow-x: hidden;
+    }
+
+    button,
+    input { font: inherit; }
+
+    .page {
+      position: relative;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: clamp(18px, 3vw, 42px);
+      isolation: isolate;
+      overflow: hidden;
+    }
+
+    .page::before {
+      content: "";
+      position: absolute;
+      inset: -3%;
+      z-index: -3;
+      background:
+        linear-gradient(90deg, rgba(18, 7, 5, .66), rgba(18, 7, 5, .24) 46%, rgba(18, 7, 5, .74)),
+        linear-gradient(180deg, rgba(18, 7, 5, .08), rgba(18, 7, 5, .78)),
+        url("images/hotel/sharannos-premium-login-hero.png") center / cover no-repeat;
+      transform: scale(1.03);
+      animation: sceneBreath 20s ease-in-out infinite alternate;
+    }
+
+    .page::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -2;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(255, 224, 170, .18), transparent 26%),
+        radial-gradient(circle at 85% 82%, rgba(111, 16, 32, .35), transparent 34%);
+    }
+
+    .light-lines {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .light-lines span {
+      position: absolute;
+      top: -22%;
+      width: 1px;
+      height: 40vh;
+      background: linear-gradient(180deg, transparent, rgba(255, 233, 186, .28), transparent);
+      animation: lightFall 9s ease-in-out infinite;
+    }
+
+    .light-lines span:nth-child(1) { left: 14%; animation-delay: 0s; }
+    .light-lines span:nth-child(2) { left: 36%; animation-delay: 1.7s; }
+    .light-lines span:nth-child(3) { left: 64%; animation-delay: 3s; }
+    .light-lines span:nth-child(4) { left: 88%; animation-delay: .9s; }
+
+    .shell {
+      width: min(1120px, 100%);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(360px, 420px);
+      gap: clamp(26px, 5vw, 72px);
+      align-items: center;
+    }
+
+    .story {
+      max-width: 610px;
+      padding: 12px 0;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 22px;
+      color: #f3ddb2;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .24em;
+      text-transform: uppercase;
+      animation: fadeUp .8s ease both;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 42px;
+      height: 1px;
+      background: var(--brass);
+    }
+
+    .story h1 {
+      margin: 0;
+      max-width: 12ch;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(42px, 5.6vw, 76px);
+      line-height: .96;
+      font-weight: 500;
+      letter-spacing: 0;
+      text-wrap: balance;
+      text-shadow: 0 24px 54px rgba(0, 0, 0, .38);
+      animation: fadeUp .9s ease both .08s;
+    }
+
+    .story p {
+      max-width: 520px;
+      margin: 22px 0 0;
+      color: rgba(255, 248, 235, .82);
+      font-size: clamp(15px, 1.5vw, 18px);
+      line-height: 1.7;
+      animation: fadeUp .9s ease both .16s;
+    }
+
+    .proof {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1px;
+      max-width: 560px;
+      margin-top: 34px;
+      background: rgba(255, 232, 185, .2);
+      animation: fadeUp .9s ease both .24s;
+    }
+
+    .proof div {
+      padding: 15px 16px;
+      background: rgba(18, 7, 5, .28);
+      backdrop-filter: blur(12px);
+    }
+
+    .proof strong {
+      display: block;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 19px;
+      font-weight: 500;
+      color: #fff7df;
+    }
+
+    .proof span {
+      display: block;
+      margin-top: 6px;
+      color: rgba(255, 248, 235, .68);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .login-panel {
+      position: relative;
+      width: 100%;
+      color: var(--ink);
+      padding: clamp(26px, 3.6vw, 40px);
+      background: linear-gradient(145deg, rgba(255, 253, 247, .94), rgba(255, 241, 216, .78));
+      box-shadow: 0 28px 90px rgba(24, 7, 4, .38);
+      backdrop-filter: blur(24px) saturate(1.12);
+      overflow: hidden;
+      animation: panelIn .75s ease both .08s;
+    }
+
+    .login-panel::before {
+      content: "";
+      position: absolute;
+      inset: 1px;
+      border: 1px solid rgba(111, 16, 32, .14);
+      pointer-events: none;
+    }
+
+    .brand {
+      display: grid;
+      justify-items: center;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    .brand img {
+      width: min(188px, 68%);
+      height: auto;
+      filter: drop-shadow(0 16px 22px rgba(111, 16, 32, .12));
+      animation: logoFloat 5s ease-in-out infinite;
+    }
+
+    .brand span {
+      margin-top: 5px;
+      color: #967044;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .28em;
+      text-transform: uppercase;
+    }
+
+    .panel-title {
+      margin: 0;
+      text-align: center;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(31px, 3.2vw, 42px);
+      line-height: 1;
+      font-weight: 500;
+    }
+
+    .panel-copy {
+      margin: 10px auto 24px;
+      max-width: 30ch;
+      color: var(--muted);
+      text-align: center;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 7px;
+      color: #2b1914;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: .17em;
+      text-transform: uppercase;
+    }
+
+    .input-line {
+      display: flex;
+      align-items: center;
+      height: 54px;
+      border-bottom: 1px solid rgba(111, 16, 32, .28);
+      background: rgba(255, 255, 255, .36);
+      transition: border-color .2s ease, box-shadow .2s ease;
+    }
+
+    .input-line:focus-within {
+      border-color: var(--wine);
+      box-shadow: 0 16px 30px rgba(111, 16, 32, .1);
+    }
+
+    .input-line svg {
+      flex: 0 0 auto;
+      width: 20px;
+      height: 20px;
+      margin-left: 13px;
+      fill: none;
+      stroke: var(--wine);
+      stroke-width: 1.7;
+    }
+
+    .input-line input {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      outline: 0;
+      padding: 0 13px;
+      background: transparent;
+      color: var(--ink);
+      font-size: 14px;
+    }
+
+    .input-line input::placeholder { color: rgba(128, 111, 97, .78); }
+
+    .password-toggle {
+      width: 46px;
+      height: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--wine);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .password-toggle svg { margin: 0; }
+
+    .options {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin: 5px 0 24px;
+      color: var(--wine-dark);
+      font-size: 13px;
+    }
+
+    .check {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+    }
+
+    .check input {
+      appearance: none;
+      width: 17px;
+      height: 17px;
+      margin: 0;
+      border: 1px solid rgba(111, 16, 32, .35);
+      background: rgba(255, 255, 255, .55);
+      display: grid;
+      place-items: center;
+    }
+
+    .check input::after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      background: var(--wine);
+      transform: scale(0);
+      transition: transform .16s ease;
+    }
+
+    .check input:checked::after { transform: scale(1); }
+
+    .forgot {
+      color: var(--wine);
+      text-decoration: none;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+
+    .submit {
+      position: relative;
+      width: 100%;
+      height: 58px;
+      border: 0;
+      overflow: hidden;
+      color: #fff8ea;
+      background: linear-gradient(135deg, var(--wine), var(--wine-dark));
+      box-shadow: 0 22px 44px rgba(111, 16, 32, .32);
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 900;
+      transition: transform .22s ease, box-shadow .22s ease;
+    }
+
+    .submit::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(115deg, transparent 0 34%, rgba(255, 230, 170, .42) 48%, transparent 62%);
+      transform: translateX(-120%);
+      transition: transform .7s ease;
+    }
+
+    .submit:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 28px 54px rgba(111, 16, 32, .4);
+    }
+
+    .submit:hover::before { transform: translateX(120%); }
+
+    .submit span {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .signature {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin-top: 22px;
+      color: rgba(97, 72, 54, .72);
+      font-size: 9px;
+      font-weight: 850;
+      letter-spacing: .17em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .signature::before,
+    .signature::after {
+      content: "";
+      height: 1px;
+      flex: 1;
+      background: rgba(199, 154, 80, .4);
+    }
+
+    .music-toggle {
+      position: fixed;
+      right: clamp(16px, 2.5vw, 28px);
+      bottom: clamp(16px, 2.5vw, 28px);
+      z-index: 5;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 40px;
+      padding: 0 13px;
+      border: 1px solid rgba(255, 235, 190, .24);
+      color: #fff8ea;
+      background: rgba(18, 7, 5, .44);
+      backdrop-filter: blur(16px);
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 850;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+
+    .music-toggle i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(255, 248, 235, .56);
+    }
+
+    .music-toggle.is-playing i {
+      background: #f3ddb2;
+      animation: musicPulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes sceneBreath {
+      from { transform: scale(1.03) translate3d(-.4%, -.3%, 0); }
+      to { transform: scale(1.075) translate3d(.5%, .4%, 0); }
+    }
+
+    @keyframes lightFall {
+      0% { opacity: 0; transform: translateY(-8vh); }
+      30% { opacity: .6; }
+      100% { opacity: 0; transform: translateY(100vh); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes logoFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+
+    @keyframes musicPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(243, 221, 178, .5); }
+      50% { box-shadow: 0 0 0 7px rgba(243, 221, 178, 0); }
+    }
+
+    @media (max-width: 900px) {
+      .page {
+        align-items: start;
+        padding: 20px;
+        overflow-y: auto;
+      }
+
+      .shell {
+        min-height: auto;
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+
+      .story {
+        max-width: 100%;
+        padding-top: 28px;
+      }
+
+      .story h1 {
+        max-width: 14ch;
+      }
+
+      .proof {
+        max-width: 100%;
+      }
+
+      .login-panel {
+        width: min(100%, 460px);
+        margin: 0 auto 58px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .page {
+        padding: 14px;
+      }
+
+      .story {
+        padding-top: 18px;
+      }
+
+      .eyebrow {
+        margin-bottom: 14px;
+        font-size: 10px;
+        letter-spacing: .18em;
+      }
+
+      .story h1 {
+        font-size: 38px;
+        max-width: 11ch;
+      }
+
+      .story p {
+        margin-top: 14px;
+        font-size: 14px;
+        line-height: 1.55;
+      }
+
+      .proof {
+        display: none;
+      }
+
+      .login-panel {
+        padding: 24px 20px;
+      }
+
+      .brand img {
+        width: 158px;
+      }
+
+      .options {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .music-toggle {
+        left: 14px;
+        right: auto;
+        bottom: 14px;
+      }
+    }
+
+    @media (max-height: 720px) and (min-width: 901px) {
+      .story h1 { font-size: clamp(38px, 4.7vw, 60px); }
+      .story p { margin-top: 16px; }
+      .proof { margin-top: 22px; }
+      .login-panel { padding: 26px 30px; }
+      .brand { margin-bottom: 18px; }
+      .brand img { width: 160px; }
+      .panel-copy { margin-bottom: 18px; }
+      .input-line { height: 50px; }
+      .submit { height: 54px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="light-lines" aria-hidden="true">
+      <span></span><span></span><span></span><span></span>
+    </div>
+
+    <div class="shell">
+      <section class="story" aria-label="SharannOS hospitality story">
+        <div class="eyebrow">Luxury Hospitality OS</div>
+        <h1>A calmer way to run every arrival.</h1>
+        <p>SharannOS brings rooms, guests, dining, and service moments into one premium hotel command experience.</p>
+
+        <div class="proof" aria-label="Hospitality highlights">
+          <div>
+            <strong>Live</strong>
+            <span>Hotel pulse</span>
+          </div>
+          <div>
+            <strong>Elegant</strong>
+            <span>Guest flows</span>
+          </div>
+          <div>
+            <strong>Ready</strong>
+            <span>Team control</span>
+          </div>
+        </div>
+      </section>
+
+      <form class="login-panel" action="#" method="post">
+        <div class="brand">
+          <img src="uploads/brand/sharannos-logo-transparent.png" alt="SharannOS" />
+          <span>People | Places | Possibilities</span>
+        </div>
+
+        <h2 class="panel-title">Welcome Back</h2>
+        <p class="panel-copy">Enter your hospitality workspace.</p>
+
+        <div class="field">
+          <label for="email">Email</label>
+          <div class="input-line">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 6h16v12H4z"></path>
+              <path d="m4 7 8 6 8-6"></path>
+            </svg>
+            <input id="email" name="email" type="email" placeholder="name@hotelpalace.com" autocomplete="email" required />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="input-line">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="5" y="10" width="14" height="10" rx="2"></rect>
+              <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+            </svg>
+            <input id="password" name="password" type="password" placeholder="Your password" autocomplete="current-password" required />
+            <button class="password-toggle" type="button" aria-label="Show password">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="options">
+          <label class="check">
+            <input type="checkbox" name="remember" />
+            <span>Remember session</span>
+          </label>
+          <a class="forgot" href="#">Forgot password?</a>
+        </div>
+
+        <button class="submit" type="submit">
+          <span>Enter SharannOS <b aria-hidden="true">-&gt;</b></span>
+        </button>
+
+        <div class="signature">A More Human Hospitality Ecosystem</div>
+      </form>
+    </div>
+
+    <button class="music-toggle" type="button" aria-pressed="false">
+      <i aria-hidden="true"></i>
+      <span>Soft Music</span>
+    </button>
+  </main>
+
+  <script>
+    const toggle = document.querySelector(".password-toggle");
+    const password = document.querySelector("#password");
+    const musicButton = document.querySelector(".music-toggle");
+    let audioContext;
+    let masterGain;
+    let musicTimer;
+    let isPlaying = false;
+
+    toggle.addEventListener("click", () => {
+      const show = password.type === "password";
+      password.type = show ? "text" : "password";
+      toggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
+    });
+
+    function playTone(frequency, start, duration, gainValue) {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.setValueAtTime(frequency, start);
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(gainValue, start + .25);
+      gain.gain.exponentialRampToValueAtTime(.0001, start + duration);
+      oscillator.connect(gain);
+      gain.connect(masterGain);
+      oscillator.start(start);
+      oscillator.stop(start + duration + .08);
+    }
+
+    function playPhrase() {
+      if (!isPlaying) return;
+      const now = audioContext.currentTime;
+      const notes = [261.63, 329.63, 392, 493.88, 440, 392, 329.63, 293.66];
+      notes.forEach((note, index) => {
+        playTone(note, now + index * .72, 1.75, .03);
+        playTone(note / 2, now + index * .72, 2.2, .018);
+      });
+      playTone(196, now, 6, .014);
+      musicTimer = window.setTimeout(playPhrase, 5600);
+    }
+
+    async function startMusic() {
+      audioContext = audioContext || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioContext.state === "suspended") await audioContext.resume();
+      if (!masterGain) {
+        masterGain = audioContext.createGain();
+        masterGain.gain.value = 0;
+        masterGain.connect(audioContext.destination);
+      }
+      masterGain.gain.setTargetAtTime(.38, audioContext.currentTime, .45);
+      isPlaying = true;
+      musicButton.classList.add("is-playing");
+      musicButton.setAttribute("aria-pressed", "true");
+      musicButton.querySelector("span").textContent = "Music On";
+      playPhrase();
+    }
+
+    function stopMusic() {
+      isPlaying = false;
+      window.clearTimeout(musicTimer);
+      if (masterGain && audioContext) {
+        masterGain.gain.setTargetAtTime(0, audioContext.currentTime, .35);
+      }
+      musicButton.classList.remove("is-playing");
+      musicButton.setAttribute("aria-pressed", "false");
+      musicButton.querySelector("span").textContent = "Soft Music";
+    }
+
+    musicButton.addEventListener("click", () => {
+      if (isPlaying) stopMusic();
+      else startMusic();
+    });
+  </script>
+</body>
+</html>

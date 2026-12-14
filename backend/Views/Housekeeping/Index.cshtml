@@ -1,0 +1,960 @@
+@model Dotnetdashboard.Application.Housekeeping.HousekeepingBoardViewModel
+@{
+    ViewData["Title"] = "Housekeeping & Turndown Workspace";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var canInspect = Dotnetdashboard.Domain.Security.HotelRoleAccess.CanManageHotel(User);
+    var canClean = canInspect || User.IsInRole("Housekeeping");
+    var canManageTasks = canClean || User.IsInRole("Maintenance");
+
+    var turndownTasks = ViewBag.TurndownTasks as List<Dotnetdashboard.Domain.Operations.HousekeepingTask> ?? new List<Dotnetdashboard.Domain.Operations.HousekeepingTask>();
+    
+    // Combine all rooms for selection and filter discovery
+    var allRooms = Model.CleanRooms
+        .Concat(Model.DirtyRooms)
+        .Concat(Model.CleaningRooms)
+        .Concat(Model.AwaitingInspectionRooms)
+        .Concat(Model.MaintenanceRooms)
+        .OrderBy(r => r.Floor)
+        .ThenBy(r => r.RoomName)
+        .ToList();
+
+    var uniqueFloors = allRooms.Select(r => r.Floor).Distinct().OrderBy(f => f).ToList();
+    var uniqueCategories = allRooms.Select(r => r.RoomType).Where(t => !string.IsNullOrWhiteSpace(t)).Distinct().OrderBy(t => t).ToList();
+}
+
+<link rel="stylesheet" href="~/css/sharannos-operations.css" asp-append-version="true" />
+
+<!-- PAGE HEADER -->
+<div class="sh-page-header mb-3">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;">
+        <div>
+            <h1 class="sh-page-title" style="margin:0;font-family:var(--sh-font-serif);color:var(--sh-brand-burgundy);font-weight:700;">
+                <i class="fa fa-check-square-o" style="color:var(--sh-brass-500);margin-right:8px;" aria-hidden="true"></i> Housekeeping &amp; Turndown Workspace
+            </h1>
+            <p class="sh-page-subtitle" style="margin:4px 0 0 0;color:var(--sh-text-muted);font-size:0.85rem;">
+                Live room turnaround operations, priority VIP sanitization, and evening luxury turndown ritual coordination.
+            </p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            @if (canClean)
+            {
+            <form asp-action="CreateTurndownAllOccupied" method="post" style="margin:0;">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="sh-btn-ghost" style="padding:8px 16px;font-size:0.82rem;">
+                    <i class="fa fa-moon-o" style="color:var(--sh-brass-600);" aria-hidden="true"></i> Generate Evening Turndown
+                </button>
+            </form>
+            }
+            @if (canManageTasks)
+            {
+                <button type="button" class="sh-btn-primary" data-toggle="modal" data-target="#newTaskModal" style="padding:8px 18px;font-size:0.82rem;">
+                    <i class="fa fa-plus" aria-hidden="true"></i> @(User.IsInRole("Maintenance") && !canInspect ? "New Maintenance Request" : "New Cleaning Task")
+                </button>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- SYSTEM ALERTS -->
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="sh-alert-success mb-3" style="background:#EAF7EE;border:1px solid rgba(21,128,61,0.25);color:#15803D;padding:10px 16px;border-radius:6px;display:flex;align-items:center;gap:8px;font-size:0.88rem;">
+        <i class="fa fa-check-circle" aria-hidden="true"></i> @TempData["SuccessMessage"]
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="sh-alert-danger mb-3" style="background:#FFE4E6;border:1px solid rgba(190,18,60,0.25);color:#BE123C;padding:10px 16px;border-radius:6px;display:flex;align-items:center;gap:8px;font-size:0.88rem;">
+        <i class="fa fa-exclamation-triangle" aria-hidden="true"></i> @TempData["ErrorMessage"]
+    </div>
+}
+
+<!-- OPERATIONAL KPI METRICS (Dense 6-Card Strip) -->
+<div class="sh-kpi-grid mb-4">
+    <div class="sh-kpi-card sh-kpi-clean">
+        <div class="sh-kpi-label"><i class="fa fa-check-circle" aria-hidden="true"></i> Clean &amp; Ready</div>
+        <div class="sh-kpi-metric sh-nums">@Model.CleanRooms.Count</div>
+        <div class="sh-kpi-subtext">Arrival Ready Inventory</div>
+    </div>
+    <div class="sh-kpi-card sh-kpi-dirty">
+        <div class="sh-kpi-label"><i class="fa fa-clock-o" aria-hidden="true"></i> Dirty / Turnaround</div>
+        <div class="sh-kpi-metric sh-nums">@Model.DirtyRooms.Count</div>
+        <div class="sh-kpi-subtext">Awaiting Attendant</div>
+    </div>
+    <div class="sh-kpi-card sh-kpi-cleaning">
+        <div class="sh-kpi-label"><i class="fa fa-spinner" aria-hidden="true"></i> In Progress</div>
+        <div class="sh-kpi-metric sh-nums">@Model.CleaningRooms.Count</div>
+        <div class="sh-kpi-subtext">Active Turnaround</div>
+    </div>
+    <div class="sh-kpi-card sh-kpi-inspect">
+        <div class="sh-kpi-label"><i class="fa fa-search" aria-hidden="true"></i> Awaiting Inspection</div>
+        <div class="sh-kpi-metric sh-nums">@Model.AwaitingInspectionRooms.Count</div>
+        <div class="sh-kpi-subtext">Supervisor Quality Gate</div>
+    </div>
+    <div class="sh-kpi-card sh-kpi-turndown">
+        <div class="sh-kpi-label"><i class="fa fa-moon-o" aria-hidden="true"></i> Turndown Queue</div>
+        <div class="sh-kpi-metric sh-nums">@turndownTasks.Count</div>
+        <div class="sh-kpi-subtext">Evening Ritual Schedule</div>
+    </div>
+    <div class="sh-kpi-card sh-kpi-maint">
+        <div class="sh-kpi-label"><i class="fa fa-wrench" aria-hidden="true"></i> Maintenance / OOO</div>
+        <div class="sh-kpi-metric sh-nums">@Model.MaintenanceCount</div>
+        <div class="sh-kpi-subtext">Engineering Lock</div>
+    </div>
+</div>
+
+<!-- ENTERPRISE 300+ ROOM MULTI-FILTER TOOLBAR -->
+<div class="sh-hk-toolbar">
+    <div class="sh-hk-search-wrap">
+        <i class="fa fa-search" aria-hidden="true"></i>
+        <input type="text" id="shHkSearchInput" class="sh-hk-search-input" placeholder="Search room #, floor, guest, attendant..." aria-label="Search housekeeping rooms, floors, guests, or attendants" autocomplete="off" />
+    </div>
+    
+    <div class="sh-hk-filter-group">
+        <select id="shHkFloorFilter" class="sh-hk-select" aria-label="Filter by Floor">
+            <option value="">All Floors (@uniqueFloors.Count)</option>
+            @foreach (var fl in uniqueFloors)
+            {
+                <option value="floor-@fl">Floor @fl</option>
+            }
+        </select>
+
+        <select id="shHkCategoryFilter" class="sh-hk-select" aria-label="Filter by Category">
+            <option value="">All Room Categories</option>
+            @foreach (var cat in uniqueCategories)
+            {
+                <option value="@cat.ToLowerInvariant()">@cat</option>
+            }
+        </select>
+
+        <button type="button" id="shHkResetFilters" class="sh-btn-neutral" style="padding:6px 12px;font-size:0.76rem;height:36px;" title="Reset all filters">
+            <i class="fa fa-refresh" aria-hidden="true"></i> Reset
+        </button>
+    </div>
+</div>
+
+<!-- OPERATIONAL NAVIGATION TABS -->
+<ul class="nav nav-tabs mb-4" id="hkTabs" role="tablist" style="border-bottom:2px solid var(--sh-border-light);">
+    <li class="nav-item">
+        <a class="nav-link active" id="kanban-tab" data-toggle="tab" href="#kanban" role="tab" style="font-weight:600;color:var(--sh-brand-burgundy);border:none;border-bottom:3px solid var(--sh-brand-burgundy);background:transparent;">
+            <i class="fa fa-columns" aria-hidden="true"></i> Desktop Kanban Board
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" id="tasks-tab" data-toggle="tab" href="#tasksLedger" role="tab" style="font-weight:600;color:var(--sh-text-muted);border:none;background:transparent;">
+            <i class="fa fa-tasks" aria-hidden="true"></i> Active Cleaning Tasks (@Model.ActiveTasks.Count)
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" id="turndown-tab" data-toggle="tab" href="#turndown" role="tab" style="font-weight:600;color:var(--sh-text-muted);border:none;background:transparent;">
+            <i class="fa fa-moon-o" aria-hidden="true"></i> Evening Turndown Service (@turndownTasks.Count)
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" id="mobile-tab" data-toggle="tab" href="#mobileQueue" role="tab" style="font-weight:600;color:var(--sh-text-muted);border:none;background:transparent;">
+            <i class="fa fa-mobile" aria-hidden="true"></i> Mobile Attendant Queue
+        </a>
+    </li>
+</ul>
+
+<div class="tab-content" id="hkTabContent">
+    <!-- ========================================================================= -->
+    <!-- TAB 1: DESKTOP KANBAN BOARD -->
+    <!-- ========================================================================= -->
+    <div class="tab-pane fade show active" id="kanban" role="tabpanel">
+        <div class="sh-hk-kanban-grid">
+            
+            <!-- COLUMN 1: DIRTY / TURNAROUND REQUIRED -->
+            <div class="sh-hk-col">
+                <div class="sh-hk-col-header col-dirty">
+                    <div class="sh-hk-col-title">
+                        <i class="fa fa-clock-o" style="color:var(--sh-state-dirty);" aria-hidden="true"></i>
+                        <span>1. Dirty / Departure</span>
+                    </div>
+                    <span class="sh-hk-col-count sh-nums">@Model.DirtyRooms.Count</span>
+                </div>
+                <div class="sh-hk-col-body">
+                    @if (!Model.DirtyRooms.Any())
+                    {
+                        <div class="text-center p-3 text-muted" style="font-size:0.82rem;">
+                            <i class="fa fa-check-circle-o fa-2x mb-1 d-block" style="color:var(--sh-state-available);opacity:0.6;" aria-hidden="true"></i>
+                            Zero dirty rooms. All turnaround completed.
+                        </div>
+                    }
+                    @foreach (var rm in Model.DirtyRooms)
+                    {
+                        var task = Model.ActiveTasks.FirstOrDefault(t => t.RoomId == rm.RoomId);
+                        <div class="sh-hk-card hk-room-card" 
+                             data-room-name="@rm.RoomName" 
+                             data-room-floor="floor-@rm.Floor" 
+                             data-room-type="@rm.RoomType.ToLowerInvariant()"
+                             data-attendant="@(rm.AssignedAttendant ?? task?.AssignedTo ?? "")">
+                            <div class="sh-hk-card-top">
+                                <div>
+                                    <div class="sh-hk-card-room">Room @rm.RoomName</div>
+                                    <div class="sh-hk-card-meta">
+                                        <span>Floor @rm.Floor</span>
+                                        <span>&bull;</span>
+                                        <span>@rm.RoomType</span>
+                                    </div>
+                                </div>
+                                <span class="sh-badge sh-badge-cancelled">Dirty</span>
+                            </div>
+
+                            @if (task != null)
+                            {
+                                <div class="sh-hk-card-task-info">
+                                    <div style="font-weight:600;display:flex;justify-content:space-between;">
+                                        <span><i class="fa fa-tag" aria-hidden="true"></i> @task.TaskType</span>
+                                        @if (task.Priority == "High")
+                                        {
+                                            <span class="sh-hk-vip-ribbon"><i class="fa fa-star" aria-hidden="true"></i> VIP</span>
+                                        }
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(task.AssignedTo))
+                                    {
+                                        <div class="sh-hk-attendant-tag mt-1">
+                                            <i class="fa fa-user-o" aria-hidden="true"></i> Assigned: @task.AssignedTo
+                                        </div>
+                                    }
+                                </div>
+                            }
+                            else if (!string.IsNullOrWhiteSpace(rm.Notes))
+                            {
+                                <div class="sh-hk-card-task-info">
+                                    @rm.Notes
+                                </div>
+                            }
+
+                            <div class="sh-hk-card-actions">
+                                @if (canClean)
+                                {
+                                <form asp-action="TransitionRoomStatus" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="roomId" value="@rm.RoomId" />
+                                    <input type="hidden" name="status" value="Cleaning" />
+                                    <input type="hidden" name="notes" value="Started cleaning turnaround" />
+                                    <button type="submit" class="sh-btn-ghost">
+                                        <i class="fa fa-play" aria-hidden="true"></i> Start Clean
+                                    </button>
+                                </form>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- COLUMN 2: CLEANING IN PROGRESS -->
+            <div class="sh-hk-col">
+                <div class="sh-hk-col-header col-cleaning">
+                    <div class="sh-hk-col-title">
+                        <i class="fa fa-spinner fa-spin" style="color:var(--sh-state-cleaning);" aria-hidden="true"></i>
+                        <span>2. Cleaning In Progress</span>
+                    </div>
+                    <span class="sh-hk-col-count sh-nums">@Model.CleaningRooms.Count</span>
+                </div>
+                <div class="sh-hk-col-body">
+                    @if (!Model.CleaningRooms.Any())
+                    {
+                        <div class="text-center p-3 text-muted" style="font-size:0.82rem;">
+                            No rooms currently undergoing turnaround.
+                        </div>
+                    }
+                    @foreach (var rm in Model.CleaningRooms)
+                    {
+                        var task = Model.ActiveTasks.FirstOrDefault(t => t.RoomId == rm.RoomId);
+                        <div class="sh-hk-card hk-room-card" 
+                             data-room-name="@rm.RoomName" 
+                             data-room-floor="floor-@rm.Floor" 
+                             data-room-type="@rm.RoomType.ToLowerInvariant()"
+                             data-attendant="@(rm.AssignedAttendant ?? task?.AssignedTo ?? "")">
+                            <div class="sh-hk-card-top">
+                                <div>
+                                    <div class="sh-hk-card-room">Room @rm.RoomName</div>
+                                    <div class="sh-hk-card-meta">
+                                        <span>Floor @rm.Floor</span>
+                                        <span>&bull;</span>
+                                        <span>@rm.RoomType</span>
+                                    </div>
+                                </div>
+                                <span class="sh-badge sh-badge-preparing">Cleaning</span>
+                            </div>
+
+                            <div class="sh-hk-card-task-info">
+                                <div class="sh-hk-attendant-tag">
+                                    <i class="fa fa-user" aria-hidden="true"></i>
+                                    <span>Attendant: <strong>@(!string.IsNullOrWhiteSpace(rm.AssignedAttendant) ? rm.AssignedAttendant : (task != null && !string.IsNullOrWhiteSpace(task.AssignedTo) ? task.AssignedTo : "Staff on duty"))</strong></span>
+                                </div>
+                                @if (rm.ElapsedTimeInState.HasValue)
+                                {
+                                    <div style="font-size:0.7rem;color:var(--sh-text-muted);margin-top:2px;">
+                                        Elapsed: <span class="sh-nums">@((int)rm.ElapsedTimeInState.Value.TotalMinutes)</span> mins
+                                    </div>
+                                }
+                            </div>
+
+                            <div class="sh-hk-card-actions">
+                                @if (canClean)
+                                {
+                                <form asp-action="TransitionRoomStatus" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="roomId" value="@rm.RoomId" />
+                                    <input type="hidden" name="status" value="Inspected" />
+                                    <input type="hidden" name="notes" value="Turnaround completed by attendant, awaiting supervisor inspection" />
+                                    <button type="submit" class="sh-btn-primary">
+                                        <i class="fa fa-check" aria-hidden="true"></i> Mark Cleaned
+                                    </button>
+                                </form>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- COLUMN 3: AWAITING INSPECTION -->
+            <div class="sh-hk-col">
+                <div class="sh-hk-col-header col-inspect">
+                    <div class="sh-hk-col-title">
+                        <i class="fa fa-search" style="color:var(--sh-state-inspected);" aria-hidden="true"></i>
+                        <span>3. Awaiting Inspection</span>
+                    </div>
+                    <span class="sh-hk-col-count sh-nums">@Model.AwaitingInspectionRooms.Count</span>
+                </div>
+                <div class="sh-hk-col-body">
+                    @if (!Model.AwaitingInspectionRooms.Any())
+                    {
+                        <div class="text-center p-3 text-muted" style="font-size:0.82rem;">
+                            No rooms waiting for supervisor inspection.
+                        </div>
+                    }
+                    @foreach (var rm in Model.AwaitingInspectionRooms)
+                    {
+                        var task = Model.ActiveTasks.FirstOrDefault(t => t.RoomId == rm.RoomId);
+                        <div class="sh-hk-card hk-room-card" 
+                             data-room-name="@rm.RoomName" 
+                             data-room-floor="floor-@rm.Floor" 
+                             data-room-type="@rm.RoomType.ToLowerInvariant()"
+                             data-attendant="@(rm.AssignedAttendant ?? task?.AssignedTo ?? "")">
+                            <div class="sh-hk-card-top">
+                                <div>
+                                    <div class="sh-hk-card-room">Room @rm.RoomName</div>
+                                    <div class="sh-hk-card-meta">
+                                        <span>Floor @rm.Floor</span>
+                                        <span>&bull;</span>
+                                        <span>@rm.RoomType</span>
+                                    </div>
+                                </div>
+                                <span class="sh-badge" style="background:#E0F2FE;color:#0369A1;border:1px solid rgba(3,105,161,0.2);">Inspected</span>
+                            </div>
+
+                            <div class="sh-hk-card-task-info">
+                                <div><i class="fa fa-certificate" aria-hidden="true"></i> Quality check ready</div>
+                                @if (task != null && !string.IsNullOrWhiteSpace(task.AssignedTo))
+                                {
+                                    <div class="sh-hk-attendant-tag mt-1">Cleaned by: @task.AssignedTo</div>
+                                }
+                            </div>
+
+                            <div class="sh-hk-card-actions">
+                                @if (canInspect)
+                                {
+                                @if (task?.Status == "Completed")
+                                {
+                                <form asp-action="InspectTask" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="taskId" value="@task.TaskId" />
+                                    <input type="hidden" name="passed" value="true" />
+                                    <input type="hidden" name="notes" value="Supervisor inspection passed - Room ready for guest arrival" />
+                                    <button type="submit" class="sh-btn-primary" style="background:var(--sh-state-available);border-color:var(--sh-state-available);">
+                                        <i class="fa fa-thumbs-up" aria-hidden="true"></i> Pass
+                                    </button>
+                                </form>
+                                <form asp-action="InspectTask" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="taskId" value="@task.TaskId" />
+                                    <input type="hidden" name="passed" value="false" />
+                                    <input type="hidden" name="notes" value="Supervisor inspection failed: rework required" />
+                                    <button type="submit" class="sh-btn-danger">
+                                        <i class="fa fa-thumbs-down" aria-hidden="true"></i> Fail
+                                    </button>
+                                </form>
+                                }
+                                else if (task == null)
+                                {
+                                    @if (canClean)
+                                    {
+                                    <form asp-action="TransitionRoomStatus" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="roomId" value="@rm.RoomId" />
+                                        <input type="hidden" name="status" value="Clean" />
+                                        <input type="hidden" name="notes" value="Supervisor inspection passed" />
+                                        <button type="submit" class="sh-btn-primary">Pass</button>
+                                    </form>
+                                    }
+                                    @if (canClean)
+                                    {
+                                    <form asp-action="TransitionRoomStatus" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="roomId" value="@rm.RoomId" />
+                                        <input type="hidden" name="status" value="Dirty" />
+                                        <input type="hidden" name="notes" value="Supervisor inspection failed" />
+                                        <button type="submit" class="sh-btn-danger">Fail</button>
+                                    </form>
+                                    }
+                                }
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- COLUMN 4: CLEAN & READY -->
+            <div class="sh-hk-col">
+                <div class="sh-hk-col-header col-clean">
+                    <div class="sh-hk-col-title">
+                        <i class="fa fa-check-circle" style="color:var(--sh-state-available);" aria-hidden="true"></i>
+                        <span>4. Clean &amp; Ready</span>
+                    </div>
+                    <span class="sh-hk-col-count sh-nums">@Model.CleanRooms.Count</span>
+                </div>
+                <div class="sh-hk-col-body">
+                    @if (!Model.CleanRooms.Any())
+                    {
+                        <div class="text-center p-3 text-muted" style="font-size:0.82rem;">
+                            No vacant clean rooms currently available.
+                        </div>
+                    }
+                    @foreach (var rm in Model.CleanRooms)
+                    {
+                        <div class="sh-hk-card hk-room-card" 
+                             data-room-name="@rm.RoomName" 
+                             data-room-floor="floor-@rm.Floor" 
+                             data-room-type="@rm.RoomType.ToLowerInvariant()"
+                             data-attendant="">
+                            <div class="sh-hk-card-top">
+                                <div>
+                                    <div class="sh-hk-card-room">Room @rm.RoomName</div>
+                                    <div class="sh-hk-card-meta">
+                                        <span>Floor @rm.Floor</span>
+                                        <span>&bull;</span>
+                                        <span>@rm.RoomType</span>
+                                    </div>
+                                </div>
+                                <span class="sh-badge @(rm.IsMaintenance ? "sh-badge-pending" : "sh-badge-confirmed")">@(rm.IsMaintenance ? "Maintenance block" : "Clean")</span>
+                            </div>
+
+                            <div style="font-size:0.75rem;color:@(rm.IsMaintenance ? "var(--sh-text-muted)" : "var(--sh-state-available)");display:flex;align-items:center;gap:5px;margin-top:6px;">
+                                <i class="fa @(rm.IsMaintenance ? "fa-wrench" : "fa-shield")" aria-hidden="true"></i>
+                                @(rm.IsMaintenance ? "Unavailable until repair and inspection are complete" : "Ready for front desk guest assignment")
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 2: ACTIVE CLEANING TASKS & TURNAROUND ROSTER -->
+    <!-- ========================================================================= -->
+    <div class="tab-pane fade" id="tasksLedger" role="tabpanel">
+        <div class="sh-hk-table-wrap">
+            <div class="sh-ops-header">
+                <h5><i class="fa fa-tasks" aria-hidden="true"></i> Active Housekeeping &amp; Maintenance Tasks (@Model.ActiveTasks.Count)</h5>
+            </div>
+            
+            <div class="sh-table-wrap">
+                <table class="sh-ops-table">
+                    <thead>
+                        <tr>
+                            <th>Task #</th>
+                            <th>Room &amp; Floor</th>
+                            <th>Task Type</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                            <th>Assigned Attendant</th>
+                            <th>Instructions / Notes</th>
+                            <th>Created</th>
+                            <th style="text-align:right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.ActiveTasks.Any())
+                        {
+                            <tr>
+                                <td colspan="9" class="text-center p-4 text-muted">
+                                    <i class="fa fa-check-circle-o fa-2x mb-2 d-block" style="color:var(--sh-state-available);opacity:0.7;" aria-hidden="true"></i>
+                                    Zero pending cleaning work orders. All requested room tasks have been inspected and closed.
+                                </td>
+                            </tr>
+                        }
+                        @foreach (var t in Model.ActiveTasks)
+                        {
+                            <tr class="hk-task-row" 
+                                data-room-name="@t.RoomName" 
+                                data-attendant="@t.AssignedTo"
+                                data-task-type="@t.TaskType">
+                                <td class="sh-nums"><strong>#@t.TaskId</strong></td>
+                                <td>
+                                    <strong style="font-family:var(--sh-font-serif);color:var(--sh-brand-burgundy);">Room @t.RoomName</strong>
+                                </td>
+                                <td>
+                                    <span style="font-weight:600;font-size:0.8rem;">@t.TaskType</span>
+                                    @if (t.BlockStartDate.HasValue && t.BlockEndDate.HasValue)
+                                    {
+                                        <div style="font-size:0.74rem;color:var(--sh-text-muted);white-space:nowrap;">
+                            From @t.BlockStartDate.Value.ToString("dd MMM yyyy") · target @t.BlockEndDate.Value.ToString("dd MMM yyyy")
+                                        </div>
+                                    }
+                                </td>
+                                <td>
+                                    @if (t.Priority == "High")
+                                    {
+                                        <span class="sh-hk-vip-ribbon"><i class="fa fa-star" aria-hidden="true"></i> VIP Priority</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="sh-badge" style="background:var(--sh-bg-subtle);color:var(--sh-text-secondary);">@t.Priority</span>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="sh-badge @(t.Status == "InProgress" ? "sh-badge-preparing" : (t.Status == "Completed" ? "sh-badge-confirmed" : "sh-badge-pending"))">
+                                        @t.Status
+                                    </span>
+                                </td>
+                                <td>
+                                    @if (t.TaskType == "Maintenance" && t.Status == "Pending")
+                                    {
+                                        <span class="text-muted">Awaiting manager approval</span>
+                                    }
+                                    else if (string.IsNullOrWhiteSpace(t.AssignedTo))
+                                    {
+                                        @if (canManageTasks)
+                                        {
+                                        <form asp-action="AssignTask" method="post" style="display:flex;gap:4px;margin:0;">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="taskId" value="@t.TaskId" />
+                                            <input type="text" name="attendant" placeholder="Attendant name" required style="height:28px;padding:2px 6px;font-size:0.75rem;width:120px;border:1px solid var(--sh-border-light);border-radius:3px;" />
+                                            <button type="submit" class="sh-btn-ghost" style="padding:2px 8px;font-size:0.72rem;height:28px;">Assign</button>
+                                        </form>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span style="font-weight:600;color:var(--sh-text-primary);"><i class="fa fa-user-o" aria-hidden="true"></i> @t.AssignedTo</span>
+                                    }
+                                </td>
+                                <td style="color:var(--sh-text-muted);font-size:0.8rem;max-width:220px;">
+                                    @t.Notes
+                                </td>
+                                <td class="sh-nums" style="font-size:0.78rem;">
+                                    @t.CreatedAt.ToString("dd-MMM HH:mm")
+                                </td>
+                                <td style="text-align:right;">
+                                    <div style="display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap;">
+                                        @if (t.TaskType == "Maintenance" && t.Status == "Pending" && canInspect)
+                                        {
+                                            <form asp-action="ReviewMaintenanceRequest" method="post" style="margin:0;">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="taskId" value="@t.TaskId" />
+                                                <input type="hidden" name="approve" value="true" />
+                                                <button type="submit" class="sh-btn-primary" style="padding:4px 8px;font-size:0.74rem;">Approve block</button>
+                                            </form>
+                                            <form asp-action="ReviewMaintenanceRequest" method="post" style="margin:0;">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="taskId" value="@t.TaskId" />
+                                                <input type="hidden" name="approve" value="false" />
+                                                <button type="submit" class="sh-btn-ghost" style="padding:4px 8px;font-size:0.74rem;">Reject</button>
+                                            </form>
+                                        }
+                                        else if (t.Status != "Completed" && (t.TaskType != "Maintenance" || t.Status == "Approved" || t.Status == "InProgress"))
+                                        {
+                                            @if (canManageTasks)
+                                            {
+                                            <form asp-action="CompleteTask" method="post" style="margin:0;">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="taskId" value="@t.TaskId" />
+                                                <input type="hidden" name="notes" value="@(t.TaskType == "Maintenance" ? "Repair completed; housekeeping turnover required" : "Cleaning completed via task ledger")" />
+                                                <button type="submit" class="sh-btn-primary" style="padding:4px 8px;font-size:0.74rem;">
+                                                    <i class="fa fa-check" aria-hidden="true"></i> @(t.TaskType == "Maintenance" ? "Repair done" : "Complete")
+                                                </button>
+                                            </form>
+                                            }
+                                        }
+                                        else if (t.TaskType != "Maintenance" && canInspect)
+                                        {
+                                            <form asp-action="InspectTask" method="post" style="margin:0;">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="taskId" value="@t.TaskId" />
+                                                <input type="hidden" name="passed" value="true" />
+                                                <input type="hidden" name="notes" value="Inspected via task roster" />
+                                                <button type="submit" class="sh-btn-primary" style="padding:4px 8px;font-size:0.74rem;background:var(--sh-state-available);border-color:var(--sh-state-available);">
+                                                    <i class="fa fa-thumbs-up" aria-hidden="true"></i> Pass
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 3: EVENING TURNDOWN SERVICE -->
+    <!-- ========================================================================= -->
+    <div class="tab-pane fade" id="turndown" role="tabpanel">
+        <div class="sh-hk-table-wrap">
+            <div class="sh-ops-header">
+                <h5><i class="fa fa-moon-o" aria-hidden="true"></i> Evening Turndown Ritual Management (@turndownTasks.Count)</h5>
+            </div>
+            
+            @if (!turndownTasks.Any())
+            {
+                <div style="text-align:center;padding:48px 24px;color:var(--sh-text-muted);">
+                    <i class="fa fa-bed fa-3x mb-2" style="color:var(--sh-brass-400);opacity:0.6;" aria-hidden="true"></i>
+                    <h5 style="font-family:var(--sh-font-serif);color:var(--sh-brand-burgundy);">No Active Turndown Tasks</h5>
+                    <p style="font-size:0.85rem;max-width:440px;margin:0 auto 16px;">
+                        Click <strong>"Generate Evening Turndown"</strong> in the top header to automatically populate turndown rituals for all active resident guests.
+                    </p>
+                </div>
+            }
+            else
+            {
+                <div class="sh-table-wrap">
+                    <table class="sh-ops-table">
+                        <thead>
+                            <tr>
+                                <th>Room</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th>Ritual Instructions</th>
+                                <th>Assigned Attendant</th>
+                                <th style="text-align:right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var task in turndownTasks)
+                            {
+                                <tr class="hk-turndown-row" data-room-name="@task.RoomName">
+                                    <td>
+                                        <strong style="font-family:var(--sh-font-serif);color:var(--sh-brand-burgundy);font-size:1.05rem;">Room @task.RoomName</strong>
+                                    </td>
+                                    <td>
+                                        @if (task.Priority == "High")
+                                        {
+                                            <span class="sh-hk-vip-ribbon"><i class="fa fa-star" aria-hidden="true"></i> VIP Priority</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="sh-badge" style="background:var(--sh-bg-subtle);color:var(--sh-text-secondary);">Standard</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="sh-badge @(task.Status == "Completed" ? "sh-badge-confirmed" : (task.Status == "Declined" ? "sh-badge-pending" : (task.Status == "DND" ? "sh-badge-cancelled" : "sh-badge-delivered")))">
+                                            @task.Status
+                                        </span>
+                                    </td>
+                                    <td style="color:var(--sh-text-muted);font-size:0.82rem;max-width:280px;">
+                                        @task.Notes
+                                    </td>
+                                    <td>
+                                        <span style="font-weight:600;color:var(--sh-text-primary);">
+                                            @(!string.IsNullOrWhiteSpace(task.AssignedTo) ? task.AssignedTo : "Unassigned")
+                                        </span>
+                                    </td>
+                                    <td style="text-align:right;">
+                                        <div style="display:flex;gap:6px;justify-content:flex-end;">
+                                            @if (canClean)
+                                            {
+                                            <form asp-action="UpdateTurndown" method="post" style="margin:0;">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="taskId" value="@task.Id" />
+                                                <input type="hidden" name="status" value="Completed" />
+                                                <button type="submit" class="sh-btn-primary" style="padding:4px 10px;font-size:0.75rem;" title="Mark Turndown Completed">
+                                                    <i class="fa fa-check" aria-hidden="true"></i> Done
+                                                </button>
+                                            </form>
+                                            }
+                                            @if (canClean)
+                                            {
+                                            <form asp-action="UpdateTurndown" method="post" style="margin:0;">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="taskId" value="@task.Id" />
+                                                <input type="hidden" name="status" value="Declined" />
+                                                <button type="submit" class="sh-btn-ghost" style="padding:4px 10px;font-size:0.75rem;" title="Guest Declined">
+                                                    <i class="fa fa-ban" aria-hidden="true"></i> Declined
+                                                </button>
+                                            </form>
+                                            }
+                                            @if (canClean)
+                                            {
+                                            <form asp-action="UpdateTurndown" method="post" style="margin:0;">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="taskId" value="@task.Id" />
+                                                <input type="hidden" name="status" value="DND" />
+                                                <button type="submit" class="sh-btn-danger" style="padding:4px 10px;font-size:0.75rem;" title="Room is Do Not Disturb">
+                                                    <i class="fa fa-bell-slash" aria-hidden="true"></i> DND
+                                                </button>
+                                            </form>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 4: MOBILE ATTENDANT QUEUE -->
+    <!-- ========================================================================= -->
+    <div class="tab-pane fade" id="mobileQueue" role="tabpanel">
+        <div style="max-width:540px;margin:0 auto;display:flex;flex-direction:column;gap:14px;">
+            <div style="background:var(--sh-brand-burgundy);color:#FAF8F5;padding:14px 18px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                    <h5 style="margin:0;font-family:var(--sh-font-serif);font-size:1.1rem;color:#FAF8F5;">Attendant Handheld Queue</h5>
+                    <div style="font-size:0.78rem;color:var(--sh-brass-300);">Optimized for floor mobility &amp; rapid turnaround</div>
+                </div>
+                <span style="background:var(--sh-brass-500);color:#2A040B;padding:4px 10px;border-radius:12px;font-size:0.78rem;font-weight:700;">
+                    Live Shift
+                </span>
+            </div>
+
+            @if (!Model.DirtyRooms.Concat(Model.CleaningRooms).Any())
+            {
+                <div class="text-center p-4 text-muted sh-ops-card">
+                    <i class="fa fa-check-circle-o fa-2x mb-2 d-block" style="color:var(--sh-state-available);" aria-hidden="true"></i>
+                    All assigned rooms are clean and inspected. No pending turnaround in queue.
+                </div>
+            }
+            @foreach (var rm in Model.DirtyRooms.Concat(Model.CleaningRooms))
+            {
+                <div class="sh-ops-card hk-room-card" 
+                     data-room-name="@rm.RoomName" 
+                     data-room-floor="floor-@rm.Floor" 
+                     data-room-type="@rm.RoomType.ToLowerInvariant()"
+                     style="padding:16px;border:1px solid var(--sh-border-light);margin-top:0;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                        <h4 style="margin:0;color:var(--sh-brand-burgundy);font-family:var(--sh-font-serif);">
+                            Room @rm.RoomName
+                        </h4>
+                        <span class="sh-badge @(rm.CleaningStatus == "Dirty" ? "sh-badge-cancelled" : "sh-badge-preparing")">
+                            @rm.CleaningStatus
+                        </span>
+                    </div>
+                    <div style="font-size:0.82rem;color:var(--sh-text-muted);margin-bottom:12px;">
+                        Floor @rm.Floor &bull; @rm.RoomType
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                        @if (canClean && rm.CleaningStatus == "Dirty")
+                        {
+                        <form asp-action="TransitionRoomStatus" method="post" style="margin:0;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="roomId" value="@rm.RoomId" />
+                            <input type="hidden" name="status" value="Cleaning" />
+                            <button type="submit" class="sh-btn-ghost" style="width:100%;padding:8px;font-size:0.82rem;justify-content:center;">
+                                <i class="fa fa-play" aria-hidden="true"></i> In Progress
+                            </button>
+                        </form>
+                        }
+                        @if (canClean && rm.CleaningStatus == "Cleaning")
+                        {
+                        <form asp-action="TransitionRoomStatus" method="post" style="margin:0;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="roomId" value="@rm.RoomId" />
+                            <input type="hidden" name="status" value="Inspected" />
+                            <button type="submit" class="sh-btn-primary" style="width:100%;padding:8px;font-size:0.82rem;justify-content:center;">
+                                <i class="fa fa-check" aria-hidden="true"></i> Submit for Inspection
+                            </button>
+                        </form>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL: NEW CLEANING TASK (Architectural SharannOS Luxury Modal) -->
+<!-- ========================================================================= -->
+<div class="modal fade" id="newTaskModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content" style="border-radius:var(--sh-radius-md,8px);border:none;box-shadow:var(--sh-shadow-modal,0 12px 32px rgba(46,36,26,0.25));overflow:hidden;">
+            <div class="modal-header" style="background:var(--sh-brand-burgundy,#590817);color:#FAF8F5;padding:14px 20px;">
+                <h5 class="modal-title" style="font-family:var(--sh-font-serif);color:#FAF8F5;font-size:1.1rem;margin:0;display:flex;align-items:center;gap:8px;">
+                    <i class="fa fa-plus-circle" style="color:var(--sh-brass-400);" aria-hidden="true"></i>
+                    <span>Create Room Task or Maintenance Request</span>
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close" style="opacity:0.85;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            @if (canManageTasks)
+            {
+            <form asp-action="CreateTask" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body" style="padding:22px;background:var(--sh-bg-elevated,#FFFFFF);">
+                    <div class="form-group mb-3">
+                        <label class="sh-form-label font-weight-600">Target Room *</label>
+                        <select name="roomId" class="form-control sh-hk-select" style="width:100%;height:38px;" required>
+                            <option value="">-- Select Room --</option>
+                            @foreach (var r in allRooms)
+                            {
+                                <option value="@r.RoomId">Room @r.RoomName (Floor @r.Floor &bull; @r.RoomType &bull; @r.CleaningStatus)</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 form-group mb-3">
+                            <label class="sh-form-label font-weight-600">Task Type</label>
+                            <select id="newTaskType" name="taskType" class="form-control sh-hk-select" style="width:100%;height:38px;">
+                                <option value="CheckOutCleaning">Check-Out Cleaning</option>
+                                <option value="StayoverCleaning">Stayover Cleaning</option>
+                                <option value="DeepClean">Deep Clean / Sanitization</option>
+                                <option value="Maintenance" selected="@(ViewBag.IsMaintenanceRole == true ? "selected" : null)">Maintenance / Engineering Request</option>
+                                <option value="Turndown">Evening Turndown Ritual</option>
+                                <option value="Inspection">Supervisor Inspection</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 form-group mb-3">
+                            <label class="sh-form-label font-weight-600">Priority</label>
+                            <select name="priority" class="form-control sh-hk-select" style="width:100%;height:38px;">
+                                <option value="Normal">Normal</option>
+                                <option value="High">High (VIP / Express)</option>
+                                <option value="Low">Low</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group mb-0">
+                        <label class="sh-form-label font-weight-600">Instructions / Issue Description</label>
+                        <textarea name="notes" class="form-control" rows="3" placeholder="Describe the issue or cleaning instructions. Maintenance requests need a description and manager approval before the room is blocked." style="border:1px solid var(--sh-border-light);border-radius:4px;font-size:0.85rem;"></textarea>
+                    </div>
+                    <div id="maintenanceDates" hidden>
+                    <div class="row mt-3">
+                        <div class="col-sm-6 form-group mb-2">
+                            <label class="sh-form-label font-weight-600" for="blockStartDate">Block from (optional)</label>
+                            <input id="blockStartDate" name="blockStartDate" type="date" class="form-control" />
+                        </div>
+                        <div class="col-sm-6 form-group mb-2">
+                            <label class="sh-form-label font-weight-600" for="blockEndDate">Target repair end</label>
+                            <input id="blockEndDate" name="blockEndDate" type="date" class="form-control" />
+                        </div>
+                    </div>
+                    <p class="mb-0" style="font-size:0.75rem;color:var(--sh-text-muted);">For maintenance only. Leave both dates empty to request an immediate block. A scheduled room block begins on the start date and remains until repair and housekeeping inspection are complete.</p>
+                    </div>
+                </div>
+                <div class="modal-footer" style="background:var(--sh-bg-surface,#F4EFEB);border-top:1px solid var(--sh-border-light);padding:12px 20px;">
+                    <button type="button" class="sh-btn-ghost" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="sh-btn-primary">
+                        <i class="fa fa-check" aria-hidden="true"></i> Create &amp; Dispatch Task
+                    </button>
+                </div>
+            </form>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- HIGH-PERFORMANCE MULTI-FILTER CLIENT SCRIPT (300+ ROOM SCALABLE) -->
+<script>
+    (function () {
+        const searchInput = document.getElementById('shHkSearchInput');
+        const floorFilter = document.getElementById('shHkFloorFilter');
+        const categoryFilter = document.getElementById('shHkCategoryFilter');
+        const resetBtn = document.getElementById('shHkResetFilters');
+        const taskType = document.getElementById('newTaskType');
+        const maintenanceDates = document.getElementById('maintenanceDates');
+        const syncMaintenanceDates = () => {
+            const maintenance = taskType?.value === 'Maintenance';
+            if (maintenanceDates) maintenanceDates.hidden = !maintenance;
+            if (!maintenance) {
+                document.getElementById('blockStartDate').value = '';
+                document.getElementById('blockEndDate').value = '';
+            }
+        };
+        taskType?.addEventListener('change', syncMaintenanceDates);
+        syncMaintenanceDates();
+
+        function applyFilters() {
+            const query = (searchInput?.value || '').toLowerCase().trim();
+            const selectedFloor = floorFilter?.value || '';
+            const selectedCategory = (categoryFilter?.value || '').toLowerCase().trim();
+
+            // 1. Filter Kanban & Mobile Room Cards
+            const cards = document.querySelectorAll('.hk-room-card');
+            cards.forEach(card => {
+                const name = (card.getAttribute('data-room-name') || '').toLowerCase();
+                const floor = card.getAttribute('data-room-floor') || '';
+                const type = (card.getAttribute('data-room-type') || '').toLowerCase();
+                const attendant = (card.getAttribute('data-attendant') || '').toLowerCase();
+
+                const matchesQuery = !query || name.includes(query) || type.includes(query) || attendant.includes(query);
+                const matchesFloor = !selectedFloor || floor === selectedFloor;
+                const matchesCategory = !selectedCategory || type.includes(selectedCategory);
+
+                card.style.display = (matchesQuery && matchesFloor && matchesCategory) ? '' : 'none';
+            });
+
+            // 2. Filter Active Work Order Rows
+            const taskRows = document.querySelectorAll('.hk-task-row');
+            taskRows.forEach(row => {
+                const name = (row.getAttribute('data-room-name') || '').toLowerCase();
+                const attendant = (row.getAttribute('data-attendant') || '').toLowerCase();
+                const taskType = (row.getAttribute('data-task-type') || '').toLowerCase();
+
+                const matchesQuery = !query || name.includes(query) || attendant.includes(query) || taskType.includes(query);
+                row.style.display = matchesQuery ? '' : 'none';
+            });
+
+            // 3. Filter Turndown Rows
+            const turndownRows = document.querySelectorAll('.hk-turndown-row');
+            turndownRows.forEach(row => {
+                const name = (row.getAttribute('data-room-name') || '').toLowerCase();
+                const matchesQuery = !query || name.includes(query);
+                row.style.display = matchesQuery ? '' : 'none';
+            });
+        }
+
+        searchInput?.addEventListener('input', applyFilters);
+        floorFilter?.addEventListener('change', applyFilters);
+        categoryFilter?.addEventListener('change', applyFilters);
+
+        resetBtn?.addEventListener('click', function () {
+            if (searchInput) searchInput.value = '';
+            if (floorFilter) floorFilter.value = '';
+            if (categoryFilter) categoryFilter.value = '';
+            applyFilters();
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key !== 'Escape') return;
+            const modal = document.getElementById('newTaskModal');
+            if (!modal || !modal.classList.contains('show')) return;
+
+            if (window.jQuery && window.jQuery.fn && window.jQuery.fn.modal) {
+                window.jQuery(modal).modal('hide');
+                return;
+            }
+
+            modal.classList.remove('show');
+            modal.setAttribute('aria-hidden', 'true');
+            modal.style.display = 'none';
+            document.body.classList.remove('modal-open');
+            document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.remove());
+        });
+    })();
+</script>

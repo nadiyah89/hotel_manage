@@ -1,0 +1,1365 @@
+@model Dotnetdashboard.ViewModels.Tenancy.PropertySetupWizardViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = $"Property Setup — {Model.Property.Name}";
+    var p = Model.Property;
+    var prof = Model.Profile ?? new Dotnetdashboard.Models.CompanyProfile { PropertyId = p.Id, HotelName = p.Name };
+    var fs = Model.Features;
+    var step = Model.ActiveStep;
+    var rpt = Model.Readiness;
+    var isSharannDefaultProperty = p.Id == 1
+        || string.Equals(p.PropertyCode, "SHARANN-PALACE", StringComparison.OrdinalIgnoreCase);
+    var profileLooksSeeded = string.IsNullOrWhiteSpace(prof.Address)
+            || prof.Address.Contains("pending", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(prof.City, "Pending", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(prof.State, "Pending", StringComparison.OrdinalIgnoreCase);
+    var canManageTenantStaff = User.IsInRole("SharannOSSuperAdmin") || User.IsInRole("ClientAdmin")
+        || User.IsInRole("TenantAdmin") || User.IsInRole("Admin");
+}
+
+<style>
+    .setup-step-nav { position: sticky; top: 0; z-index: 5; }
+    .setup-step-nav .nav { display: flex; flex-wrap: nowrap !important; overflow-x: auto !important; }
+    .setup-step-nav .nav-fill > .nav-item { flex: 0 0 auto !important; }
+    #setup-step-content { scroll-margin-top: 80px; }
+    .setup-readiness-table th:last-child,
+    .setup-readiness-table td:last-child { min-width: 112px; white-space: nowrap; }
+    .setup-readiness-table td:last-child .btn { white-space: nowrap; min-width: 90px; }
+</style>
+
+<div class="sh-mgmt-workspace" style="max-width: 1440px;">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-2" style="font-size: 0.8rem;">
+            <li class="breadcrumb-item"><a asp-controller="Management" asp-action="Index">Management</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Property Setup</li>
+        </ol>
+    </nav>
+
+    <!-- HEADER BAR -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 p-3 rounded" style="background: linear-gradient(135deg, #4d0716 0%, #2b1216 100%); color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.12); border: 1px solid var(--sh-bg-subtle, #EDE6DC);">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="badge" style="background: var(--sh-brand-gold, #C69654); color: #2E2218; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;">Hotel Integration Wizard</span>
+                <span class="badge @(p.Status == "Active" ? "bg-success" : "bg-warning text-dark")" style="font-size: 0.72rem;">Status: @p.Status</span>
+                <span class="badge bg-secondary" style="font-size: 0.72rem;">Code: @p.PropertyCode</span>
+                @if (isSharannDefaultProperty)
+                {
+                    <span class="badge bg-light text-dark" style="font-size: 0.72rem;">Default Sharann Property</span>
+                }
+            </div>
+            <h1 class="h4 mb-0 fw-bold text-white font-serif" style="font-family: 'Playfair Display', Georgia, serif;">@p.Name</h1>
+            <small class="text-light opacity-75">Client / Tenant: @Model.Tenant.Name (@Model.Tenant.TenantCode)</small>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 mt-2 mt-md-0">
+            @if (Model.AuthorizedProperties.Count > 1)
+            {
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                        <i class="fa fa-building me-1"></i> Switch Property
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow">
+                        @foreach (var item in Model.AuthorizedProperties)
+                        {
+                            <li>
+                                <a class="dropdown-item @(item.Id == p.Id ? "active fw-bold" : "")" asp-action="Index" asp-route-propertyId="@item.Id" asp-route-step="@step">
+                                    @item.Name <small class="text-muted">(@item.PropertyCode)</small>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            <a asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="12" class="btn btn-sm @(rpt.IsReadyForActivation ? "btn-success" : "btn-warning text-dark")">
+                <i class="fa fa-check-circle me-1"></i> Readiness: @(rpt.IsReadyForActivation ? "READY" : $"{rpt.BlockersCount} Blockers")
+            </a>
+
+            @if (p.Status == "Active")
+            {
+                <a asp-controller="Management" asp-action="Index" class="btn btn-sm btn-primary">
+                    <i class="fa fa-sitemap me-1"></i> Management Overview
+                </a>
+            }
+        </div>
+    </div>
+
+    @if (isSharannDefaultProperty || profileLooksSeeded)
+    {
+        <div class="alert alert-info border-0 shadow-sm d-flex gap-2 align-items-start" role="status" id="defaultSharannPropertyNotice">
+            <i class="fa fa-info-circle mt-1" aria-hidden="true"></i>
+            <div>
+                <strong>Sharann default property is only the starting shell.</strong>
+                <div class="small mb-0">
+                    Treat this wizard as the hotel integration checklist. New hotels should be selected from the property switcher and completed step-by-step; seeded placeholders are not counted as final property data until saved here.
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- FLASH MESSAGES -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <i class="fa fa-check-circle me-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <i class="fa fa-exclamation-triangle me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- WIZARD STEPPERS / NAVIGATION -->
+    <div class="card mb-4 border-0 shadow-sm setup-step-nav">
+        <div class="card-body p-2">
+            <ul class="nav nav-pills nav-fill flex-nowrap overflow-auto gap-1" style="display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;white-space:nowrap;">
+                <li class="nav-item">
+                    <a class="nav-link py-2 px-3 @(step == 1 ? "active bg-primary fw-bold" : "text-dark")" asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="1">
+                        1. Identity
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link py-2 px-3 @(step == 2 ? "active bg-primary fw-bold" : "text-dark")" asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="2">
+                        2. Legal & Tax
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link py-2 px-3 @(step == 3 ? "active bg-primary fw-bold" : "text-dark")" asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="3">
+                        3. Branding
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link py-2 px-3 @(step == 4 ? "active bg-primary fw-bold" : "text-dark")" asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="4">
+                        4. Policies
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link py-2 px-3 @(step == 5 ? "active bg-primary fw-bold" : "text-dark")" asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="5">
+                        5. Rooms & QR
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link py-2 px-3 @(step == 6 ? "active bg-primary fw-bold" : "text-dark")" asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="6">
+                        6. Modules
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link py-2 px-3 @(step == 7 ? "active bg-primary fw-bold" : "text-dark")" asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="7">
+                        7. Dining
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link py-2 px-3 @(step == 8 ? "active bg-primary fw-bold" : "text-dark")" asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="8">
+                        8. Wellness
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link py-2 px-3 @(step == 9 ? "active bg-primary fw-bold" : "text-dark")" asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="9">
+                        9. Finance
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link py-2 px-3 @(step == 10 ? "active bg-primary fw-bold" : "text-dark")" asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="10">
+                        10. Integrations
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link py-2 px-3 @(step == 11 ? "active bg-primary fw-bold" : "text-dark")" asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="11">
+                        11. Staff
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link py-2 px-3 @(step == 12 ? "active bg-primary fw-bold" : "text-dark")" asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="12">
+                        12. Readiness
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link py-2 px-3 @(step == 13 ? "active bg-success fw-bold text-white" : "text-success fw-bold")" asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="13">
+                        13. Activate
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- MAIN STEP CONTENT -->
+    <div class="card border-0 shadow-sm" id="setup-step-content">
+        <div class="card-body p-4">
+
+            @* STEP 1: PROPERTY IDENTITY *@
+            @if (step == 1)
+            {
+                <div class="mb-4">
+                    <h3 class="h5 fw-bold text-dark mb-1">Step 1: Property Identity & Location</h3>
+                    <p class="text-muted small">Configure public hotel display details, location, phone, and operational timezone.</p>
+                </div>
+
+                <form asp-action="SaveIdentity" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="propertyId" value="@p.Id" />
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Hotel Display Name *</label>
+                            @if (isSharannDefaultProperty)
+                            {
+                                <input type="hidden" name="hotelName" value="Sharann Luxury Palace" />
+                                <div class="form-control d-flex align-items-center justify-content-between" style="background: #F4EFEB; border-color: var(--sh-brass-300, #E4D3B2); cursor: not-allowed;">
+                                    <span class="fw-bold" style="color: var(--sh-brand-burgundy, #590817);">Sharann Luxury Palace</span>
+                                    <span class="badge" style="background: var(--sh-brand-burgundy, #590817); color: #fff; font-size: 0.7rem;"><i class="fa fa-lock me-1"></i>Permanent Flagship Property</span>
+                                </div>
+                                <small class="text-muted d-block mt-1">Sharann is the permanent master flagship hotel and cannot be renamed. Multiple client hotels are created as distinct tenant properties.</small>
+                            }
+                            else
+                            {
+                                <input type="text" name="hotelName" class="form-control" value="@(string.IsNullOrWhiteSpace(prof.HotelName) ? p.Name : prof.HotelName)" required />
+                            }
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Property Code</label>
+                            @if (isSharannDefaultProperty)
+                            {
+                                <input type="hidden" name="propertyCode" value="@p.PropertyCode" />
+                                <div class="form-control" style="background: #F4EFEB; font-family: monospace; font-weight: bold; cursor: not-allowed;">
+                                    @p.PropertyCode
+                                </div>
+                            }
+                            else
+                            {
+                                <input type="text" name="propertyCode" class="form-control" value="@p.PropertyCode" />
+                            }
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Currency Code</label>
+                            <input type="text" name="currency" class="form-control" value="@prof.Currency" placeholder="INR" />
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="form-label fw-semibold">Physical Street Address *</label>
+                            <textarea name="address" class="form-control" rows="2" required>@prof.Address</textarea>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">City *</label>
+                            <input type="text" name="city" class="form-control" value="@prof.City" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">State / Province</label>
+                            <input type="text" name="state" class="form-control" value="@prof.State" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Country</label>
+                            <input type="text" name="country" class="form-control" value="@prof.Country" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Postal / PIN Code</label>
+                            <input type="text" name="pincode" class="form-control" value="@prof.Pincode" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Contact Phone</label>
+                            <input type="text" name="contactNo" class="form-control" value="@prof.ContactNo" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Contact Email</label>
+                            <input type="email" name="email" class="form-control" value="@prof.Email" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Timezone</label>
+                            <input type="text" name="timezone" class="form-control" value="@prof.Timezone" placeholder="Asia/Kolkata" />
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label fw-semibold">Public Website URL</label>
+                            <input type="url" name="web" class="form-control" value="@prof.Web" placeholder="https://examplehotel.com" />
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+                        <span class="text-muted small">* Mandatory fields for property activation</span>
+                        <div class="d-flex gap-2">
+                            <button type="submit" name="nextStep" value="1" class="btn btn-outline-secondary">Save Draft</button>
+                            <button type="submit" name="nextStep" value="2" class="btn btn-primary">Save & Continue <i class="fa fa-arrow-right ms-1"></i></button>
+                        </div>
+                    </div>
+                </form>
+            }
+
+            @* STEP 2: LEGAL & TAX *@
+            @if (step == 2)
+            {
+                <div class="mb-4">
+                    <h3 class="h5 fw-bold text-dark mb-1">Step 2: Legal Entity & Tax Configuration</h3>
+                    <p class="text-muted small">Configure property billing registration numbers and tax brackets. Historical invoices remain strictly immutable.</p>
+                </div>
+
+                <form asp-action="SaveLegalTax" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="propertyId" value="@p.Id" />
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Legal Company / Billing Name</label>
+                            <input type="text" name="legalName" class="form-control" value="@prof.LegalName" placeholder="e.g. Sharann Luxury Hospitality Pvt Ltd" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Registered Billing Address</label>
+                            <input type="text" name="address" class="form-control" value="@prof.Address" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">GSTIN *</label>
+                            <input type="text" name="gstNo" class="form-control" value="@prof.GstNo" placeholder="e.g. 08AAAAA0000A1Z5" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">PAN Number</label>
+                            <input type="text" name="panNo" class="form-control" value="@prof.PanNo" placeholder="e.g. AAAAA0000A" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Registration / CIN</label>
+                            <input type="text" name="regdNo" class="form-control" value="@prof.RegdNo" />
+                        </div>
+                    </div>
+
+                    <h4 class="h6 fw-bold text-dark border-bottom pb-2 mb-3">Property Tax Brackets (Authoritative Server GST Calculation)</h4>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Standard Room Tax Rate (%)</label>
+                            <input type="number" step="0.1" name="roomStandardRate" class="form-control" value="@prof.RoomStandardTaxRate" />
+                            <small class="text-muted">Standard room tax bracket (Default: 12%)</small>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Luxury Room Tax Rate (%)</label>
+                            <input type="number" step="0.1" name="roomLuxuryRate" class="form-control" value="@prof.RoomLuxuryTaxRate" />
+                            <small class="text-muted">Luxury room tax bracket (Default: 18%)</small>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Luxury Tariff Threshold</label>
+                            <input type="number" step="100" name="luxuryThreshold" class="form-control" value="@prof.LuxuryTaxThreshold" />
+                            <small class="text-muted">Nightly rate threshold (Default: ₹7,500)</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">F&B / Restaurant Tax Rate (%)</label>
+                            <input type="number" step="0.1" name="foodRate" class="form-control" value="@prof.FoodTaxRate" />
+                            <small class="text-muted">Dining and room service tax (Default: 5%)</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Ancillary Service Tax Rate (%)</label>
+                            <input type="number" step="0.1" name="serviceRate" class="form-control" value="@prof.ServiceTaxRate" />
+                            <small class="text-muted">Spa, laundry, and transport tax (Default: 18%)</small>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+                        <a asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="1" class="btn btn-outline-secondary"><i class="fa fa-arrow-left me-1"></i> Back</a>
+                        <div class="d-flex gap-2">
+                            <button type="submit" name="nextStep" value="2" class="btn btn-outline-secondary">Save Draft</button>
+                            <button type="submit" name="nextStep" value="3" class="btn btn-primary">Save & Continue <i class="fa fa-arrow-right ms-1"></i></button>
+                        </div>
+                    </div>
+                </form>
+            }
+
+            @* STEP 3: BRANDING *@
+            @if (step == 3)
+            {
+                <div class="mb-4">
+                    <h3 class="h5 fw-bold text-dark mb-1">Step 3: Property Branding & Media</h3>
+                    <p class="text-muted small">Configure the property-scoped logo and guest portal branding. This does NOT change the SharannOS platform brand.</p>
+                </div>
+
+                <form asp-action="SaveBranding" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="propertyId" value="@p.Id" />
+
+                    <div class="row g-4 align-items-center">
+                        <div class="col-md-4 text-center">
+                            <div class="p-3 border rounded bg-light mb-2">
+                                <img src="@(string.IsNullOrWhiteSpace(prof.LogoPath) ? "/uploads/brand/sharannos-logo-transparent.png" : prof.LogoPath)" alt="Property Logo" class="img-fluid" style="max-height: 120px;" />
+                            </div>
+                            <small class="text-muted">Current Property Logo</small>
+                        </div>
+                        <div class="col-md-8">
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Upload New Property Logo</label>
+                                <input type="file" name="logoFile" class="form-control" accept=".png,.jpg,.jpeg,.svg,.webp" />
+                                <small class="text-muted">Recommended: PNG or SVG with transparent background (Max 2MB)</small>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Or Enter Existing Media Path</label>
+                                <input type="text" name="logoPath" class="form-control" value="@prof.LogoPath" placeholder="/uploads/brand/myhotel-logo.png" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+                        <a asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="2" class="btn btn-outline-secondary"><i class="fa fa-arrow-left me-1"></i> Back</a>
+                        <div class="d-flex gap-2">
+                            <button type="submit" name="nextStep" value="3" class="btn btn-outline-secondary">Save Draft</button>
+                            <button type="submit" name="nextStep" value="4" class="btn btn-primary">Save & Continue <i class="fa fa-arrow-right ms-1"></i></button>
+                        </div>
+                    </div>
+                </form>
+            }
+
+            @* STEP 4: STAY POLICIES *@
+            @if (step == 4)
+            {
+                <div class="mb-4">
+                    <h3 class="h5 fw-bold text-dark mb-1">Step 4: Stay Policies</h3>
+                    <p class="text-muted small">Configure daily hotel operational check-in and check-out schedule.</p>
+                </div>
+
+                <form asp-action="SaveStayPolicies" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="propertyId" value="@p.Id" />
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Standard Check-In Time *</label>
+                            <input type="time" name="checkInTime" class="form-control form-control-lg" value="@prof.CheckInTime" required />
+                            <small class="text-muted">Standard arrival time (e.g. 14:00 / 2:00 PM)</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Standard Check-Out Time *</label>
+                            <input type="time" name="checkOutTime" class="form-control form-control-lg" value="@prof.CheckOutTime" required />
+                            <small class="text-muted">Standard departure time (e.g. 11:00 / 11:00 AM)</small>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+                        <a asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="3" class="btn btn-outline-secondary"><i class="fa fa-arrow-left me-1"></i> Back</a>
+                        <div class="d-flex gap-2">
+                            <button type="submit" name="nextStep" value="4" class="btn btn-outline-secondary">Save Draft</button>
+                            <button type="submit" name="nextStep" value="5" class="btn btn-primary">Save & Continue <i class="fa fa-arrow-right ms-1"></i></button>
+                        </div>
+                    </div>
+                </form>
+            }
+
+            @* STEP 5: ROOM INVENTORY & QR *@
+            @if (step == 5)
+            {
+                <div class="mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <h3 class="h5 fw-bold text-dark mb-1">Step 5: Room Categories, Inventory & QR Passes</h3>
+                        <p class="text-muted small mb-0">Create room categories and provision rooms individually or in bulk. QR passes derive automatically.</p>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a asp-controller="GuestPortal" asp-action="QrDirectory" class="btn btn-sm btn-outline-dark">
+                            <i class="fa fa-qrcode me-1"></i> QR Directory
+                        </a>
+                        <a asp-controller="GuestPortal" asp-action="PrintRoomQrBatch" class="btn btn-sm btn-outline-primary" target="_blank">
+                            <i class="fa fa-print me-1"></i> Batch Print QR Tent Cards
+                        </a>
+                    </div>
+                </div>
+
+                <!-- SECTION A: ROOM CATEGORIES -->
+                <div class="card mb-4 border bg-light">
+                    <div class="card-header bg-white py-2 fw-bold d-flex justify-content-between align-items-center">
+                        <span><i class="fa fa-tags me-1 text-primary"></i> Room Categories (@Model.Categories.Count)</span>
+                    </div>
+                    <div class="card-body">
+                        <!-- Add Category Form -->
+                        <form asp-action="CreateRoomCategory" method="post" class="row g-2 mb-3">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="propertyId" value="@p.Id" />
+                            <div class="col-md-3">
+                                <input type="text" name="categoryName" class="form-control form-control-sm" placeholder="Category Name (e.g. Deluxe Suite)" required />
+                            </div>
+                            <div class="col-md-2">
+                                <input type="text" name="shortCode" class="form-control form-control-sm" placeholder="Code (e.g. DLX)" required />
+                            </div>
+                            <div class="col-md-2">
+                                <input type="number" name="basePrice" class="form-control form-control-sm" placeholder="Base Price (₹)" value="5000" required />
+                            </div>
+                            <div class="col-md-2">
+                                <select name="bedType" class="form-select form-select-sm">
+                                    <option value="King Bed">King Bed</option>
+                                    <option value="Queen Bed">Queen Bed</option>
+                                    <option value="Twin Beds">Twin Beds</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <input type="number" name="standardOccupancy" class="form-control form-control-sm" placeholder="Max Occupancy" value="2" min="1" max="10" />
+                            </div>
+                            <div class="col-md-1">
+                                <button type="submit" class="btn btn-sm btn-primary w-100"><i class="fa fa-plus"></i> Add</button>
+                            </div>
+                        </form>
+
+                        @if (Model.Categories.Count > 0)
+                        {
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover align-middle mb-0 bg-white">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Category Name</th>
+                                            <th>Short Code</th>
+                                            <th>Base Tariff</th>
+                                            <th>Bed Type</th>
+                                            <th>Occupancy</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var c in Model.Categories)
+                                        {
+                                            <tr>
+                                                <td class="fw-semibold">@c.CategoryName</td>
+                                                <td><span class="badge bg-secondary">@c.ShortCode</span></td>
+                                                <td>₹@c.BasePrice.ToString("N0")</td>
+                                                <td>@c.BedType</td>
+                                                <td>@c.StandardOccupancy Guests</td>
+                                                <td><span class="badge bg-success">Active</span></td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-warning mb-0 small">No room categories created yet. Create at least one category to add rooms.</div>
+                        }
+                    </div>
+                </div>
+
+                <!-- SECTION B: ROOM CREATION -->
+                <div class="row g-4 mb-4">
+                    <!-- Single Room Form -->
+                    <div class="col-lg-6">
+                        <div class="card h-100 border">
+                            <div class="card-header bg-white py-2 fw-bold text-dark">
+                                <i class="fa fa-bed me-1 text-primary"></i> Add Individual Room
+                            </div>
+                            <div class="card-body">
+                                <form asp-action="CreateRoom" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="propertyId" value="@p.Id" />
+
+                                    <div class="row g-2">
+                                        <div class="col-6">
+                                            <label class="form-label small fw-semibold">Room Number *</label>
+                                            <input type="text" name="roomNumber" class="form-control form-control-sm" placeholder="e.g. 101" required />
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label small fw-semibold">Category *</label>
+                                            <select name="roomCategoryId" class="form-select form-select-sm" required>
+                                                @foreach (var cat in Model.Categories)
+                                                {
+                                                    <option value="@cat.Id">@cat.CategoryName (@cat.ShortCode)</option>
+                                                }
+                                            </select>
+                                        </div>
+                                        <div class="col-4">
+                                            <label class="form-label small fw-semibold">Floor</label>
+                                            <input type="number" name="floor" class="form-control form-control-sm" value="1" />
+                                        </div>
+                                        <div class="col-4">
+                                            <label class="form-label small fw-semibold">Price (₹)</label>
+                                            <input type="number" name="price" class="form-control form-control-sm" value="5000" />
+                                        </div>
+                                        <div class="col-4">
+                                            <label class="form-label small fw-semibold">Phone Ext.</label>
+                                            <input type="number" name="extension" class="form-control form-control-sm" value="101" />
+                                        </div>
+                                        <div class="col-12 mt-3">
+                                            <button type="submit" class="btn btn-sm btn-primary w-100" @(Model.Categories.Count == 0 ? "disabled" : "")>
+                                                <i class="fa fa-plus me-1"></i> Add Room
+                                            </button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bulk Room Form -->
+                    <div class="col-lg-6">
+                        <div class="card h-100 border">
+                            <div class="card-header bg-white py-2 fw-bold text-dark">
+                                <i class="fa fa-cubes me-1 text-success"></i> Bulk Room Provisioning
+                            </div>
+                            <div class="card-body">
+                                <form asp-action="BulkCreateRooms" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="propertyId" value="@p.Id" />
+
+                                    <div class="row g-2">
+                                        <div class="col-6">
+                                            <label class="form-label small fw-semibold">Category *</label>
+                                            <select name="roomCategoryId" class="form-select form-select-sm" required>
+                                                @foreach (var cat in Model.Categories)
+                                                {
+                                                    <option value="@cat.Id">@cat.CategoryName</option>
+                                                }
+                                            </select>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label small fw-semibold">Floor</label>
+                                            <input type="number" name="floor" class="form-control form-control-sm" value="1" />
+                                        </div>
+                                        <div class="col-4">
+                                            <label class="form-label small fw-semibold">Start #</label>
+                                            <input type="number" name="startNumber" class="form-control form-control-sm" value="101" required />
+                                        </div>
+                                        <div class="col-4">
+                                            <label class="form-label small fw-semibold">End #</label>
+                                            <input type="number" name="endNumber" class="form-control form-control-sm" value="110" required />
+                                        </div>
+                                        <div class="col-4">
+                                            <label class="form-label small fw-semibold">Prefix (Opt)</label>
+                                            <input type="text" name="prefix" class="form-control form-control-sm" placeholder="e.g. A-" />
+                                        </div>
+                                        <div class="col-12 mt-3">
+                                            <button type="submit" class="btn btn-sm btn-success w-100" @(Model.Categories.Count == 0 ? "disabled" : "")>
+                                                <i class="fa fa-plus-circle me-1"></i> Provision Room Range (e.g. 101–110)
+                                            </button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION C: EXISTING ROOMS INVENTORY TABLE -->
+                <div class="card border">
+                    <div class="card-header bg-white py-2 fw-bold d-flex justify-content-between align-items-center">
+                        <span><i class="fa fa-list me-1"></i> Physical Rooms Inventory (@Model.Rooms.Count)</span>
+                    </div>
+                    <div class="card-body p-0">
+                        @if (Model.Rooms.Count > 0)
+                        {
+                            <div class="table-responsive" style="max-height: 340px; overflow-y: auto;">
+                                <table class="table table-sm table-hover align-middle mb-0">
+                                    <thead class="table-light sticky-top">
+                                        <tr>
+                                            <th>Room #</th>
+                                            <th>Category</th>
+                                            <th>Floor</th>
+                                            <th>Price</th>
+                                            <th>Extension</th>
+                                            <th>QR Key Version</th>
+                                            <th>Status</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var rm in Model.Rooms)
+                                        {
+                                            <tr>
+                                                <td class="fw-bold">@rm.Name</td>
+                                                <td>@(rm.RoomCategory?.CategoryName ?? rm.RoomType)</td>
+                                                <td>Floor @rm.Floor</td>
+                                                <td>₹@rm.Price?.ToString("N0")</td>
+                                                <td>@rm.Extension</td>
+                                                <td><span class="badge bg-light text-dark border">Key v@(rm.QrKeyVersion)</span></td>
+                                                <td>
+                                                    <span class="badge @(rm.Status == 1 ? "bg-success" : "bg-secondary")">
+                                                        @(rm.Status == 1 ? "Active" : "Inactive")
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    <form asp-action="ToggleRoomStatus" method="post" class="d-inline">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="propertyId" value="@p.Id" />
+                                                        <input type="hidden" name="roomId" value="@rm.ID" />
+                                                        <button type="submit" class="btn btn-xs btn-outline-secondary py-0 px-2" style="font-size:0.75rem;">
+                                                            Toggle Status
+                                                        </button>
+                                                    </form>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="p-3 text-muted small">No physical rooms have been added yet. Use the single or bulk creation forms above.</div>
+                        }
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+                    <a asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="4" class="btn btn-outline-secondary"><i class="fa fa-arrow-left me-1"></i> Back</a>
+                    <a asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="6" class="btn btn-primary">Continue to Modules <i class="fa fa-arrow-right ms-1"></i></a>
+                </div>
+            }
+
+            @* STEP 6: MODULE CONFIGURATION *@
+            @if (step == 6)
+            {
+                <div class="mb-4">
+                    <h3 class="h5 fw-bold text-dark mb-1">Step 6: Enabled Modules & Operational Capabilities</h3>
+                    <p class="text-muted small">Choose the services this hotel offers. Core reservation, housekeeping, billing, and guest records stay active.</p>
+                </div>
+
+                <form asp-action="SaveModules" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="propertyId" value="@p.Id" />
+
+                    <h4 class="h6 fw-bold text-dark border-bottom pb-2 mb-3">Core Operational Modules</h4>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <span class="fw-semibold"><i class="fa fa-lock text-muted me-1" aria-hidden="true"></i>PMS Core &amp; Front Office</span>
+                        </div>
+                        <div class="col-md-4">
+                            <span class="fw-semibold"><i class="fa fa-lock text-muted me-1" aria-hidden="true"></i>Housekeeping &amp; Cleanliness</span>
+                        </div>
+                        <div class="col-md-4">
+                            <span class="fw-semibold"><i class="fa fa-lock text-muted me-1" aria-hidden="true"></i>Folio Ledger &amp; Billing</span>
+                        </div>
+                        <div class="col-md-4">
+                            <span class="fw-semibold"><i class="fa fa-lock text-muted me-1" aria-hidden="true"></i>Guest CRM &amp; Profiles</span>
+                        </div>
+                    </div>
+
+                    <h4 class="h6 fw-bold text-dark border-bottom pb-2 mb-3">Guest Service Requests</h4>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="EnableGuestRequests" value="true" @(fs.EnableGuestRequests ? "checked" : "") />
+                                <input type="hidden" name="EnableGuestRequests" value="false" />
+                                <label class="form-check-label fw-semibold">Guest Service Requests</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h4 class="h6 fw-bold text-dark border-bottom pb-2 mb-3">Food & Beverage Services</h4>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="EnableRestaurantPos" value="true" @(fs.EnableRestaurantPos ? "checked" : "") />
+                                <input type="hidden" name="EnableRestaurantPos" value="false" />
+                                <label class="form-check-label fw-semibold">Restaurant POS & Dining</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="EnableRoomService" value="true" @(fs.EnableRoomService ? "checked" : "") />
+                                <input type="hidden" name="EnableRoomService" value="false" />
+                                <label class="form-check-label fw-semibold">In-Room Dining (IRD)</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="EnableMinibar" value="true" @(fs.EnableMinibar ? "checked" : "") />
+                                <input type="hidden" name="EnableMinibar" value="false" />
+                                <label class="form-check-label fw-semibold">Minibar Charges</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h4 class="h6 fw-bold text-dark border-bottom pb-2 mb-3">Guest Experience & Ancillaries</h4>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="EnableConcierge" value="true" @(fs.EnableConcierge ? "checked" : "") />
+                                <input type="hidden" name="EnableConcierge" value="false" />
+                                <label class="form-check-label fw-semibold">Concierge Desk</label>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="EnableBellDesk" value="true" @(fs.EnableBellDesk ? "checked" : "") />
+                                <input type="hidden" name="EnableBellDesk" value="false" />
+                                <label class="form-check-label fw-semibold">Bell Desk & Luggage</label>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="EnableLaundryService" value="true" @(fs.EnableLaundryService ? "checked" : "") />
+                                <input type="hidden" name="EnableLaundryService" value="false" />
+                                <label class="form-check-label fw-semibold">Guest Laundry</label>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="EnableTransportService" value="true" @(fs.EnableTransportService ? "checked" : "") />
+                                <input type="hidden" name="EnableTransportService" value="false" />
+                                <label class="form-check-label fw-semibold">Airport Transport</label>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="EnableValetParking" value="true" @(fs.EnableValetParking ? "checked" : "") />
+                                <input type="hidden" name="EnableValetParking" value="false" />
+                                <label class="form-check-label fw-semibold">Valet Parking</label>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="EnableSpaModule" value="true" @(fs.EnableSpaModule ? "checked" : "") />
+                                <input type="hidden" name="EnableSpaModule" value="false" />
+                                <label class="form-check-label fw-semibold">Spa & Wellness</label>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="EnableSalonModule" value="true" @(fs.EnableSalonModule ? "checked" : "") />
+                                <input type="hidden" name="EnableSalonModule" value="false" />
+                                <label class="form-check-label fw-semibold">Salon & Grooming</label>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="EnableWakeUpCalls" value="true" @(fs.EnableWakeUpCalls ? "checked" : "") />
+                                <input type="hidden" name="EnableWakeUpCalls" value="false" />
+                                <label class="form-check-label fw-semibold">Wake-Up Calls</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+                        <a asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="5" class="btn btn-outline-secondary"><i class="fa fa-arrow-left me-1"></i> Back</a>
+                        <div class="d-flex gap-2">
+                            <button type="submit" name="nextStep" value="6" class="btn btn-outline-secondary">Save Draft</button>
+                            <button type="submit" name="nextStep" value="7" class="btn btn-primary">Save & Continue <i class="fa fa-arrow-right ms-1"></i></button>
+                        </div>
+                    </div>
+                </form>
+            }
+
+            @* STEP 7: DINING CONFIGURATION *@
+            @if (step == 7)
+            {
+                <div class="mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <h3 class="h5 fw-bold text-dark mb-1">Step 7: Dining Venues & Table Configuration</h3>
+                        <p class="text-muted small mb-0">Configure restaurants, cafes, and in-room dining services for this property.</p>
+                    </div>
+                    <div>
+                        <a asp-controller="FoodMenu" asp-action="Index" class="btn btn-sm btn-outline-primary" target="_blank">
+                            <i class="fa fa-cutlery me-1"></i> Launch Menu Studio
+                        </a>
+                    </div>
+                </div>
+
+                @if (!fs.EnableRestaurantPos && !fs.EnableRoomService)
+                {
+                    <div class="alert alert-secondary">
+                        <i class="fa fa-info-circle me-2"></i> Food & Beverage is currently disabled for this property in <a asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="6">Module Settings</a>.
+                    </div>
+                }
+                else
+                {
+                    <!-- Create Venue Form -->
+                    <div class="card mb-4 border bg-light">
+                        <div class="card-header bg-white py-2 fw-bold text-dark">
+                            <i class="fa fa-plus me-1 text-primary"></i> Create Dining Venue
+                        </div>
+                        <div class="card-body">
+                            <form asp-action="CreateDiningVenue" method="post" class="row g-2">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="propertyId" value="@p.Id" />
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-semibold">Venue Name *</label>
+                                    <input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. The Royal Bistro" required />
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small fw-semibold">Unique Code *</label>
+                                    <input type="text" name="code" class="form-control form-control-sm" placeholder="e.g. BISTRO" required />
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small fw-semibold">Venue Type</label>
+                                    <select name="venueType" class="form-select form-select-sm">
+                                        <option value="2">All-Day Dining</option>
+                                        <option value="1">In-Room Dining</option>
+                                        <option value="3">Specialty Restaurant</option>
+                                        <option value="4">Lobby Lounge</option>
+                                        <option value="5">Bar</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-semibold">Cuisine</label>
+                                    <input type="text" name="cuisine" class="form-control form-control-sm" value="Multi-Cuisine" />
+                                </div>
+                                <div class="col-md-2 d-flex align-items-end">
+                                    <button type="submit" class="btn btn-sm btn-primary w-100"><i class="fa fa-plus"></i> Add Venue</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Existing Venues & Tables -->
+                    <div class="card border mb-4">
+                        <div class="card-header bg-white py-2 fw-bold">
+                            <i class="fa fa-list me-1"></i> Configured Venues (@Model.Venues.Count)
+                        </div>
+                        <div class="card-body p-0">
+                            @if (Model.Venues.Count > 0)
+                            {
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover align-middle mb-0">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Venue Name</th>
+                                                <th>Code</th>
+                                                <th>Type</th>
+                                                <th>Cuisine</th>
+                                                <th>Status</th>
+                                                <th>Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var v in Model.Venues)
+                                            {
+                                                <tr>
+                                                    <td class="fw-semibold">@v.Name</td>
+                                                    <td><span class="badge bg-secondary">@v.Code</span></td>
+                                                    <td>@v.VenueType</td>
+                                                    <td>@v.Cuisine</td>
+                                                    <td><span class="badge @(v.IsActive ? "bg-success" : "bg-secondary")">@(v.IsActive ? "Active" : "Inactive")</span></td>
+                                                    <td>
+                                                        <form asp-action="ToggleDiningVenue" method="post" class="d-inline">
+                                                            @Html.AntiForgeryToken()
+                                                            <input type="hidden" name="propertyId" value="@p.Id" />
+                                                            <input type="hidden" name="venueId" value="@v.Id" />
+                                                            <button type="submit" class="btn btn-xs btn-outline-secondary py-0 px-2" style="font-size:0.75rem;">Toggle</button>
+                                                        </form>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="p-3 text-muted small">No dining venues created yet. Add a venue above.</div>
+                            }
+                        </div>
+                    </div>
+                }
+
+                <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+                    <a asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="6" class="btn btn-outline-secondary"><i class="fa fa-arrow-left me-1"></i> Back</a>
+                    <a asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="8" class="btn btn-primary">Continue to Wellness <i class="fa fa-arrow-right ms-1"></i></a>
+                </div>
+            }
+
+            @* STEP 8: WELLNESS *@
+            @if (step == 8)
+            {
+                <div class="mb-4">
+                    <h3 class="h5 fw-bold text-dark mb-1">Step 8: Wellness & Spa Facilities</h3>
+                    <p class="text-muted small">Configure spa treatment rooms and active therapists. Disabled if Spa module is off.</p>
+                </div>
+
+                @if (!fs.EnableSpaModule)
+                {
+                    <div class="alert alert-secondary">
+                        <i class="fa fa-info-circle me-2"></i> Spa & Wellness module is disabled for this property. No setup required.
+                    </div>
+                }
+                else
+                {
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="card border">
+                                <div class="card-header bg-white py-2 fw-bold"><i class="fa fa-bed text-primary me-1"></i> Add Spa Treatment Room</div>
+                                <div class="card-body">
+                                    <form asp-action="CreateSpaRoom" method="post" class="row g-2">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="propertyId" value="@p.Id" />
+                                        <div class="col-8">
+                                            <input type="text" name="roomName" class="form-control form-control-sm" placeholder="Room Name (e.g. Lotus Suite)" required />
+                                        </div>
+                                        <div class="col-4">
+                                            <input type="number" name="capacity" class="form-control form-control-sm" value="1" min="1" />
+                                        </div>
+                                        <div class="col-12 mt-2">
+                                            <button type="submit" class="btn btn-sm btn-primary w-100">Add Treatment Room</button>
+                                        </div>
+                                    </form>
+
+                                    <ul class="list-group list-group-flush mt-3 small">
+                                        @foreach (var rm in Model.SpaRooms)
+                                        {
+                                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                                <span>@rm.RoomName (Cap: @rm.Capacity)</span>
+                                                <span class="badge bg-success">@rm.Status</span>
+                                            </li>
+                                        }
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="card border">
+                                <div class="card-header bg-white py-2 fw-bold"><i class="fa fa-user-md text-success me-1"></i> Add Therapist</div>
+                                <div class="card-body">
+                                    <form asp-action="CreateSpaTherapist" method="post" class="row g-2">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="propertyId" value="@p.Id" />
+                                        <div class="col-7">
+                                            <input type="text" name="name" class="form-control form-control-sm" placeholder="Therapist Name" required />
+                                        </div>
+                                        <div class="col-5">
+                                            <input type="text" name="specialization" class="form-control form-control-sm" value="Ayurveda" />
+                                        </div>
+                                        <div class="col-12 mt-2">
+                                            <button type="submit" class="btn btn-sm btn-success w-100">Add Therapist</button>
+                                        </div>
+                                    </form>
+
+                                    <ul class="list-group list-group-flush mt-3 small">
+                                        @foreach (var th in Model.SpaTherapists)
+                                        {
+                                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                                <span>@th.Name</span>
+                                                <span class="badge bg-secondary">@th.Specialization</span>
+                                            </li>
+                                        }
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+                    <a asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="7" class="btn btn-outline-secondary"><i class="fa fa-arrow-left me-1"></i> Back</a>
+                    <a asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="9" class="btn btn-primary">Continue to Finance <i class="fa fa-arrow-right ms-1"></i></a>
+                </div>
+            }
+
+            @* STEP 9: FINANCE & NUMBERING *@
+            @if (step == 9)
+            {
+                <div class="mb-4">
+                    <h3 class="h5 fw-bold text-dark mb-1">Step 9: Finance Configuration & Invoice Numbering</h3>
+                    <p class="text-muted small">Configure property tax invoice prefix. Server authoritative sequential numbering guarantees unique invoice IDs without collision.</p>
+                </div>
+
+                <form asp-action="SaveFinance" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="propertyId" value="@p.Id" />
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Property Tax Invoice Prefix *</label>
+                            <input type="text" name="invoicePrefix" class="form-control form-control-lg text-uppercase" value="@prof.InvoicePrefix" placeholder="e.g. INV or PALACE" required />
+                            <small class="text-muted">Example output: <strong>@prof.InvoicePrefix-@DateTime.UtcNow.Year-00001</strong></small>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="p-3 bg-light rounded border h-100">
+                                <h6 class="fw-bold mb-1"><i class="fa fa-shield text-success me-1"></i> Financial Immutability Guarantee</h6>
+                                <p class="small text-muted mb-0">
+                                    Changing prefix settings applies exclusively to future invoices. Historical invoices, folio ledgers, night audit snapshots, and financial balances remain permanently immutable.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+                        <a asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="8" class="btn btn-outline-secondary"><i class="fa fa-arrow-left me-1"></i> Back</a>
+                        <div class="d-flex gap-2">
+                            <button type="submit" name="nextStep" value="9" class="btn btn-outline-secondary">Save Draft</button>
+                            <button type="submit" name="nextStep" value="10" class="btn btn-primary">Save & Continue <i class="fa fa-arrow-right ms-1"></i></button>
+                        </div>
+                    </div>
+                </form>
+            }
+
+            @* STEP 10: COMMUNICATIONS & INTEGRATIONS *@
+            @if (step == 10)
+            {
+                <div class="mb-4">
+                    <h3 class="h5 fw-bold text-dark mb-1">Step 10: Communications & External Integrations</h3>
+                    <p class="text-muted small">Truthful view of external gateway configurations. Secrets are protected at platform level.</p>
+                </div>
+
+                <div class="row g-4">
+                    <div class="col-md-4">
+                        <div class="card h-100 border">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="fw-bold mb-0">Cashfree PG</h6>
+                                    <span class="badge @(Model.CashfreeStatus.Contains("Live") ? "bg-success" : (Model.CashfreeStatus.Contains("Sandbox") ? "bg-info text-dark" : "bg-secondary"))">
+                                        @Model.CashfreeStatus
+                                    </span>
+                                </div>
+                                <p class="small text-muted mb-2">Hosted checkout & automated payment verification.</p>
+                                <div class="small p-2 bg-light rounded">
+                                    Live payments remain disabled until credentials are configured by platform admin.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="card h-100 border">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="fw-bold mb-0">Email Gateway (SMTP)</h6>
+                                    <span class="badge @(Model.EmailStatus.Contains("Configured") ? "bg-success" : "bg-secondary")">
+                                        @Model.EmailStatus
+                                    </span>
+                                </div>
+                                <p class="small text-muted mb-2">Guest reservation confirmations & PDF invoices.</p>
+                                <div class="small p-2 bg-light rounded">
+                                    In-app notifications and real-time operational feeds run automatically.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="card h-100 border">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="fw-bold mb-0">Meta WhatsApp API</h6>
+                                    <span class="badge @(Model.WhatsAppStatus.Contains("Configured") ? "bg-success" : "bg-secondary")">
+                                        @Model.WhatsAppStatus
+                                    </span>
+                                </div>
+                                <p class="small text-muted mb-2">Automated WhatsApp guest communications.</p>
+                                <div class="small p-2 bg-light rounded">
+                                    Delivery failure is isolated and never impedes folio check-in or checkout.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+                    <a asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="9" class="btn btn-outline-secondary"><i class="fa fa-arrow-left me-1"></i> Back</a>
+                    <a asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="11" class="btn btn-primary">Continue to Staff Review <i class="fa fa-arrow-right ms-1"></i></a>
+                </div>
+            }
+
+            @* STEP 11: STAFF & ACCESS REVIEW *@
+            @if (step == 11)
+            {
+                <div class="mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <h3 class="h5 fw-bold text-dark mb-1">Step 11: Property Staff & Access Memberships</h3>
+                        <p class="text-muted small mb-0">Review this hotel's staff coverage. Manage accounts and access in the staff workspace.</p>
+                    </div>
+                    <div>
+                        <a asp-controller="@(canManageTenantStaff ? "ClientAdmin" : "AdminAuth")" asp-action="@(canManageTenantStaff ? "Index" : "RegisterView")" asp-fragment="@(canManageTenantStaff ? "staff-directory" : null)" class="btn btn-sm btn-outline-primary">
+                            <i class="fa fa-users me-1"></i> Manage Staff
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Existing Memberships Table -->
+                <div class="card border">
+                    <div class="card-header bg-white py-2 fw-bold">
+                        <i class="fa fa-id-badge me-1"></i> Authorized Memberships (@Model.StaffMemberships.Count)
+                    </div>
+                    <div class="card-body p-0">
+                        @if (Model.StaffMemberships.Count > 0)
+                        {
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Staff Member</th>
+                                            <th>Access Role</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var m in Model.StaffMemberships)
+                                        {
+                                            <tr>
+                                                <td class="fw-semibold">@(Model.AvailableTenantUsers.FirstOrDefault(u => u.Id == m.UserId)?.Name ?? m.UserId)</td>
+                                                <td><span class="badge bg-primary">@m.AccessRole</span></td>
+                                                <td><span class="badge @(m.IsActive ? "bg-success" : "bg-secondary")">@(m.IsActive ? "Active" : "Inactive")</span></td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="p-3 text-warning small">
+                                <i class="fa fa-exclamation-triangle me-1"></i> No users are currently assigned to this property. At least one user is required to activate.
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+                    <a asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="10" class="btn btn-outline-secondary"><i class="fa fa-arrow-left me-1"></i> Back</a>
+                    <a asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="12" class="btn btn-primary">Continue to Readiness Review <i class="fa fa-arrow-right ms-1"></i></a>
+                </div>
+            }
+
+            @* STEP 12: READINESS REVIEW *@
+            @if (step == 12)
+            {
+                <div class="mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <h3 class="h5 fw-bold text-dark mb-1">Step 12: Deterministic Readiness Evaluation</h3>
+                        <p class="text-muted small mb-0">Automated gatekeeper validating that all mandatory operational requirements are satisfied before property activation.</p>
+                    </div>
+                    <div>
+                        <span class="badge @(rpt.IsReadyForActivation ? "bg-success" : "bg-danger") fs-6 px-3 py-2">
+                            @(rpt.IsReadyForActivation ? "READY FOR ACTIVATION" : $"{rpt.BlockersCount} BLOCKER(S) UNRESOLVED")
+                        </span>
+                    </div>
+                </div>
+
+                <div class="table-responsive border rounded mb-4">
+                    <table class="table table-hover align-middle mb-0 setup-readiness-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Category</th>
+                                <th>Requirement</th>
+                                <th>Classification</th>
+                                <th>Blocker?</th>
+                                <th>Evaluation Details</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in rpt.Items)
+                            {
+                                <tr>
+                                    <td class="fw-semibold small">@item.Category</td>
+                                    <td class="fw-bold">@item.Name</td>
+                                    <td>
+                                        @if (item.Status == "READY")
+                                        {
+                                            <span class="badge bg-success">READY</span>
+                                        }
+                                        else if (item.Status == "SETUP REQUIRED")
+                                        {
+                                            <span class="badge bg-danger">SETUP REQUIRED</span>
+                                        }
+                                        else if (item.Status == "OPTIONAL")
+                                        {
+                                            <span class="badge bg-info text-dark">OPTIONAL</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">NOT APPLICABLE</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (item.IsBlocker)
+                                        {
+                                            <span class="badge bg-danger">Mandatory</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-light text-muted border">Optional</span>
+                                        }
+                                    </td>
+                                    <td class="small text-muted">@item.Message</td>
+                                    <td>
+                                        <a asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="@item.ActionStep" class="btn btn-xs btn-outline-primary py-0 px-2" style="font-size:0.75rem;">
+                                            Configure
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+                    <a asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="11" class="btn btn-outline-secondary"><i class="fa fa-arrow-left me-1"></i> Back</a>
+                    <a asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="13" class="btn @(rpt.IsReadyForActivation ? "btn-success" : "btn-warning text-dark") fw-bold">
+                        Proceed to Activation <i class="fa fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            }
+
+            @* STEP 13: ACTIVATE PROPERTY *@
+            @if (step == 13)
+            {
+                <div class="mb-4 text-center py-3">
+                    <div class="mb-3">
+                        @if (p.Status == "Active")
+                        {
+                            <div class="d-inline-flex p-3 rounded-circle bg-success text-white mb-2 shadow">
+                                <i class="fa fa-check fa-3x"></i>
+                            </div>
+                            <h3 class="h4 fw-bold text-success mb-1">Hotel Property is ACTIVE</h3>
+                            <p class="text-muted">@p.Name (@p.PropertyCode) is fully live, operational, and isolated.</p>
+                        }
+                        else if (rpt.IsReadyForActivation)
+                        {
+                            <div class="d-inline-flex p-3 rounded-circle bg-primary text-white mb-2 shadow">
+                                <i class="fa fa-flag-checkered fa-3x"></i>
+                            </div>
+                            <h3 class="h4 fw-bold text-dark mb-1">Ready for Property Activation</h3>
+                            <p class="text-muted">All mandatory setup requirements have been satisfied. Click below to activate this hotel.</p>
+                        }
+                        else
+                        {
+                            <div class="d-inline-flex p-3 rounded-circle bg-danger text-white mb-2 shadow">
+                                <i class="fa fa-exclamation-triangle fa-3x"></i>
+                            </div>
+                            <h3 class="h4 fw-bold text-danger mb-1">Setup Blockers Unresolved</h3>
+                            <p class="text-muted">Review Step 12 to satisfy all required configuration items before activating.</p>
+                        }
+                    </div>
+
+                    @if (p.Status != "Active")
+                    {
+                        <form asp-action="ActivateProperty" method="post" class="mt-4">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="propertyId" value="@p.Id" />
+                            <button type="submit" class="btn btn-success btn-lg px-5 py-3 fw-bold shadow" @(!rpt.IsReadyForActivation ? "disabled" : "")>
+                                <i class="fa fa-power-off me-2"></i> Activate @p.Name
+                            </button>
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="d-flex justify-content-center gap-3 mt-4">
+                            <a asp-controller="Dashboard" asp-action="Index" class="btn btn-primary px-4 py-2">
+                                <i class="fa fa-tachometer me-2"></i> Open Operations Dashboard
+                            </a>
+                            <a asp-controller="GuestBookings" asp-action="Index" class="btn btn-outline-dark px-4 py-2">
+                                <i class="fa fa-bed me-2"></i> Manage Stays & Reservations
+                            </a>
+                            <a asp-controller="GuestPortal" asp-action="QrDirectory" class="btn btn-outline-secondary px-4 py-2">
+                                <i class="fa fa-qrcode me-2"></i> QR Directory
+                            </a>
+                        </div>
+                    }
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+                    <a asp-action="Index" asp-route-propertyId="@p.Id" asp-route-step="12" class="btn btn-outline-secondary"><i class="fa fa-arrow-left me-1"></i> Back to Readiness</a>
+                    <span class="text-muted small">Property ID: #@p.Id | Tenant ID: #@p.TenantId</span>
+                </div>
+            }
+
+        </div>
+    </div>
+</div>
+<script>
+    if (new URLSearchParams(window.location.search).has('step')) {
+        window.addEventListener('load', function () {
+            var activeStep = document.querySelector('.setup-step-nav .nav-link.active');
+            if (activeStep) {
+                var stepStrip = activeStep.closest('.nav');
+                stepStrip.scrollLeft = activeStep.offsetLeft - stepStrip.offsetLeft - (stepStrip.clientWidth - activeStep.clientWidth) / 2;
+            }
+            var content = document.getElementById('setup-step-content');
+            var main = document.querySelector('.sh-main-content');
+            var nav = document.querySelector('.setup-step-nav');
+            if (content && main && nav) {
+                content.scrollIntoView({ block: 'start' });
+                main.scrollTop -= nav.getBoundingClientRect().height + 12;
+            }
+        });
+    }
+</script>

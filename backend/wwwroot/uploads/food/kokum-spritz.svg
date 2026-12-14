@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fef5ee"/>
+      <stop offset="1" stop-color="#c8907a"/>
+    </linearGradient>
+    <linearGradient id="drink" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9a3040"/>
+      <stop offset="1" stop-color="#6a1828"/>
+    </linearGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#2a0a04" flood-opacity=".20"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 618 C300 572 680 642 1200 598 L1200 750 L0 750 Z" fill="#1a0802" opacity=".09"/>
+  <!-- tall glass -->
+  <path d="M548 248 L564 428 L636 428 L652 248 Z" fill="#f4eae0" opacity=".25"/>
+  <path d="M552 248 L566 424 L634 424 L648 248 Z" fill="url(#drink)" opacity=".9"/>
+  <!-- frothy top -->
+  <ellipse cx="600" cy="252" rx="50" ry="12" fill="#d85060" opacity=".8"/>
+  <ellipse cx="600" cy="248" rx="44" ry="9" fill="#e86070"/>
+  <!-- kokum pulp bits visible -->
+  <circle cx="572" cy="300" r="5" fill="#8a1830" opacity=".65"/>
+  <circle cx="620" cy="312" r="5" fill="#8a1830" opacity=".65"/>
+  <circle cx="588" cy="340" r="4" fill="#8a1830" opacity=".6"/>
+  <circle cx="614" cy="356" r="4" fill="#8a1830" opacity=".6"/>
+  <!-- soda bubbles -->
+  <circle cx="566" cy="318" r="4" fill="#ffffff" opacity=".35"/>
+  <circle cx="634" cy="304" r="4" fill="#ffffff" opacity=".35"/>
+  <circle cx="580" cy="360" r="3" fill="#ffffff" opacity=".3"/>
+  <!-- jaggery chunk beside -->
+  <rect x="440" y="370" width="64" height="44" rx="8" fill="#c88030" opacity=".9" transform="rotate(8 472 392)"/>
+  <rect x="444" y="370" width="56" height="36" rx="6" fill="#d89040" transform="rotate(8 472 392)"/>
+  <!-- lime wedge on rim -->
+  <path d="M548 248 C536 232 550 212 566 218 C582 224 582 248 548 248 Z" fill="#b8d020" opacity=".9"/>
+  <path d="M552 248 C542 234 554 218 566 222 C578 226 578 248 552 248 Z" fill="#d0e830"/>
+  <!-- straw with spots (bamboo style) -->
+  <rect x="626" y="216" width="8" height="220" rx="4" fill="#d4b840" opacity=".85"/>
+  <circle cx="630" cy="240" r="4" fill="#b89820" opacity=".5"/>
+  <circle cx="630" cy="270" r="4" fill="#b89820" opacity=".5"/>
+  <circle cx="630" cy="300" r="4" fill="#b89820" opacity=".5"/>
+  <!-- glass highlight -->
+  <path d="M558 270 L558 410" stroke="#ffffff" stroke-width="4" opacity=".15"/>
+  <!-- rim -->
+  <ellipse cx="600" cy="248" rx="52" ry="12" fill="#e8d8d0" opacity=".5"/>
+  <text x="600" y="628" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="52" fill="#3a1008">Kokum Spritz</text>
+  <text x="600" y="680" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#7a3020">BAR &amp; BEVERAGE</text>
+</svg>

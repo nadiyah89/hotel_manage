@@ -1,0 +1,63 @@
+@model Dotnetdashboard.Models.FoodOrder
+@{
+    Layout = "~/Views/Shared/_GuestLayout.cshtml";
+    ViewData["Title"] = "Cashfree Payment";
+    var mode = (ViewBag.CashfreeMode as string) ?? "sandbox";
+}
+
+<section class="guest-hero luxury-hero guest-photo-hero">
+    <div class="hero-kicker">Cashfree Secure Checkout</div>
+    <h2 class="mb-1">Complete Your Payment</h2>
+    <div class="text-light">Cards, UPI, net banking, wallet and more</div>
+</section>
+
+<div class="guest-card">
+    <div class="section-title">
+        <div>
+            <h5>Order #@Model.Id</h5>
+            <span>Room @Model.RoomName | @Model.PaymentStatus</span>
+        </div>
+        <div class="cart-pill">Rs. @Model.TotalAmount.ToString("0.00")</div>
+    </div>
+
+    @foreach (var item in Model.Items)
+    {
+        <div class="summary-line">
+            <span>@item.ItemName x @item.Quantity</span>
+            <strong>Rs. @item.Amount.ToString("0.00")</strong>
+        </div>
+    }
+    <div class="summary-line"><span>Subtotal</span><strong>Rs. @Model.SubTotal.ToString("0.00")</strong></div>
+    <div class="summary-line"><span>Service charge</span><strong>Rs. @Model.ServiceCharge.ToString("0.00")</strong></div>
+    <div class="summary-line total"><span>Total</span><strong>Rs. @Model.TotalAmount.ToString("0.00")</strong></div>
+
+    @if (Model.PaymentStatus == "Paid")
+    {
+        <div class="alert alert-success mt-3">Payment confirmed. Your order is with our team.</div>
+    }
+    else if (!string.IsNullOrWhiteSpace(Model.CashfreePaymentSessionId))
+    {
+        <button id="payNow" type="button" class="btn btn-gold btn-block mt-3">Pay Securely</button>
+        <a asp-action="VerifyPayment" asp-route-id="@Model.Id" asp-route-token="@Model.PublicToken" class="btn btn-light btn-block mt-2">I have completed payment</a>
+    }
+    else
+    {
+        <div class="alert alert-warning mt-3">Payment gateway session was not created. Please contact reception.</div>
+    }
+</div>
+
+@section Scripts {
+    <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
+    <script>
+        const cashfree = Cashfree({ mode: "@mode" });
+        const payButton = document.getElementById('payNow');
+        if (payButton) {
+            payButton.addEventListener('click', function () {
+                cashfree.checkout({
+                    paymentSessionId: "@Model.CashfreePaymentSessionId",
+                    redirectTarget: "_self"
+                });
+            });
+        }
+    </script>
+}

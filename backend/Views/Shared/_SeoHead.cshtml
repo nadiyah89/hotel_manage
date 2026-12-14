@@ -1,0 +1,33 @@
+@{
+    var pageTitle = (ViewData["Title"] as string) ?? "SharannOS";
+    var description = (ViewData["Description"] as string) ?? "SharannOS is a hospitality operating system for hotel rooms, QR guest services, food ordering, bookings and payments.";
+    var canonicalUrl = $"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.PathBase}{Context.Request.Path}";
+    var ogImage = $"{Context.Request.Scheme}://{Context.Request.Host}/uploads/brand/sharannos-og.jpeg";
+}
+<meta name="description" content="@description" />
+<meta name="keywords" content="SharannOS, hotel management system, hospitality operating system, hotel booking, QR guest portal, room service, food ordering, guest bookings" />
+<meta name="author" content="SharannOS" />
+<meta name="robots" content="index, follow" />
+<link rel="canonical" href="@canonicalUrl" />
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" sizes="16x16" href="/uploads/brand/favicon-16x16.png" />
+<link rel="icon" type="image/png" sizes="32x32" href="/uploads/brand/favicon-32x32.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/uploads/brand/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+<meta name="theme-color" content="#7a0924" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="SharannOS" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="application-name" content="SharannOS" />
+<meta name="format-detection" content="telephone=no" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="SharannOS" />
+<meta property="og:title" content="@pageTitle" />
+<meta property="og:description" content="@description" />
+<meta property="og:url" content="@canonicalUrl" />
+<meta property="og:image" content="@ogImage" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="@pageTitle" />
+<meta name="twitter:description" content="@description" />
+<meta name="twitter:image" content="@ogImage" />

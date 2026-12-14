@@ -1,0 +1,715 @@
+/* ==========================================================================
+   SHARANNOS PHASE 5 — LUXURY UX FOUNDATION & STAFF WORKFLOW POLISH
+   Shared polish layer only: no workflow, finance, tenancy or security logic.
+   ========================================================================== */
+
+:root {
+  --sh-workspace-max: 1640px;
+  --sh-action-gap: 10px;
+  --sh-row-hover: rgba(244, 239, 235, 0.74);
+  --sh-focus-ring: 0 0 0 3px rgba(198, 150, 84, 0.22);
+  --sh-ui-line: rgba(94, 76, 55, 0.14);
+}
+
+.sh-content-body {
+  width: min(100%, var(--sh-workspace-max));
+  padding: 22px clamp(14px, 2vw, 28px);
+}
+
+.sh-main-content {
+  background:
+    linear-gradient(180deg, rgba(250, 248, 245, 0.96), rgba(246, 241, 235, 0.94));
+}
+
+.sh-masthead {
+  min-width: 0;
+}
+
+.sh-property-switcher select {
+  max-width: 210px;
+  min-height: 36px;
+  font-weight: 700;
+}
+
+.sh-role-tag {
+  white-space: nowrap;
+}
+
+.sh-user-greeting-btn {
+  min-width: 0;
+}
+
+.sh-greeting-text-block {
+  min-width: 0;
+}
+
+.sh-greeting-name,
+.sh-popover-property,
+.sh-popover-email {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* ----- Shared operational structure ------------------------------------- */
+.sh-page-header,
+.sh-ops-header,
+.sh-fo-header,
+.sh-mob-header,
+.sh-menu-header,
+.sh-finance-header {
+  min-width: 0;
+}
+
+.sh-page-header > *,
+.sh-ops-header > *,
+.sh-fo-header > *,
+.sh-mob-header > *,
+.sh-menu-header > *,
+.sh-finance-header > * {
+  min-width: 0;
+}
+
+.sh-page-title,
+.sh-ops-title,
+.sh-fo-title,
+.sh-mob-title,
+.sh-menu-title,
+.sh-finance-title {
+  text-wrap: balance;
+}
+
+.sh-page-subtitle,
+.sh-ops-subtitle,
+.sh-fo-subtitle,
+.sh-mob-subtitle,
+.sh-menu-subtitle {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.sh-action-row,
+.sh-toolbar,
+.sh-ops-filter-bar,
+.sh-filter-bar,
+.sh-fo-toolbar,
+.sh-mob-toolbar,
+.sh-menu-toolbar,
+.sh-finance-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--sh-action-gap);
+  min-width: 0;
+}
+
+.sh-action-row > *,
+.sh-toolbar > *,
+.sh-ops-filter-bar > *,
+.sh-filter-bar > *,
+.sh-fo-toolbar > *,
+.sh-mob-toolbar > *,
+.sh-menu-toolbar > *,
+.sh-finance-toolbar > * {
+  min-width: 0;
+}
+
+.btn,
+.sh-btn-primary,
+.sh-btn-secondary,
+.sh-btn-ghost,
+.sh-btn-neutral,
+.sh-ops-btn,
+.sh-fo-btn,
+.sh-mob-btn,
+button,
+a.btn {
+  max-width: 100%;
+}
+
+.btn i,
+.sh-btn-primary i,
+.sh-btn-secondary i,
+.sh-ops-btn i,
+.sh-fo-btn i {
+  flex: 0 0 auto;
+}
+
+.btn span,
+.sh-btn-primary span,
+.sh-btn-secondary span,
+.sh-ops-btn span,
+.sh-fo-btn span {
+  min-width: 0;
+}
+
+.btn:disabled,
+button:disabled,
+.sh-disabled,
+.sh-nav-disabled {
+  cursor: not-allowed !important;
+}
+
+/* ----- Tables: contain density without page overflow -------------------- */
+.table-responsive,
+.sh-table-scroll,
+.sh-ledger-card,
+.sh-ops-card,
+.sh-fo-card,
+.sh-mob-card,
+.sh-menu-card,
+.sh-finance-card,
+.ibox,
+.card {
+  min-width: 0;
+}
+
+.table-responsive,
+.sh-table-scroll,
+.sh-ledger-card:has(table),
+.sh-ops-card:has(table),
+.sh-fo-card:has(table),
+.card:has(table) {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+table,
+.table,
+.sh-ops-table,
+.sh-res-table {
+  max-width: 100%;
+}
+
+.table td,
+.table th,
+.sh-ops-table td,
+.sh-ops-table th,
+.sh-res-table td,
+.sh-res-table th {
+  overflow-wrap: anywhere;
+}
+
+.table tbody tr:hover,
+.sh-ops-table tbody tr:hover,
+.sh-res-table tbody tr:hover {
+  background: var(--sh-row-hover) !important;
+}
+
+td.numeric,
+th.numeric,
+.sh-money,
+.sh-amount,
+.sh-balance,
+.sh-kpi-value,
+.sh-fo-card-val {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ----- Status and state language ---------------------------------------- */
+.sh-status-badge,
+.sh-badge,
+.badge,
+.sh-fo-badge,
+.sh-mob-badge,
+.sh-menu-badge {
+  border: 1px solid currentColor;
+  max-width: 100%;
+}
+
+.sh-state-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  display: inline-block;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+
+.sh-empty-state,
+.sh-ops-empty,
+.sh-fo-empty-state,
+.sh-mob-empty,
+.sh-attention-empty {
+  border: 1px dashed var(--sh-ui-line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+/* ----- Forms, validation and dialogs ------------------------------------ */
+.form-control,
+.form-select,
+.sh-ops-input,
+select,
+textarea,
+input {
+  max-width: 100%;
+}
+
+.form-control:focus,
+.form-select:focus,
+.sh-ops-input:focus,
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible {
+  box-shadow: var(--sh-focus-ring) !important;
+}
+
+.field-validation-error,
+.validation-summary-errors,
+.text-danger {
+  overflow-wrap: anywhere;
+}
+
+.modal,
+.modal-backdrop {
+  position: fixed;
+}
+
+.modal-dialog {
+  max-height: calc(100dvh - 32px);
+}
+
+.modal-content {
+  max-height: calc(100dvh - 32px);
+}
+
+.modal-body {
+  overflow-y: auto;
+}
+
+.sh-fo-drawer,
+.sh-side-drawer,
+[role="dialog"] {
+  max-width: min(720px, calc(100vw - 18px));
+}
+
+.sh-fo-drawer-body {
+  overflow-x: hidden;
+}
+
+/* ----- Automation / control tower legacy inline surfaces ---------------- */
+.sh-automation-page {
+  max-width: var(--sh-workspace-max) !important;
+  margin-inline: auto !important;
+}
+
+.sh-automation-page table {
+  min-width: 860px;
+}
+
+.sh-automation-page .btn,
+.sh-automation-page a.btn,
+.sh-automation-page button {
+  white-space: normal;
+}
+
+.sh-automation-page code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* ----- Front office reservations legacy inline surfaces ----------------- */
+.sh-res-table {
+  min-width: 1080px;
+}
+
+.sh-ledger-card {
+  scrollbar-color: var(--sh-brass-300) transparent;
+}
+
+.sh-fo-summary-strip {
+  min-width: 0;
+}
+
+.sh-fo-summary-card,
+.sh-fo-card,
+.sh-mob-card,
+.sh-ops-card {
+  min-width: 0;
+}
+
+/* ----- Mobile / tablet shell -------------------------------------------- */
+@media (max-width: 1180px) {
+  .sh-masthead {
+    gap: 10px;
+  }
+
+  .sh-omni-search-btn {
+    flex-basis: 240px;
+    min-width: 180px;
+  }
+
+  .sh-business-clock-row .text-muted,
+  .sh-business-clock-row span:last-child {
+    display: none;
+  }
+}
+
+@media (max-width: 1024px) {
+  html,
+  body {
+    overflow: hidden;
+  }
+
+  .sh-content-body {
+    padding: 18px 14px 96px;
+  }
+
+  .sh-masthead {
+    left: 0 !important;
+  }
+
+  .sh-omni-search-btn {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+  }
+
+  .sh-property-switcher {
+    display: none;
+  }
+
+  .sh-res-table {
+    min-width: 0 !important;
+  }
+
+  .sh-res-table th:first-child,
+  .sh-res-table td:first-child {
+    display: none;
+  }
+
+  .sh-res-table th:nth-child(2),
+  .sh-res-table td:nth-child(2),
+  .sh-res-table th:nth-child(4),
+  .sh-res-table td:nth-child(4) {
+    max-width: 190px;
+  }
+
+  .sh-res-table td:last-child,
+  .sh-automation-page table td:last-child,
+  .sh-automation-page table td[data-label*="Action"],
+  .sh-card table td:last-child,
+  .sh-ops-card table td:last-child,
+  .sh-finance-card table td:last-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    min-width: 0;
+    white-space: normal;
+  }
+
+  .sh-res-table td:last-child .btn,
+  .sh-res-table td:last-child button,
+  .sh-res-table td:last-child a,
+  .sh-automation-page table td:last-child .btn,
+  .sh-automation-page table td:last-child button,
+  .sh-automation-page table td:last-child a,
+  .sh-card table td:last-child .btn,
+  .sh-card table td:last-child button,
+  .sh-card table td:last-child a,
+  .sh-ops-card table td:last-child .btn,
+  .sh-ops-card table td:last-child button,
+  .sh-ops-card table td:last-child a,
+  .sh-finance-card table td:last-child .btn,
+  .sh-finance-card table td:last-child button,
+  .sh-finance-card table td:last-child a {
+    max-width: 100%;
+    white-space: normal !important;
+  }
+
+  .sh-card table form,
+  .sh-ops-card table form,
+  .sh-finance-card table form,
+  .sh-automation-page table form {
+    max-width: 100%;
+  }
+
+  .sh-table-wrap .sh-ops-table {
+    min-width: 0 !important;
+  }
+
+  .sh-table-wrap .sh-ops-table thead {
+    display: none;
+  }
+
+  .sh-table-wrap .sh-ops-table,
+  .sh-table-wrap .sh-ops-table tbody,
+  .sh-table-wrap .sh-ops-table tr,
+  .sh-table-wrap .sh-ops-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .sh-table-wrap .sh-ops-table tr {
+    border: 1px solid var(--sh-ui-line);
+    border-radius: 8px;
+    margin: 0 0 12px;
+    overflow: hidden;
+    background: #fff;
+  }
+
+  .sh-table-wrap .sh-ops-table td {
+    border: 0 !important;
+    border-bottom: 1px solid rgba(154, 128, 94, 0.16) !important;
+    padding: 10px 12px !important;
+  }
+
+  .sh-table-wrap .sh-ops-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 5px;
+    color: var(--sh-text-muted);
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .sh-table-wrap .sh-ops-table td:last-child {
+    border-bottom: 0 !important;
+  }
+
+  .sh-table-wrap .sh-ops-table td[data-label*="Update"] > div,
+  .sh-table-wrap .sh-ops-table td[data-label*="Action"] > div {
+    width: 100%;
+  }
+
+  .sh-table-wrap .sh-ops-table td[data-label*="Update"] form,
+  .sh-table-wrap .sh-ops-table td[data-label*="Action"] form {
+    display: flex !important;
+    width: 100%;
+  }
+
+  .sh-table-wrap .sh-ops-table td[data-label*="Update"] select {
+    flex: 1 1 150px;
+    min-width: 0 !important;
+  }
+}
+
+@media (max-width: 820px) {
+  .sh-automation-page .d-none.d-md-block {
+    display: none !important;
+  }
+
+  .sh-automation-page .d-md-none {
+    display: flex !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .sh-content-body {
+    padding-inline: 12px;
+  }
+
+  .sh-masthead {
+    height: 64px;
+    padding-inline: 10px;
+  }
+
+  .sh-property-name {
+    max-width: 138px;
+    font-size: 0.94rem;
+  }
+
+  .sh-business-clock-row {
+    font-size: 0.69rem;
+  }
+
+  .sh-omni-search-btn span,
+  .sh-omni-search-kbd,
+  .sh-role-tag,
+  .sh-greeting-salutation {
+    display: none;
+  }
+
+  .sh-omni-search-btn {
+    width: 42px;
+    min-width: 42px;
+    max-width: 42px;
+    flex: 0 0 42px;
+    padding-inline: 0;
+    justify-content: center;
+  }
+
+  .sh-masthead-right {
+    gap: 4px;
+  }
+
+  .sh-notification-popover {
+    position: fixed !important;
+    top: 68px !important;
+    left: 10px !important;
+    right: 10px !important;
+    width: auto !important;
+    max-width: none !important;
+  }
+
+  .sh-user-greeting-btn {
+    width: 42px;
+    min-width: 42px;
+    padding: 0 !important;
+  }
+
+  .sh-greeting-text-block,
+  .sh-greeting-chevron {
+    display: none !important;
+  }
+
+  .sh-profile-popover {
+    position: fixed !important;
+    top: 68px !important;
+    left: 10px !important;
+    right: 10px !important;
+    width: auto !important;
+    max-width: none !important;
+  }
+
+  .sh-page-header,
+  .sh-ops-header,
+  .sh-fo-header,
+  .sh-mob-header,
+  .sh-menu-header,
+  .sh-finance-header {
+    align-items: stretch;
+  }
+
+  .sh-action-row,
+  .sh-toolbar,
+  .sh-ops-filter-bar,
+  .sh-filter-bar,
+  .sh-fo-toolbar,
+  .sh-mob-toolbar,
+  .sh-menu-toolbar,
+  .sh-finance-toolbar {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .sh-action-row .btn,
+  .sh-action-row a,
+  .sh-toolbar .btn,
+  .sh-toolbar a,
+  .sh-ops-filter-bar .btn,
+  .sh-fo-toolbar .btn {
+    width: 100%;
+  }
+
+  .modal-dialog {
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px);
+    margin: 8px;
+  }
+
+  .sh-fo-drawer,
+  .sh-side-drawer {
+    width: calc(100vw - 12px) !important;
+    max-width: calc(100vw - 12px) !important;
+  }
+
+  .sh-res-table {
+    min-width: 0 !important;
+  }
+
+  .sh-automation-page table {
+    min-width: 640px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-live-pulse-dot {
+    animation: none !important;
+  }
+}
+
+/* Phase 5B department acceptance guardrails. These rules only constrain
+   existing controls so dense operational pages do not clip at laptop widths. */
+.sh-kds-drawer:not(.active),
+.sh-kds-drawer-backdrop:not(.active),
+.sh-fin-modal-overlay:not(.active),
+.sh-drawer-backdrop:not(.active) {
+  pointer-events: none;
+}
+
+.sh-drawer-close-btn,
+.btn-close,
+.close,
+#shDrawerClose {
+  flex: 0 0 auto;
+  min-width: 32px;
+  max-width: 44px;
+  min-height: 32px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.sh-fin-nav-tabs,
+.nav.nav-pills.flex-nowrap,
+#tableServiceCatalog {
+  max-width: 100%;
+}
+
+.sh-fin-nav-tabs,
+.nav.nav-pills.flex-nowrap {
+  scrollbar-width: thin;
+  scroll-padding-inline: 12px;
+}
+
+.sh-fin-tab-link,
+.nav.nav-pills.flex-nowrap .nav-link {
+  min-width: max-content;
+}
+
+.sh-fin-table td:last-child,
+#tableServiceCatalog td:last-child {
+  min-width: 140px;
+}
+
+.sh-fin-table td:last-child .btn,
+.sh-fin-table td:last-child .sh-fin-btn,
+#tableServiceCatalog td:last-child .btn,
+#tableServiceCatalog td:last-child button {
+  white-space: normal;
+  max-width: 100%;
+}
+
+#tableServiceCatalog td:last-child .btn-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+@media (max-width: 1440px) {
+  .sh-finance-workspace {
+    padding-inline: clamp(12px, 1.5vw, 24px);
+  }
+
+  .sh-fin-tab-link {
+    padding-inline: 1rem;
+  }
+
+  .sh-fin-table td,
+  .sh-fin-table th {
+    padding-inline: 0.85rem;
+  }
+
+  .nav.nav-pills.nav-fill.flex-nowrap {
+    flex-wrap: wrap !important;
+    overflow-x: visible !important;
+    white-space: normal !important;
+  }
+
+  .nav.nav-pills.nav-fill.flex-nowrap .nav-item {
+    flex: 1 1 156px;
+  }
+
+  .nav.nav-pills.nav-fill.flex-nowrap .nav-link {
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+    text-align: center;
+  }
+}

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff3e8"/>
+      <stop offset="1" stop-color="#d49050"/>
+    </linearGradient>
+    <radialGradient id="plate" cx="50%" cy="44%" r="50%">
+      <stop offset="0" stop-color="#fffef8"/>
+      <stop offset=".65" stop-color="#fef2e0"/>
+      <stop offset="1" stop-color="#d8b878"/>
+    </radialGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="20" stdDeviation="26" flood-color="#2a0804" flood-opacity=".22"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 622 C300 578 680 648 1200 604 L1200 750 L0 750 Z" fill="#1a0802" opacity=".10"/>
+  <circle cx="600" cy="345" r="228" fill="url(#plate)" stroke="#fdfaf2" stroke-width="16" filter="url(#shadow)"/>
+  <!-- makhani gravy pool — rich red-orange -->
+  <ellipse cx="600" cy="368" rx="178" ry="118" fill="#8a2010" opacity=".92"/>
+  <ellipse cx="598" cy="354" rx="168" ry="108" fill="#a83020"/>
+  <ellipse cx="596" cy="342" rx="150" ry="94" fill="#c44030"/>
+  <!-- cream swirl on top -->
+  <path d="M540 318 C560 298 640 298 660 318 C680 338 680 358 660 368 C640 378 560 378 540 368 C520 358 520 338 540 318" fill="none" stroke="#fffaf4" stroke-width="8" opacity=".75"/>
+  <path d="M568 310 C585 302 615 302 632 310 C650 318 654 338 640 350" fill="none" stroke="#fffaf4" stroke-width="5" opacity=".5"/>
+  <!-- chicken pieces -->
+  <ellipse cx="550" cy="345" rx="38" ry="26" fill="#7a1808"/>
+  <ellipse cx="550" cy="338" rx="30" ry="20" fill="#9a2414"/>
+  <ellipse cx="646" cy="345" rx="38" ry="26" fill="#7a1808"/>
+  <ellipse cx="646" cy="338" rx="30" ry="20" fill="#9a2414"/>
+  <ellipse cx="598" cy="325" rx="34" ry="22" fill="#7a1808"/>
+  <ellipse cx="598" cy="318" rx="26" ry="16" fill="#9a2414"/>
+  <!-- kasuri methi -->
+  <circle cx="578" cy="300" r="5" fill="#4a7830" opacity=".75"/>
+  <circle cx="618" cy="296" r="4" fill="#4a7830" opacity=".7"/>
+  <circle cx="556" cy="308" r="3.5" fill="#4a7830" opacity=".65"/>
+  <!-- cream drop -->
+  <circle cx="598" cy="310" r="12" fill="#fff8f0" opacity=".75"/>
+  <circle cx="598" cy="308" r="8" fill="#fffcf8"/>
+  <text x="600" y="636" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="52" fill="#3a1808">Murgh Makhani</text>
+  <text x="600" y="688" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#7a4020">PALACE KITCHEN</text>
+</svg>

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8f8f4"/>
+      <stop offset="1" stop-color="#c8c8a8"/>
+    </linearGradient>
+    <linearGradient id="wine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f0f0e0"/>
+      <stop offset="1" stop-color="#d8d8c0"/>
+    </linearGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#1a1a08" flood-opacity=".18"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 618 C300 572 680 642 1200 598 L1200 750 L0 750 Z" fill="#1a1a08" opacity=".08"/>
+  <!-- champagne flute -->
+  <!-- flute bowl -->
+  <path d="M574 254 C560 270 556 320 558 374 L642 374 C644 320 640 270 626 254 Z" fill="#f4f8e8" opacity=".3"/>
+  <path d="M578 254 C566 268 562 318 564 370 L636 370 C638 318 634 268 622 254 Z" fill="url(#wine)" opacity=".8"/>
+  <!-- bubbles rising in flute -->
+  <circle cx="592" cy="340" r="3" fill="#ffffff" opacity=".5"/>
+  <circle cx="600" cy="322" r="2.5" fill="#ffffff" opacity=".45"/>
+  <circle cx="610" cy="310" r="3" fill="#ffffff" opacity=".5"/>
+  <circle cx="598" cy="294" r="2" fill="#ffffff" opacity=".4"/>
+  <circle cx="606" cy="278" r="2.5" fill="#ffffff" opacity=".45"/>
+  <circle cx="592" cy="260" r="2" fill="#ffffff" opacity=".4"/>
+  <!-- foam at top -->
+  <ellipse cx="600" cy="254" rx="24" ry="8" fill="#ffffff" opacity=".7"/>
+  <ellipse cx="600" cy="250" rx="20" ry="6" fill="#fffff8"/>
+  <!-- flute stem -->
+  <rect x="596" y="374" width="8" height="56" rx="4" fill="#e8e8d8" opacity=".8"/>
+  <!-- flute base -->
+  <ellipse cx="600" cy="430" rx="40" ry="10" fill="#d8d8c0" opacity=".85" filter="url(#shadow)"/>
+  <ellipse cx="600" cy="427" rx="36" ry="8" fill="#e0e0c8"/>
+  <!-- bubbles rising from bottom -->
+  <path d="M600 370 L600 266" stroke="#f0f0d8" stroke-width="1.5" stroke-dasharray="4,6" opacity=".5"/>
+  <!-- glass highlight -->
+  <path d="M566 268 L566 364" stroke="#ffffff" stroke-width="4" opacity=".25"/>
+  <!-- Sula branding - label on glass -->
+  <rect x="578" y="298" width="44" height="34" rx="3" fill="#ffffff" opacity=".7"/>
+  <text x="600" y="314" text-anchor="middle" font-family="Georgia, serif" font-size="10" fill="#5a4a20">SULA</text>
+  <text x="600" y="326" text-anchor="middle" font-family="Georgia, serif" font-size="9" fill="#5a4a20">BRUT</text>
+  <!-- grape bunch decoration -->
+  <circle cx="456" cy="350" r="12" fill="#7a3a8a" opacity=".85"/>
+  <circle cx="472" cy="342" r="12" fill="#8a4a9a" opacity=".85"/>
+  <circle cx="464" cy="362" r="12" fill="#7a3a8a" opacity=".85"/>
+  <circle cx="480" cy="354" r="12" fill="#8a4a9a" opacity=".85"/>
+  <circle cx="464" cy="330" r="10" fill="#9a5aaa" opacity=".8"/>
+  <path d="M470 326 C472 312 476 304 480 296" stroke="#5a4a28" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <ellipse cx="486" cy="294" rx="10" ry="8" fill="#6a7a2a" opacity=".75" transform="rotate(-15 486 294)"/>
+  <text x="600" y="628" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="46" fill="#3a3018">Sula Brut Sparkling Wine</text>
+  <text x="600" y="680" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#6a5828">BAR &amp; BEVERAGE</text>
+</svg>

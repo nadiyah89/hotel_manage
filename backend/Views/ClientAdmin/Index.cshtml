@@ -1,0 +1,1100 @@
+@model IReadOnlyList<Dotnetdashboard.Models.ApplicationUsers>
+@using Dotnetdashboard.Domain.Tenancy
+@using Dotnetdashboard.ViewModels.Tenancy
+@{
+    Layout = "_AdminLayout";
+    var tenant = ViewBag.Tenant as Tenant;
+    var properties = ViewBag.Properties as IReadOnlyList<HotelProperty> ?? Array.Empty<HotelProperty>();
+    var memberships = ViewBag.Memberships as IReadOnlyList<UserPropertyAccess> ?? Array.Empty<UserPropertyAccess>();
+    var staffItems = ViewBag.StaffItems as IReadOnlyList<StaffMemberItemViewModel> ?? Array.Empty<StaffMemberItemViewModel>();
+    var summary = ViewBag.Summary as StaffAdminDashboardSummary ?? new StaffAdminDashboardSummary();
+    var matrix = ViewBag.StaffMatrix as IReadOnlyList<StaffMatrixRow> ?? Array.Empty<StaffMatrixRow>();
+    var roleCatalog = ViewBag.RoleCatalog as IReadOnlyList<string> ?? Array.Empty<string>();
+
+    var currentSearch = ViewBag.Search as string ?? "";
+    var currentRole = ViewBag.RoleFilter as string ?? "All";
+    var currentProperty = (int)(ViewBag.PropertyFilter ?? 0);
+    var currentStatus = ViewBag.StatusFilter as string ?? "All";
+
+    ViewData["Title"] = $"Staff Administration — {tenant?.Name ?? "Tenant"}";
+}
+
+<style>
+    .client-admin-shell {
+        padding: 14px 18px;
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+        color: #2d211c;
+    }
+
+    .client-admin-hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) minmax(280px, .6fr);
+        gap: 12px;
+        align-items: stretch;
+    }
+
+    .client-admin-card {
+        min-width: 0;
+        background: #ffffff;
+        border: 1px solid var(--sh-bg-subtle, #ede6dc);
+        border-radius: 8px;
+        box-shadow: 0 1px 4px rgba(40, 32, 24, 0.03);
+    }
+
+    .client-admin-hero-main {
+        padding: 14px 18px;
+        color: #fffaf2;
+        background: linear-gradient(135deg, #4d0716 0%, #2b1216 100%);
+        border-radius: 8px;
+    }
+
+    .client-admin-eyebrow {
+        margin: 0 0 4px;
+        color: #d6ba83;
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+    }
+
+    .client-admin-title {
+        margin: 0 0 6px;
+        max-width: 900px;
+        font-family: 'Playfair Display', Georgia, serif;
+        font-size: 1.35rem;
+        font-weight: 700;
+        line-height: 1.25;
+        letter-spacing: -0.01em;
+        color: #ffffff;
+    }
+
+    .client-admin-lede {
+        margin: 0;
+        max-width: 820px;
+        color: rgba(255, 250, 242, .85);
+        font-size: 0.82rem;
+        line-height: 1.45;
+    }
+
+    .client-admin-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+    }
+
+    .client-btn-primary,
+    .client-btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 36px;
+        padding: 0 14px;
+        border-radius: 6px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .client-btn-primary {
+        border: 1px solid #7b0920;
+        background: #7b0920;
+        color: #fff;
+    }
+
+    .client-btn-primary:hover {
+        color: #fff;
+        background: #5e0718;
+    }
+
+    .client-btn-secondary {
+        border: 1px solid rgba(255, 255, 255, .32);
+        background: rgba(255, 255, 255, .12);
+        color: #fffaf2;
+    }
+
+    .client-admin-side {
+        padding: 14px 16px;
+        display: grid;
+        gap: 8px;
+    }
+
+    .client-health-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 8px 0;
+        border-bottom: 1px solid rgba(115, 20, 37, .08);
+    }
+
+    .client-health-row:last-child {
+        border-bottom: 0;
+    }
+
+    .client-health-row span {
+        color: #85756a;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: .06em;
+        text-transform: uppercase;
+    }
+
+    .client-health-row strong {
+        color: #69091d;
+        font-size: 1.1rem;
+        font-family: 'Playfair Display', Georgia, serif;
+    }
+
+    .client-admin-stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .client-stat {
+        min-height: 76px;
+        padding: 12px 14px;
+    }
+
+    .client-stat-label {
+        color: #83746a;
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: .06em;
+        text-transform: uppercase;
+    }
+
+    .client-stat-value {
+        margin-top: 4px;
+        color: #68091c;
+        font-family: 'Playfair Display', Georgia, serif;
+        font-size: 1.45rem;
+        font-weight: 700;
+        line-height: 1.15;
+    }
+
+    .client-stat-note {
+        margin-top: 4px;
+        color: #81746d;
+        font-size: 0.73rem;
+    }
+
+    .client-warning {
+        padding: 12px 16px;
+        border-left: 4px solid #b66a10;
+        background: #fff4cf;
+    }
+
+    .client-toolbar {
+        padding: 16px;
+    }
+
+    .client-toolbar .form-control,
+    .client-toolbar .form-select {
+        min-height: 42px;
+        border-color: rgba(113, 83, 63, .18);
+        border-radius: 7px;
+    }
+
+    .client-section-header {
+        padding: 17px 18px;
+        border-bottom: 1px solid rgba(115, 20, 37, .1);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .client-section-header h2 {
+        margin: 0;
+        color: #3c2921;
+        font-size: 18px;
+        font-weight: 900;
+    }
+
+    .client-pill {
+        border: 1px solid rgba(115, 20, 37, .12);
+        border-radius: 999px;
+        padding: 6px 10px;
+        color: #7b6b61;
+        background: #fbf6ee;
+        font-size: 12px;
+        font-weight: 900;
+    }
+
+    .client-empty-state {
+        padding: 30px;
+        display: grid;
+        grid-template-columns: 58px minmax(0, 1fr) auto;
+        gap: 18px;
+        align-items: center;
+        background: linear-gradient(135deg, #fffaf3, #f8efe3);
+    }
+
+    .client-empty-icon {
+        width: 58px;
+        height: 58px;
+        border-radius: 8px;
+        display: grid;
+        place-items: center;
+        background: #7b0920;
+        color: #fff;
+        font-size: 22px;
+    }
+
+    .client-empty-state h3 {
+        margin: 0 0 6px;
+        font-size: 22px;
+        color: #3b2922;
+    }
+
+    .client-empty-state p {
+        margin: 0;
+        color: #7b6d64;
+        line-height: 1.5;
+    }
+
+    .client-admin-table {
+        margin: 0;
+    }
+
+    #staff-directory { scroll-margin-top: 80px; }
+
+    #tbl-staff-directory {
+        min-width: 1100px;
+    }
+
+    #tbl-staff-directory th:last-child,
+    #tbl-staff-directory td:last-child {
+        position: sticky;
+        right: 0;
+        z-index: 1;
+        min-width: 220px;
+        background: #fff;
+        box-shadow: -6px 0 12px -10px rgba(40, 25, 20, .25);
+    }
+
+    #tbl-staff-directory th:last-child {
+        z-index: 2;
+        background: #fbf6ee;
+    }
+
+    .client-staff-actions {
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 4px;
+        white-space: nowrap;
+    }
+
+    .client-staff-actions .btn {
+        display: inline-grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border-radius: 6px;
+    }
+
+    .client-admin-table thead th {
+        border-bottom: 1px solid rgba(115, 20, 37, .12);
+        background: #fbf6ee;
+        color: #817267;
+        font-size: 12px;
+        font-weight: 900;
+        letter-spacing: .06em;
+        text-transform: uppercase;
+    }
+
+    .client-admin-table td {
+        border-color: rgba(115, 20, 37, .08);
+        vertical-align: middle;
+    }
+
+    .client-admin-modal .modal-content {
+        border: 1px solid rgba(115, 20, 37, .14);
+        border-radius: 8px;
+        overflow: hidden;
+        max-height: calc(100vh - 36px);
+    }
+
+    .client-admin-modal .modal-content > form,
+    .client-admin-modal .modal-content {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .client-admin-modal .modal-content > form {
+        min-height: 0;
+    }
+
+    .client-admin-modal .modal-body {
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    .client-admin-modal .modal-header {
+        background: #fbf6ee;
+        border-bottom-color: rgba(115, 20, 37, .12);
+    }
+
+    @@media (max-width: 1180px) {
+        .client-admin-hero,
+        .client-empty-state {
+            grid-template-columns: 1fr;
+        }
+
+        .client-admin-stats {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 640px) {
+        #tbl-staff-directory th:last-child,
+        #tbl-staff-directory td:last-child {
+            position: static;
+        }
+
+        .client-admin-shell {
+            padding: 18px;
+        }
+
+        .client-admin-hero-main,
+        .client-admin-side {
+            padding: 22px;
+        }
+
+        .client-admin-stats {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<section class="client-admin-shell">
+    <!-- Header -->
+    <div class="client-admin-hero">
+        <div class="client-admin-card client-admin-hero-main">
+            <p class="client-admin-eyebrow">Hotel Group Administration &bull; Tenant #@tenant?.Id</p>
+            <h1 class="client-admin-title">@(tenant?.Name ?? "Hotel Group") staff command.</h1>
+            <p class="client-admin-lede">
+                Manage employee accounts, roles, property memberships and access status from one operational workspace.
+                Every change remains tenant-bound and audit-ready.
+            </p>
+            <div class="client-admin-actions">
+                <button type="button" class="client-btn-primary" data-toggle="modal" data-target="#modalAddStaff" id="btn-open-add-staff">
+                    <i class="fa fa-user-plus" aria-hidden="true"></i> Add Staff Member
+                </button>
+                <a href="#panel-staff-matrix" class="client-btn-secondary" id="btn-scroll-matrix">
+                    <i class="fa fa-th" aria-hidden="true"></i> Coverage Matrix
+                </a>
+                @if (properties.Count > 0)
+                {
+                    <a asp-controller="PropertySetup" asp-action="Index" asp-route-propertyId="@properties[0].Id" class="client-btn-secondary">
+                        <i class="fa fa-magic" aria-hidden="true"></i> Property Setup
+                    </a>
+                }
+            </div>
+        </div>
+        <aside class="client-admin-card client-admin-side" aria-label="Client administration readiness">
+            <div class="client-health-row"><span>Tenant code</span><strong>@tenant?.TenantCode</strong></div>
+            <div class="client-health-row"><span>Portfolio</span><strong>@summary.TotalProperties hotel(s)</strong></div>
+            <div class="client-health-row"><span>Staff readiness</span><strong>@(summary.StaffingWarnings.Count == 0 ? "Ready" : $"{summary.StaffingWarnings.Count} advisory")</strong></div>
+            <div class="client-health-row"><span>Active staff</span><strong>@summary.ActiveStaff / @summary.TotalStaff</strong></div>
+        </aside>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
+            <i class="fa fa-check-circle me-1" aria-hidden="true"></i> @TempData["SuccessMessage"]
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+            <i class="fa fa-exclamation-triangle me-1" aria-hidden="true"></i> @TempData["ErrorMessage"]
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+        </div>
+    }
+
+    <!-- Staff Readiness Warnings -->
+    @if (summary.StaffingWarnings.Count > 0)
+    {
+        <div class="client-admin-card client-warning" role="alert">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <i class="fa fa-exclamation-circle" aria-hidden="true"></i>
+                <strong class="text-dark">Staffing &amp; Coverage Advisories (@summary.StaffingWarnings.Count)</strong>
+            </div>
+            <ul class="mb-0 ps-3 small">
+                @foreach (var warning in summary.StaffingWarnings)
+                {
+                    <li>@warning</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <!-- Quick Stats Cards -->
+    <div class="client-admin-stats">
+        <div class="client-admin-card client-stat">
+            <div class="client-stat-label">Total Staff Accounts</div>
+            <div class="client-stat-value" id="stat-total-staff">@summary.TotalStaff</div>
+            <div class="client-stat-note">Tenant: @tenant?.TenantCode</div>
+        </div>
+        <div class="client-admin-card client-stat">
+            <div class="client-stat-label">Active Staff</div>
+            <div class="client-stat-value" id="stat-active-staff">@summary.ActiveStaff</div>
+            <div class="client-stat-note">@summary.InactiveStaff deactivated account(s)</div>
+        </div>
+        <div class="client-admin-card client-stat">
+            <div class="client-stat-label">Properties in Portfolio</div>
+            <div class="client-stat-value" id="stat-total-properties">@summary.TotalProperties</div>
+            <div class="client-stat-note">Multi-property ready</div>
+        </div>
+        <div class="client-admin-card client-stat">
+            <div class="client-stat-label">Unassigned Staff</div>
+            <div class="client-stat-value" id="stat-unassigned-staff">@summary.UnassignedStaffCount</div>
+            <div class="client-stat-note">Need hotel allocations</div>
+        </div>
+    </div>
+
+    <!-- Role Distribution Bar -->
+    <div class="client-admin-card client-toolbar">
+        <div class="client-stat-label mb-2">Team Role Distribution</div>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            @foreach (var kvp in summary.RoleDistribution.OrderByDescending(x => x.Value))
+            {
+                <span class="client-pill">
+                    <strong>@kvp.Key:</strong> @kvp.Value
+                </span>
+            }
+            @if (summary.RoleDistribution.Count == 0)
+            {
+                <span class="text-muted small">No roles currently allocated.</span>
+            }
+        </div>
+    </div>
+
+    @if (summary.TotalStaff == 0)
+    {
+        <div class="client-admin-card client-empty-state">
+            <div class="client-empty-icon"><i class="fa fa-users" aria-hidden="true"></i></div>
+            <div>
+                <h3>Start by adding the first hotel staff member.</h3>
+                <p>
+                    Create a Front Desk, Housekeeping, F&amp;B, Manager or Client Admin account and assign it to
+                    @((properties.FirstOrDefault()?.Name) ?? "a hotel property"). This will clear the staffing advisory.
+                </p>
+            </div>
+            <button type="button" class="client-btn-primary" data-toggle="modal" data-target="#modalAddStaff">
+                <i class="fa fa-user-plus" aria-hidden="true"></i> Add Staff
+            </button>
+        </div>
+    }
+
+    <!-- Search & Filter Controls -->
+    <div class="client-admin-card client-toolbar">
+        <form method="get" asp-action="Index" class="row g-2 align-items-center" id="form-staff-filters">
+            <input type="hidden" name="section" value="staff" />
+            <div class="col-md-4">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="fa fa-search"></i></span>
+                    <input type="text" name="search" class="form-control" placeholder="Search by name, email, or username..." value="@currentSearch" id="filter-search-input" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select name="role" class="form-select form-select-sm" onchange="this.form.submit()" id="filter-role-select">
+                    <option value="All" selected="@(currentRole == "All")">All Roles</option>
+                    @foreach (var r in roleCatalog)
+                    {
+                        <option value="@r" selected="@(currentRole == r)">@r</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="propertyId" class="form-select form-select-sm" onchange="this.form.submit()" id="filter-property-select">
+                    <option value="0" selected="@(currentProperty == 0)">All Hotels</option>
+                    @foreach (var p in properties)
+                    {
+                        <option value="@p.Id" selected="@(currentProperty == p.Id)">@p.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="status" class="form-select form-select-sm" onchange="this.form.submit()" id="filter-status-select">
+                    <option value="All" selected="@(currentStatus == "All")">All Status</option>
+                    <option value="Active" selected="@(currentStatus == "Active")">Active Only</option>
+                    <option value="Inactive" selected="@(currentStatus == "Inactive")">Inactive Only</option>
+                </select>
+            </div>
+        </form>
+    </div>
+
+    <!-- Staff Directory Table -->
+    <div class="client-admin-card" id="staff-directory">
+        <div class="client-section-header">
+            <h2>Hotel Staff Directory (@staffItems.Count)</h2>
+            <span class="client-pill">Showing @staffItems.Count of @summary.TotalStaff</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle table-hover client-admin-table" id="tbl-staff-directory">
+                <thead class="table-light">
+                    <tr>
+                        <th>Staff Member</th>
+                        <th>Email &bull; Login</th>
+                        <th>Identity Role(s)</th>
+                        <th>Assigned Properties</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @if (staffItems.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-muted">
+                            <strong>No staff members match this view.</strong>
+                            <div class="small text-muted mt-1">Use Add Staff Member or clear filters to build the team directory.</div>
+                        </td>
+                    </tr>
+                }
+                @foreach (var staff in staffItems)
+                {
+                    var isCurrentCaller = User.Identity?.Name == staff.UserName || User.Identity?.Name == staff.Email;
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="rounded-circle bg-light border d-flex align-items-center justify-content-center text-primary fw-bold" style="width:36px;height:36px;font-size:0.85rem;">
+                                    @(staff.Name.Length > 0 ? staff.Name[0].ToString().ToUpper() : "U")
+                                </div>
+                                <div>
+                                    <strong class="d-block text-dark">@staff.Name</strong>
+                                    <small class="text-muted">
+                                        ID: @staff.Id[..Math.Min(8, staff.Id.Length)]...
+                                        @if (staff.CreatedAt.HasValue)
+                                        {
+                                            <span>&bull; Registered: @staff.CreatedAt.Value.ToString("dd-MMM-yyyy")</span>
+                                        }
+                                    </small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div>@staff.Email</div>
+                            <small class="text-muted">Username: @staff.UserName</small>
+                        </td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-1">
+                                @if (staff.Roles.Count == 0)
+                                {
+                                    <span class="badge bg-secondary">Staff</span>
+                                }
+                                else
+                                {
+                                    foreach (var r in staff.Roles)
+                                    {
+                                        var badgeClass = r switch
+                                        {
+                                            "ClientAdmin" => "bg-dark text-white",
+                                            "PropertyManager" or "Manager" => "bg-primary text-white",
+                                            "FrontDesk" => "bg-info text-dark",
+                                            "Housekeeping" => "bg-warning text-dark",
+                                            "KitchenChef" => "bg-danger text-white",
+                                            "FnbService" => "bg-success text-white",
+                                            "Accounts" => "bg-secondary text-white",
+                                            _ => "bg-light text-dark border"
+                                        };
+                                        <span class="badge @badgeClass">@r</span>
+                                    }
+                                }
+                            </div>
+                        </td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-1">
+                                @if (staff.Memberships.Count == 0)
+                                {
+                                    <span class="badge bg-light text-danger border">None Assigned</span>
+                                }
+                                else
+                                {
+                                    foreach (var m in staff.Memberships)
+                                    {
+                                        <span class="badge @(m.IsActive ? "bg-light text-dark border" : "bg-light text-muted border text-decoration-line-through")" title="@m.PropertyName (@m.AccessRole)">
+                                            @m.PropertyName &bull; <strong>@m.AccessRole</strong>
+                                        </span>
+                                    }
+                                }
+                            </div>
+                        </td>
+                        <td>
+                            @if (staff.IsActive)
+                            {
+                                <span class="badge bg-success text-white"><i class="fa fa-check-circle me-1"></i>Active</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger text-white"><i class="fa fa-ban me-1"></i>Inactive</span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            <div class="client-staff-actions">
+                                <button type="button" class="btn btn-outline-secondary" onclick="openEditStaffModal(this)" data-user-id="@staff.Id" data-name="@staff.Name" data-phone="@staff.PhoneNumber" title="Edit Staff Details" aria-label="Edit details for @staff.Name">
+                                    <i class="fa fa-pencil"></i>
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary" onclick="openAssignRolesModal(this)" data-user-id="@staff.Id" data-name="@staff.Name" data-roles="@System.Text.Json.JsonSerializer.Serialize(staff.Roles)" title="Manage Roles" aria-label="Manage roles for @staff.Name">
+                                    <i class="fa fa-id-badge"></i>
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary" onclick="openManagePropertiesModal(this)" data-user-id="@staff.Id" data-name="@staff.Name" data-memberships="@System.Text.Json.JsonSerializer.Serialize(staff.Memberships)" title="Manage Property Memberships" aria-label="Manage hotel access for @staff.Name">
+                                    <i class="fa fa-building-o"></i>
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary" onclick="openResetPasswordModal(this)" data-user-id="@staff.Id" data-email="@staff.Email" title="Reset Password" aria-label="Reset password for @staff.Name">
+                                    <i class="fa fa-key"></i>
+                                </button>
+                                @if (!isCurrentCaller)
+                                {
+                                    <form asp-action="ToggleStatus" method="post" class="d-inline" data-confirm="@(staff.IsActive ? "Deactivate" : "Activate") @staff.Name?" onsubmit="return confirm(this.dataset.confirm);">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="userId" value="@staff.Id" />
+                                        <input type="hidden" name="activate" value="@(staff.IsActive ? "false" : "true")" />
+                                        <button type="submit" class="btn btn-outline-@(staff.IsActive ? "danger" : "success")" title="@(staff.IsActive ? "Deactivate Account" : "Activate Account")" aria-label="@(staff.IsActive ? "Deactivate" : "Activate") @staff.Name">
+                                            <i class="fa @(staff.IsActive ? "fa-user-times" : "fa-user-check")"></i>
+                                        </button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Staff-Property Coverage Matrix -->
+    <div class="client-admin-card" id="panel-staff-matrix">
+        <div class="client-section-header">
+            <h2>Staff &times; Property Coverage Matrix</h2>
+            <span class="client-pill">@matrix.Count Staff &bull; @properties.Count Properties</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle table-bordered client-admin-table" id="tbl-coverage-matrix">
+                <thead>
+                    <tr>
+                        <th style="min-width: 200px;">Staff Member</th>
+                        <th style="min-width: 140px;">Primary Role</th>
+                        @foreach (var p in properties)
+                        {
+                            <th class="text-center" style="min-width: 160px;">
+                                <div>@p.Name</div>
+                                <code class="small text-muted">@p.PropertyCode</code>
+                            </th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                @if (matrix.Count == 0)
+                {
+                    <tr>
+                        <td colspan="@(properties.Count + 2)" class="text-center py-3 text-muted">
+                            <strong>No coverage matrix yet.</strong>
+                            <div class="small text-muted mt-1">Add staff and assign properties to see operational coverage.</div>
+                        </td>
+                    </tr>
+                }
+                @foreach (var row in matrix)
+                {
+                    <tr class="@(row.IsActive ? "" : "opacity-50 bg-light")">
+                        <td>
+                            <strong>@row.StaffName</strong>
+                            <div class="small text-muted">@row.Email</div>
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark border">@row.PrimaryRole</span>
+                        </td>
+                        @foreach (var p in properties)
+                        {
+                            row.PropertyAccess.TryGetValue(p.Id, out var accessRole);
+                            <td class="text-center">
+                                @if (!string.IsNullOrEmpty(accessRole))
+                                {
+                                    <span class="badge bg-primary text-white">@accessRole</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">&mdash;</span>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Authorized Properties Overview (Preserved Table for Test Compatibility) -->
+    <div class="client-admin-card">
+        <div class="client-section-header">
+            <h2>Authorized Properties (@properties.Count)</h2>
+            <span class="client-pill">Setup and staffing</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle table-hover client-admin-table" id="tbl-client-properties">
+                <thead>
+                    <tr>
+                        <th>Property</th>
+                        <th>Property Code</th>
+                        <th>Status</th>
+                        <th>Assigned Staff</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @if (properties.Count == 0)
+                {
+                    <tr>
+                        <td colspan="5" class="text-center py-3 text-muted">
+                            <strong>No properties configured for this hotel group yet.</strong>
+                        </td>
+                    </tr>
+                }
+                @foreach (var prop in properties)
+                {
+                    var staffCount = memberships.Count(m => m.PropertyId == prop.Id && m.IsActive);
+                    <tr>
+                        <td><strong>@prop.Name</strong></td>
+                        <td><code class="px-2 py-1 bg-light border rounded">@prop.PropertyCode</code></td>
+                        <td><span class="badge @(prop.Status == TenantStatus.Active ? "bg-success text-white" : "bg-warning text-dark")">@prop.Status</span></td>
+                        <td><span class="badge bg-light text-dark border">@staffCount user(s)</span></td>
+                        <td class="text-end">
+                            <a asp-controller="PropertySetup" asp-action="Index" asp-route-propertyId="@prop.Id" class="btn btn-sm btn-outline-primary" id="btn-client-wizard-@prop.PropertyCode">
+                                <i class="fa fa-magic me-1"></i> Setup Wizard
+                            </a>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</section>
+
+<!-- MODAL 1: ADD STAFF MEMBER -->
+<div class="modal fade client-admin-modal" id="modalAddStaff" tabindex="-1" aria-labelledby="modalAddStaffLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form asp-action="CreateStaff" method="post" id="form-modal-add-staff">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalAddStaffLabel"><i class="fa fa-user-plus me-2 text-primary"></i>Add Hotel Staff Member</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Full Name <span class="text-danger">*</span></label>
+                            <input name="Name" class="form-control" placeholder="e.g. Vikramaditya Sharma" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Email Address <span class="text-danger">*</span></label>
+                            <input name="Email" type="email" class="form-control" placeholder="e.g. staff@hotel.local" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Phone Number</label>
+                            <input name="PhoneNumber" class="form-control" placeholder="+91 98765 43210" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Initial Password</label>
+                            <input name="Password" type="password" class="form-control" placeholder="Set an initial password" required autocomplete="new-password" />
+                        </div>
+
+                        <!-- Roles Selection -->
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold d-block">Authorized Role(s) <span class="text-danger">*</span></label>
+                            <div class="sh-role-pill-grid" style="max-height: 140px; overflow-y: auto;">
+                                @foreach (var r in roleCatalog)
+                                {
+                                    <label class="sh-role-pill @(r == "FrontDesk" ? "selected" : "")" for="chk-role-@r">
+                                        <input type="checkbox" name="Roles" value="@r" id="chk-role-@r" @(r == "FrontDesk" ? "checked" : "") onchange="this.parentElement.classList.toggle('selected', this.checked)" />
+                                        <span>@r</span>
+                                    </label>
+                                }
+                            </div>
+                        </div>
+
+                        <!-- Property Allocations -->
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold d-block">Hotel Property Allocations <span class="text-danger">*</span></label>
+                            <div class="sh-role-pill-grid">
+                                @foreach (var p in properties)
+                                {
+                                    <label class="sh-role-pill selected" for="chk-prop-@p.Id">
+                                        <input type="checkbox" name="PropertyIds" value="@p.Id" id="chk-prop-@p.Id" checked onchange="this.parentElement.classList.toggle('selected', this.checked)" />
+                                        <span>@p.Name (<strong>@p.PropertyCode</strong>)</span>
+                                    </label>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Access Level</label>
+                            <select name="AccessRole" class="form-select form-select-sm">
+                                <option value="@UserPropertyAccessRole.Staff" selected>Standard Operational Staff</option>
+                                <option value="@UserPropertyAccessRole.PropertyManager">Property Manager</option>
+                                <option value="@UserPropertyAccessRole.ClientAdmin">Hotel Group Admin</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 d-flex align-items-center mt-4">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="IsActive" value="true" id="chk-is-active" checked />
+                                <label class="form-check-label small fw-semibold" for="chk-is-active">Account Active immediately</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="btn-modal-submit-add-staff">
+                        <i class="fa fa-save me-1"></i> Create Staff Member
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 2: EDIT STAFF DETAILS -->
+<div class="modal fade client-admin-modal" id="modalEditStaff" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="EditStaff" method="post" id="form-modal-edit-staff">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="UserId" id="edit-user-id" />
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fa fa-pencil me-2 text-primary"></i>Edit Staff Details</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Staff Name</label>
+                        <input name="Name" id="edit-user-name" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Phone Number</label>
+                        <input name="PhoneNumber" id="edit-user-phone" class="form-control" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 3: ASSIGN ROLES -->
+<div class="modal fade client-admin-modal" id="modalAssignRoles" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="AssignRoles" method="post" id="form-modal-assign-roles">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="userId" id="roles-user-id" />
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fa fa-id-badge me-2 text-primary"></i>Assign Roles: <span id="roles-user-name-title"></span></h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-muted mb-2">Select operational roles. Platform administrator privilege is prohibited.</p>
+                    <div class="sh-role-pill-grid" style="max-height: 250px; overflow-y: auto;">
+                        @foreach (var r in roleCatalog)
+                        {
+                            <label class="sh-role-pill" for="chk-assign-role-@r">
+                                <input class="chk-assign-role-item" type="checkbox" name="roles" value="@r" id="chk-assign-role-@r" onchange="this.parentElement.classList.toggle('selected', this.checked)" />
+                                <span>@r</span>
+                            </label>
+                        }
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update Roles</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 4: MANAGE PROPERTIES -->
+<div class="modal fade client-admin-modal" id="modalManageProperties" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fa fa-building-o me-2 text-primary"></i>Property Allocations: <span id="props-user-name-title"></span></h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <h6 class="small fw-bold text-uppercase text-muted mb-2">Current Property Access</h6>
+                <div id="props-current-list" class="mb-4">
+                    <!-- Populated dynamically via JS -->
+                </div>
+
+                <hr />
+
+                <h6 class="small fw-bold text-uppercase text-muted mb-2">Add Property Allocation</h6>
+                <form asp-action="AssignProperty" method="post" class="row g-2 align-items-center" id="form-assign-property-membership">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="userId" id="prop-alloc-user-id" />
+                    <div class="col-md-5">
+                        <select name="propertyId" class="form-select form-select-sm" required>
+                            @foreach (var p in properties)
+                            {
+                                <option value="@p.Id">@p.Name (@p.PropertyCode)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <select name="accessRole" class="form-select form-select-sm">
+                            <option value="@UserPropertyAccessRole.Staff" selected>Staff</option>
+                            <option value="@UserPropertyAccessRole.PropertyManager">Property Manager</option>
+                            <option value="@UserPropertyAccessRole.ClientAdmin">Client Admin</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-sm btn-primary w-100">
+                            <i class="fa fa-plus me-1"></i> Add Access
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 5: RESET PASSWORD -->
+<div class="modal fade client-admin-modal" id="modalResetPassword" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="ResetPassword" method="post" id="form-modal-reset-password">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="userId" id="reset-user-id" />
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fa fa-key me-2 text-primary"></i>Reset Staff Password</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-muted mb-3">
+                        Resetting password for <strong id="reset-user-email"></strong>. A new temporary password will be securely applied.
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">New Temporary Password (Optional)</label>
+                        <input name="newPassword" type="password" class="form-control" placeholder="Enter a new password" required autocomplete="new-password" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Confirm Reset</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function showStaffModal(id) {
+        window.jQuery('#' + id).modal('show');
+    }
+
+    function openEditStaffModal(button) {
+        document.getElementById('edit-user-id').value = button.dataset.userId;
+        document.getElementById('edit-user-name').value = button.dataset.name;
+        document.getElementById('edit-user-phone').value = button.dataset.phone || '';
+        showStaffModal('modalEditStaff');
+    }
+
+    function openAssignRolesModal(button) {
+        document.getElementById('roles-user-id').value = button.dataset.userId;
+        document.getElementById('roles-user-name-title').textContent = button.dataset.name;
+        var currentRoles = JSON.parse(button.dataset.roles || '[]');
+        var checkboxes = document.querySelectorAll('.chk-assign-role-item');
+        checkboxes.forEach(function(cb) {
+            cb.checked = currentRoles.indexOf(cb.value) !== -1;
+            if (cb.parentElement) cb.parentElement.classList.toggle('selected', cb.checked);
+        });
+        showStaffModal('modalAssignRoles');
+    }
+
+    function openManagePropertiesModal(button) {
+        var userId = button.dataset.userId;
+        var memberships = JSON.parse(button.dataset.memberships || '[]');
+        document.getElementById('props-user-name-title').textContent = button.dataset.name;
+        document.getElementById('prop-alloc-user-id').value = userId;
+        var container = document.getElementById('props-current-list');
+        container.replaceChildren();
+
+        if (memberships.length === 0) {
+            var empty = document.createElement('p');
+            empty.className = 'text-muted small mb-0';
+            empty.textContent = 'No hotels currently assigned to this staff member.';
+            container.appendChild(empty);
+        } else {
+            var list = document.createElement('div');
+            list.className = 'list-group';
+            memberships.forEach(function(m) {
+                var row = document.createElement('div');
+                row.className = 'list-group-item d-flex justify-content-between align-items-center p-2';
+                var label = document.createElement('span');
+                label.textContent = m.PropertyName + ' (' + m.PropertyCode + ') · ' + m.AccessRole;
+                row.appendChild(label);
+
+                var form = document.createElement('form');
+                form.action = '/ClientAdmin/RemoveProperty';
+                form.method = 'post';
+                form.className = 'm-0';
+                [['__RequestVerificationToken', document.querySelector('input[name="__RequestVerificationToken"]')?.value || ''],
+                 ['userId', userId], ['propertyId', m.PropertyId]].forEach(function(field) {
+                    var input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = field[0];
+                    input.value = field[1];
+                    form.appendChild(input);
+                });
+                var remove = document.createElement('button');
+                remove.type = 'submit';
+                remove.className = 'btn btn-sm btn-outline-danger';
+                remove.textContent = 'Remove';
+                remove.addEventListener('click', function(event) {
+                    if (!confirm('Remove access to ' + m.PropertyName + '?')) event.preventDefault();
+                });
+                form.appendChild(remove);
+                row.appendChild(form);
+                list.appendChild(row);
+            });
+            container.appendChild(list);
+        }
+
+        showStaffModal('modalManageProperties');
+    }
+
+    function openResetPasswordModal(button) {
+        document.getElementById('reset-user-id').value = button.dataset.userId;
+        document.getElementById('reset-user-email').textContent = button.dataset.email;
+        showStaffModal('modalResetPassword');
+    }
+
+    if (new URLSearchParams(window.location.search).get('section') === 'staff') {
+        window.addEventListener('load', function () {
+            document.getElementById('staff-directory')?.scrollIntoView({ block: 'start' });
+        });
+    }
+</script>

@@ -1,0 +1,788 @@
+@model Dotnetdashboard.ViewModels.Finance.FinanceWorkspaceViewModel
+@{
+    ViewData["Title"] = "Hotel Finance & Guest Accounting Console - SharannOS";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<link rel="stylesheet" href="~/css/sharannos-finance.css" asp-append-version="true" />
+
+<div class="sh-finance-workspace">
+    <!-- 1. Header & Context Ribbon -->
+    <div class="sh-fin-header">
+        <div class="sh-fin-title-area">
+            <span class="sh-fin-eyebrow">Front Office Financial Command</span>
+            <h1 class="sh-fin-title">Hotel Finance &amp; Guest Accounting</h1>
+            <div class="sh-fin-meta-strip">
+                <span class="sh-fin-bizdate-badge @(Model.IsBusinessDateOpen ? "open" : "")">
+                    <i class="fa fa-calendar-check-o"></i> BIZ DATE: @Model.BusinessDate.ToString("yyyy-MM-dd") (@(Model.IsBusinessDateOpen ? "OPEN" : "CLOSED"))
+                </span>
+                <span class="sh-fin-user-badge">
+                    <i class="fa fa-user-circle-o"></i> @Model.CurrentUserName (@Model.CurrentUserRole)
+                </span>
+                <span><i class="fa fa-clock-o"></i> As of @Model.AsOf.ToString("HH:mm:ss") UTC</span>
+            </div>
+        </div>
+
+        <div class="sh-fin-actions">
+            <a asp-controller="ReservationAmendmentFinance" asp-action="Index" class="sh-fin-btn sh-fin-btn-outline">
+                <i class="fa fa-exchange"></i> Reservation change reviews
+            </a>
+            @if (Model.CanManageAdminFinance)
+            {
+                <a asp-controller="Accounts" asp-action="Purchase" class="sh-fin-btn sh-fin-btn-outline" title="Recorded Supplier Procurement Invoices">
+                    <i class="fa fa-truck"></i> Recorded Supplier Invoices
+                </a>
+            }
+            <a asp-controller="Finance" asp-action="Index" asp-route-tab="@Model.ActiveTab" class="sh-fin-btn sh-fin-btn-primary" title="Refresh Live Financial Ledger">
+                <i class="fa fa-refresh"></i> Refresh
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] is string financeSuccess)
+    {
+        <div class="sh-fin-refund-message" role="status">@financeSuccess</div>
+    }
+    @if (TempData["ErrorMessage"] is string financeError)
+    {
+        <div class="sh-fin-refund-message sh-fin-refund-message--error" role="alert">@financeError</div>
+    }
+
+    <!-- 2. Financial Pulse Strip (Strict Semantic Segregation) -->
+    <div class="sh-fin-pulse-grid">
+        <!-- 1. Revenue Posted Today (Accrual) -->
+        <div class="sh-fin-pulse-card tone-revenue">
+            <div class="sh-pulse-label">
+                <span>Revenue Posted Today</span>
+                <i class="fa fa-line-chart" style="color: #2E7D32;"></i>
+            </div>
+            <div class="sh-pulse-val">₹@Model.TodayRevenuePosted.ToString("N2")</div>
+            <div class="sh-pulse-subtext">
+                <span>Room: ₹@Model.TodayRoomRevenue.ToString("N0")</span> &bull; 
+                <span>F&amp;B: ₹@Model.TodayFoodRevenue.ToString("N0")</span>
+            </div>
+        </div>
+
+        <!-- 2. Payments Collected Today (Cash Basis) -->
+        <div class="sh-fin-pulse-card tone-collected">
+            <div class="sh-pulse-label">
+                <span>Payments Collected</span>
+                <i class="fa fa-check-circle" style="color: var(--sh-fin-brass);"></i>
+            </div>
+            <div class="sh-pulse-val">₹@Model.TodayPaymentsCollected.ToString("N2")</div>
+            <div class="sh-pulse-subtext">
+                <span>Stay tenders and reservation gateway captures today</span>
+            </div>
+        </div>
+
+        <!-- 3. In-House Receivables -->
+        <div class="sh-fin-pulse-card tone-receivables">
+            <div class="sh-pulse-label">
+                <span>In-House Receivables</span>
+                <i class="fa fa-exclamation-circle" style="color: var(--sh-fin-burgundy);"></i>
+            </div>
+            <div class="sh-pulse-val">₹@Model.InHouseReceivables.ToString("N2")</div>
+            <div class="sh-pulse-subtext">
+                <span>@Model.OpenFoliosCount open folios across @Model.TotalInHouseStaysCount stays</span>
+            </div>
+        </div>
+
+        <!-- 4. Cash Settled Today -->
+        <div class="sh-fin-pulse-card tone-cash">
+            <div class="sh-pulse-label">
+                <span>Cash Settled Today</span>
+                <i class="fa fa-money" style="color: #00796B;"></i>
+            </div>
+            <div class="sh-pulse-val">₹@Model.CashSettledToday.ToString("N2")</div>
+            <div class="sh-pulse-subtext">
+                <span>Physical drawer collections</span>
+            </div>
+        </div>
+
+        <!-- 5. Card / UPI / Bank Settled -->
+        <div class="sh-fin-pulse-card tone-electronic">
+            <div class="sh-pulse-label">
+                <span>Electronic Settled</span>
+                <i class="fa fa-credit-card" style="color: #1565C0;"></i>
+            </div>
+            <div class="sh-pulse-val">₹@((Model.CardSettledToday + Model.UpiSettledToday + Model.BankSettledToday + Model.GatewayCapturedToday - Model.GatewayRefundedToday).ToString("N2"))</div>
+            <div class="sh-pulse-subtext">
+                <span>Card: ₹@Model.CardSettledToday.ToString("N0") · UPI: ₹@Model.UpiSettledToday.ToString("N0") · Reservations: ₹@Model.GatewayCapturedToday.ToString("N0") · Refunds: −₹@Model.GatewayRefundedToday.ToString("N0")</span>
+            </div>
+        </div>
+
+        <!-- 6. Recorded Supplier Invoices (Accurately Labeled) -->
+        <div class="sh-fin-pulse-card tone-procurement">
+            <div class="sh-pulse-label">
+                <span>Recorded Supplier Invoices</span>
+                <i class="fa fa-cubes" style="color: #4E342E;"></i>
+            </div>
+            <div class="sh-pulse-val">₹@Model.RecordedSupplierInvoicesTotal.ToString("N2")</div>
+            <div class="sh-pulse-subtext">
+                <span>@Model.RecordedSupplierInvoicesCount gross invoices recorded</span>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.ReservationPaymentReviews.Count > 0)
+    {
+        <section class="sh-fin-payment-review" aria-labelledby="reservationReviewHeading">
+            <h2 id="reservationReviewHeading">Reservation payments requiring action</h2>
+            <p>Review late payments, cancelled stays, and no-shows against the accepted terms. A refund remains open until Cashfree confirms success.</p>
+            @if (!Model.ReservationRefundsAvailable)
+            {
+                <p>Gateway refunds are disabled. Verify the Cashfree sandbox flow before enabling the refund setting.</p>
+            }
+            <ul>
+                @foreach (var item in Model.ReservationPaymentReviews)
+                {
+                    <li>
+                        <strong>₹@item.Amount.ToString("N2")</strong>
+                        <span>Cashfree order @item.ProviderOrderId</span>
+                        <span>Payment @item.PaymentReference</span>
+                        <span>@item.Reason</span>
+                        <time>@item.CapturedAtUtc.ToString("dd MMM yyyy HH:mm") UTC</time>
+                        @if (item.CaptureId > 0)
+                        {
+                            <span>Refunded: ₹@item.RefundedAmount.ToString("N2")</span>
+                            @if (item.RefundId != null)
+                            {
+                                <span>Refund status: @item.RefundStatus</span>
+                                @if (!string.IsNullOrWhiteSpace(item.RefundReviewReason))
+                                {
+                                    <span>@item.RefundReviewReason</span>
+                                }
+                                <form asp-action="RefreshReservationRefund" method="post" class="sh-fin-refund-form">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.RefundId" />
+                                    <button type="submit">Check status</button>
+                                </form>
+                                @if (Model.CanManageAdminFinance && item.RefundStatus == "Requested")
+                                {
+                                    <form asp-action="RetryReservationRefund" method="post" class="sh-fin-refund-form">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@item.RefundId" />
+                                        <button type="submit">Retry request</button>
+                                    </form>
+                                }
+                            }
+                            else if (Model.CanManageAdminFinance && Model.ReservationRefundsAvailable &&
+                                item.Amount > item.RefundedAmount)
+                            {
+                                <form asp-action="RequestReservationRefund" method="post" class="sh-fin-refund-form">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="captureId" value="@item.CaptureId" />
+                                    <label>Refund amount
+                                        <input type="number" name="amount" min="0.01" max="@(item.Amount - item.RefundedAmount)" step="0.01" value="@(item.Amount - item.RefundedAmount)" required />
+                                    </label>
+                                    <label>Decision and reason
+                                        <input type="text" name="reason" minlength="10" maxlength="80" required placeholder="Approved under cancellation terms" />
+                                    </label>
+                                    <button type="submit">Request refund</button>
+                                </form>
+                            }
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    @if (Model.RecentReservationRefunds.Count > 0)
+    {
+        <section class="sh-fin-payment-review" aria-labelledby="refundHistoryHeading">
+            <h2 id="refundHistoryHeading">Recent reservation refunds</h2>
+            <ul>
+                @foreach (var refund in Model.RecentReservationRefunds)
+                {
+                    <li>
+                        <strong>₹@refund.Amount.ToString("N2") · @refund.Status</strong>
+                        <span>Order @refund.ProviderOrderId</span>
+                        <span>Refund @refund.ProviderRefundId</span>
+                        <span>Requested by @refund.RequestedBy on @refund.RequestedAtUtc.ToString("dd MMM yyyy HH:mm") UTC</span>
+                        @if (!string.IsNullOrWhiteSpace(refund.RefundArn))
+                        {
+                            <span>Bank reference @refund.RefundArn</span>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(refund.ReviewReason))
+                        {
+                            <span>@refund.ReviewReason</span>
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    @if (Model.PaymentReviews.Count > 0)
+    {
+        <section class="sh-fin-payment-review" aria-labelledby="gatewayReviewHeading">
+            <h2 id="gatewayReviewHeading">Gateway payments to review</h2>
+            <p>These events were verified, but could not be matched safely to a single settled payment. Check Cashfree and the stay ledger before taking action.</p>
+            <ul>
+                @foreach (var item in Model.PaymentReviews)
+                {
+                    <li>
+                        <strong>Food order #@item.FoodOrderId</strong>
+                        <span>Cashfree order @item.ProviderOrderId</span>
+                        <span>Payment @item.PaymentReference</span>
+                        <time>@item.ReceivedAtUtc.ToString("dd MMM yyyy HH:mm") UTC</time>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    <!-- 3. Navigation Tabs -->
+    <div class="sh-fin-nav-tabs">
+        <a asp-controller="Finance" asp-action="Index" asp-route-tab="ledger" 
+           class="sh-fin-tab-link @(Model.ActiveTab == "ledger" ? "active" : "")">
+            <i class="fa fa-book"></i> Guest Ledger &amp; In-House Folios
+            <span class="sh-fin-tab-badge">@Model.GuestLedger.Count</span>
+        </a>
+        <a asp-controller="Finance" asp-action="Index" asp-route-tab="journal" 
+           class="sh-fin-tab-link @(Model.ActiveTab == "journal" ? "active" : "")">
+            <i class="fa fa-list-alt"></i> Payments Collected / Tender Journal
+            <span class="sh-fin-tab-badge">@Model.CashieringJournal.Count</span>
+        </a>
+        @if (Model.CanManageAdminFinance)
+        {
+            <a asp-controller="Finance" asp-action="Index" asp-route-tab="corporate" 
+               class="sh-fin-tab-link @(Model.ActiveTab == "corporate" ? "active" : "")">
+                <i class="fa fa-building-o"></i> Corporate Direct Billing (City Ledger)
+                <span class="sh-fin-tab-badge">@Model.CorporateAccounts.Count</span>
+            </a>
+            <a asp-controller="Finance" asp-action="Index" asp-route-tab="supplier" 
+               class="sh-fin-tab-link @(Model.ActiveTab == "supplier" ? "active" : "")">
+                <i class="fa fa-truck"></i> Supplier Invoices (Procurement)
+                <span class="sh-fin-tab-badge">@Model.RecordedSupplierInvoicesCount</span>
+            </a>
+            <a asp-controller="Finance" asp-action="Index" asp-route-tab="nightaudit" 
+               class="sh-fin-tab-link @(Model.ActiveTab == "nightaudit" ? "active" : "")">
+                <i class="fa fa-moon-o"></i> Night Audit &amp; Daily Closures
+                <span class="sh-fin-tab-badge">@Model.NightAuditSnapshots.Count</span>
+            </a>
+        }
+    </div>
+
+    <!-- 4. Tab Content Area -->
+    <div class="sh-fin-panel">
+
+        <!-- =========================================================================
+             TAB 1: GUEST LEDGER & IN-HOUSE FOLIOS
+             ========================================================================= -->
+        @if (Model.ActiveTab == "ledger")
+        {
+            <div class="sh-fin-panel-toolbar">
+                <div class="sh-fin-search-box">
+                    <i class="fa fa-search" style="color: #8C7D73;"></i>
+                    <input type="text" id="guestLedgerSearch" placeholder="Search by Room, Guest, Mobile, Folio #..." value="@Model.SearchQuery" onkeyup="filterLedgerTable()" />
+                </div>
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                    <span style="font-size: 0.8rem; color: #6C5D53;">Showing @Model.GuestLedger.Count active stays</span>
+                </div>
+            </div>
+
+            <div class="sh-fin-table-wrapper">
+                <table class="sh-fin-table" id="guestLedgerTable">
+                    <thead>
+                        <tr>
+                            <th>Room</th>
+                            <th>Guest / Resident</th>
+                            <th>Stay Period</th>
+                            <th>Folio #</th>
+                            <th>Status</th>
+                            <th style="text-align: right;">Charges (₹)</th>
+                            <th style="text-align: right;">Paid (₹)</th>
+                            <th style="text-align: right;">Balance (₹)</th>
+                            <th style="text-align: center;">Cashiering</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.GuestLedger.Any())
+                        {
+                            <tr>
+                                <td colspan="9" style="text-align: center; color: #8C7D73; padding: 2.5rem;">
+                                    <i class="fa fa-folder-open-o" style="font-size: 2rem; margin-bottom: 0.5rem; display: block;"></i>
+                                    No active in-house resident folios found.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var row in Model.GuestLedger)
+                            {
+                                <tr class="ledger-row" data-search="@row.RoomName @row.GuestName @row.MobileNo @row.FolioId @(row.InvoiceNumber ?? "")">
+                                    <td>
+                                        <span class="sh-fin-room-badge">
+                                            <i class="fa fa-bed"></i> @row.RoomName
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div style="font-weight: 700; color: var(--sh-fin-walnut);">@row.GuestName</div>
+                                        <div style="font-size: 0.75rem; color: #8C7D73;">@row.MobileNo</div>
+                                    </td>
+                                    <td>
+                                        <div>@row.CheckInDate.ToString("dd MMM") – @row.CheckOutDate.ToString("dd MMM yyyy")</div>
+                                        <div style="font-size: 0.72rem; color: #8C7D73;">@row.Nights @(row.Nights == 1 ? "night" : "nights")</div>
+                                    </td>
+                                    <td>
+                                        <span style="font-family: monospace; font-size: 0.8rem; font-weight: 600; color: #5A4B41;">
+                                            @(row.FolioId > 0 ? $"FOL-{row.FolioId:D5}" : "Pending Setup")
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="sh-fin-status-pill @(row.Status.ToLower())">@row.Status</span>
+                                    </td>
+                                    <td style="text-align: right; font-weight: 600;">₹@row.GrandTotal.ToString("N2")</td>
+                                    <td style="text-align: right; color: var(--sh-fin-green); font-weight: 600;">₹@row.TotalPaid.ToString("N2")</td>
+                                    <td style="text-align: right;">
+                                        @if (row.OutstandingBalance > 0.01m)
+                                        {
+                                            <span class="sh-fin-status-pill balance">Amount Due ₹@row.OutstandingBalance.ToString("N2")</span>
+                                        }
+                                        else if (row.OutstandingBalance < -0.01m)
+                                        {
+                                            <span class="sh-fin-status-pill" style="background: #E8F5E9; color: #2E7D32; border: 1px solid #C8E6C9; font-weight: 700;">
+                                                Guest Credit ₹@((-row.OutstandingBalance).ToString("N2"))
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="sh-fin-status-pill settled"><i class="fa fa-check"></i> Settled</span>
+                                        }
+                                    </td>
+                                    <td style="text-align: center;">
+                                        <button type="button" class="sh-fin-btn sh-fin-btn-outline" 
+                                                style="padding: 0.35rem 0.75rem; font-size: 0.78rem;"
+                                                onclick="openFolioDrawerByStay(@row.CheckInId)">
+                                            <i class="fa fa-folder-open"></i> View Folio
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <!-- =========================================================================
+             TAB 2: CASHIERING & TENDER JOURNAL
+             ========================================================================= -->
+        @if (Model.ActiveTab == "journal")
+        {
+            <div class="sh-fin-panel-toolbar">
+                <form method="get" asp-controller="Finance" asp-action="Index" style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+                    <input type="hidden" name="tab" value="journal" />
+                    <label style="font-size: 0.82rem; font-weight: 700; color: var(--sh-fin-walnut);">Journal Date:</label>
+                    <input type="date" name="date" class="sh-form-control" style="padding: 0.35rem 0.6rem; font-size: 0.82rem;" 
+                           value="@(Model.FilterDate?.ToString("yyyy-MM-dd") ?? Model.BusinessDate.ToString("yyyy-MM-dd"))" />
+                    <button type="submit" class="sh-fin-btn sh-fin-btn-primary" style="padding: 0.35rem 0.8rem; font-size: 0.8rem;">
+                        <i class="fa fa-filter"></i> Filter Journal
+                    </button>
+                </form>
+
+                <div style="display: flex; gap: 1rem; align-items: center; font-size: 0.8rem; flex-wrap: wrap;">
+                    <span><strong style="color: #004D40;">Cash:</strong> ₹@Model.JournalCashTotal.ToString("N2")</span>
+                    <span><strong style="color: #0D47A1;">Card:</strong> ₹@Model.JournalCardTotal.ToString("N2")</span>
+                    <span><strong style="color: #E65100;">UPI:</strong> ₹@Model.JournalUpiTotal.ToString("N2")</span>
+                    <span><strong style="color: #4A148C;">Bank:</strong> ₹@Model.JournalBankTotal.ToString("N2")</span>
+                    <span style="font-size: 0.9rem; font-weight: 700; color: var(--sh-fin-burgundy); border-left: 1px solid var(--sh-fin-border); padding-left: 0.75rem;">
+                        Total: ₹@Model.JournalGrandTotal.ToString("N2")
+                    </span>
+                </div>
+            </div>
+
+            <div class="sh-fin-table-wrapper">
+                <table class="sh-fin-table">
+                    <thead>
+                        <tr>
+                            <th>Settlement Time</th>
+                            <th>Stay / Room</th>
+                            <th>Guest Name</th>
+                            <th>Tender Method</th>
+                            <th>Reference / Txn ID</th>
+                            <th>Cashier Actor</th>
+                            <th>Status</th>
+                            <th style="text-align: right;">Amount (₹)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.CashieringJournal.Any())
+                        {
+                            <tr>
+                                <td colspan="8" style="text-align: center; color: #8C7D73; padding: 2.5rem;">
+                                    <i class="fa fa-file-text-o" style="font-size: 2rem; margin-bottom: 0.5rem; display: block;"></i>
+                                    No tender payments recorded on @(Model.FilterDate?.ToString("dd MMM yyyy") ?? "this date").
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var payment in Model.CashieringJournal)
+                            {
+                                var tenderClass = payment.Method switch
+                                {
+                                    "Cash" => "sh-tender-cash",
+                                    "Card" => "sh-tender-card",
+                                    "UPI" => "sh-tender-upi",
+                                    _ => "sh-tender-bank"
+                                };
+                                <tr>
+                                    <td>@payment.Timestamp.ToString("dd MMM yyyy HH:mm:ss")</td>
+                                    <td>
+                                        <span class="sh-fin-room-badge">@payment.RoomName</span>
+                                    </td>
+                                    <td style="font-weight: 600;">@payment.GuestName</td>
+                                    <td>
+                                        <span class="sh-journal-tender-badge @tenderClass">
+                                            @payment.Method
+                                        </span>
+                                    </td>
+                                    <td>@(string.IsNullOrWhiteSpace(payment.Reference) ? "Physical Cash Inflow" : payment.Reference)</td>
+                                    <td>@payment.RecordedBy</td>
+                                    <td>
+                                        <span class="sh-fin-status-pill @(payment.Status.ToLower())">@payment.Status</span>
+                                    </td>
+                                    <td style="text-align: right; font-weight: 700; color: var(--sh-fin-green);">
+                                        ₹@payment.Amount.ToString("N2")
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <!-- =========================================================================
+             TAB 3: CORPORATE / CITY LEDGER (A/R)
+             ========================================================================= -->
+        @if (Model.ActiveTab == "corporate" && Model.CanManageAdminFinance)
+        {
+            <div style="padding: 1.25rem 1.5rem; background: var(--sh-fin-card-bg-subtle); border-bottom: 1px solid var(--sh-fin-border);">
+                <h3 style="font-family: 'Cinzel', serif; font-size: 1.15rem; color: var(--sh-fin-walnut); margin: 0 0 0.35rem 0;">
+                    Corporate Direct Billing Accounts
+                </h3>
+                <p style="font-size: 0.8rem; color: #6C5D53; margin: 0;">
+                    Commercial credit ledgers, agreed payment terms, and direct billing exposures.
+                </p>
+            </div>
+
+            <div class="sh-fin-table-wrapper">
+                <table class="sh-fin-table">
+                    <thead>
+                        <tr>
+                            <th>Company Name</th>
+                            <th>Tax ID / GSTIN</th>
+                            <th>Credit Limit</th>
+                            <th>Outstanding A/R</th>
+                            <th>Available Credit</th>
+                            <th>Payment Terms</th>
+                            <th>Primary Contact</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.CorporateAccounts.Any())
+                        {
+                            <tr>
+                                <td colspan="7" style="text-align: center; color: #8C7D73; padding: 2.5rem;">
+                                    No corporate credit accounts registered in database.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var acc in Model.CorporateAccounts)
+                            {
+                                <tr>
+                                    <td style="font-weight: 700; color: var(--sh-fin-walnut);">@acc.CompanyName</td>
+                                    <td>@(string.IsNullOrWhiteSpace(acc.RegistrationOrTaxId) ? "Unregistered" : acc.RegistrationOrTaxId)</td>
+                                    <td>₹@acc.CreditLimit.ToString("N2")</td>
+                                    <td style="font-weight: 700; color: var(--sh-fin-burgundy);">₹@acc.CurrentOutstandingArBalance.ToString("N2")</td>
+                                    <td style="color: var(--sh-fin-green); font-weight: 600;">₹@acc.AvailableCredit.ToString("N2")</td>
+                                    <td>@acc.PaymentTermDays Days (@acc.DueDatePolicy)</td>
+                                    <td>@acc.PrimaryContactName</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (Model.CorporateInvoices.Any())
+            {
+                <div style="padding: 1.25rem 1.5rem; background: var(--sh-fin-card-bg-subtle); border-top: 1px solid var(--sh-fin-border); border-bottom: 1px solid var(--sh-fin-border); margin-top: 1.5rem;">
+                    <h4 style="font-size: 0.9rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--sh-fin-walnut); margin: 0;">
+                        Active Direct Billing Invoices (@Model.CorporateInvoices.Count)
+                    </h4>
+                </div>
+                <div class="sh-fin-table-wrapper">
+                    <table class="sh-fin-table">
+                        <thead>
+                            <tr>
+                                <th>Invoice #</th>
+                                <th>Company</th>
+                                <th>Total Invoiced</th>
+                                <th>Amount Paid</th>
+                                <th>Outstanding</th>
+                                <th>Due Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var inv in Model.CorporateInvoices)
+                            {
+                                <tr>
+                                    <td style="font-weight: 700;">@inv.InvoiceNumber</td>
+                                    <td>@inv.CompanyName</td>
+                                    <td>₹@inv.TotalAmount.ToString("N2")</td>
+                                    <td style="color: var(--sh-fin-green);">₹@inv.AmountPaid.ToString("N2")</td>
+                                    <td style="font-weight: 700; color: var(--sh-fin-burgundy);">₹@inv.OutstandingBalance.ToString("N2")</td>
+                                    <td>@inv.DueDate.ToString("dd MMM yyyy")</td>
+                                    <td><span class="sh-fin-status-pill @(inv.Status.ToLower())">@inv.Status</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        }
+
+        <!-- =========================================================================
+             TAB 4: SUPPLIER PROCUREMENT (A/P)
+             ========================================================================= -->
+        @if (Model.ActiveTab == "supplier" && Model.CanManageAdminFinance)
+        {
+            <div class="sh-fin-panel-toolbar">
+                <div>
+                    <h3 style="font-family: 'Cinzel', serif; font-size: 1.15rem; color: var(--sh-fin-walnut); margin: 0 0 0.25rem 0;">
+                        Recorded Supplier Invoices &amp; Procurement Value
+                    </h3>
+                    <p style="font-size: 0.8rem; color: #6C5D53; margin: 0;">
+                        Authoritative procurement invoices, vendor bills, and institutional expenditures (Payment tracking deferred).
+                    </p>
+                </div>
+                <div style="display: flex; gap: 0.5rem;">
+                    <a asp-controller="Accounts" asp-action="Create" class="sh-fin-btn sh-fin-btn-burgundy">
+                        <i class="fa fa-plus"></i> Record Supplier Invoice
+                    </a>
+                    <a asp-controller="Accounts" asp-action="Purchase" class="sh-fin-btn sh-fin-btn-primary">
+                        <i class="fa fa-external-link"></i> Full Invoices Workspace
+                    </a>
+                </div>
+            </div>
+
+            <div class="sh-fin-table-wrapper">
+                <table class="sh-fin-table">
+                    <thead>
+                        <tr>
+                            <th>Invoice #</th>
+                            <th>Supplier / Vendor</th>
+                            <th>Invoice Date</th>
+                            <th style="text-align: center;">Item Count</th>
+                            <th style="text-align: right;">Total Amount (₹)</th>
+                            <th style="text-align: center;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.RecentPurchases.Any())
+                        {
+                            <tr>
+                                <td colspan="6" style="text-align: center; color: #8C7D73; padding: 2.5rem;">
+                                    No supplier procurement invoices recorded yet.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var p in Model.RecentPurchases)
+                            {
+                                <tr>
+                                    <td style="font-weight: 700; color: var(--sh-fin-walnut);">@p.InvoiceNo</td>
+                                    <td>@p.Supplier</td>
+                                    <td>@p.InvoiceDate.ToString("dd MMM yyyy")</td>
+                                    <td style="text-align: center;">@p.ItemCount items</td>
+                                    <td style="text-align: right; font-weight: 700; color: #4E342E;">₹@p.Total.ToString("N2")</td>
+                                    <td style="text-align: center;">
+                                        <button type="button" class="sh-fin-btn sh-fin-btn-outline" 
+                                                style="padding: 0.25rem 0.6rem; font-size: 0.76rem;"
+                                                onclick="openPurchaseItemsModal(@p.Id)">
+                                            <i class="fa fa-eye"></i> View Items
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <!-- =========================================================================
+             TAB 5: NIGHT AUDIT & BUSINESS DATE (SAFE READ-ONLY)
+             ========================================================================= -->
+        @if (Model.ActiveTab == "nightaudit" && Model.CanManageAdminFinance)
+        {
+            <div class="sh-fin-panel-toolbar">
+                <div>
+                    <h3 style="font-family: 'Cinzel', serif; font-size: 1.15rem; color: var(--sh-fin-walnut); margin: 0 0 0.25rem 0;">
+                        Audited Daily Closures &amp; Revenue Snapshots
+                    </h3>
+                    <p style="font-size: 0.8rem; color: #6C5D53; margin: 0;">
+                        Immutable day-close financial performance records sealed during Night Audit.
+                    </p>
+                </div>
+                <div>
+                    <span class="sh-fin-status-pill open" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">
+                        <i class="fa fa-check-circle"></i> Current Day: @Model.BusinessDate.ToString("yyyy-MM-dd") (Active)
+                    </span>
+                </div>
+            </div>
+
+            <div class="sh-fin-table-wrapper">
+                <table class="sh-fin-table">
+                    <thead>
+                        <tr>
+                            <th>Business Date</th>
+                            <th style="text-align: right;">Room Revenue (₹)</th>
+                            <th style="text-align: right;">F&amp;B Revenue (₹)</th>
+                            <th style="text-align: right;">Collections (₹)</th>
+                            <th style="text-align: center;">Occupancy</th>
+                            <th style="text-align: right;">ADR (₹)</th>
+                            <th style="text-align: right;">RevPAR (₹)</th>
+                            <th>Audited By</th>
+                            <th>Closed Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.NightAuditSnapshots.Any())
+                        {
+                            <tr>
+                                <td colspan="9" style="text-align: center; color: #8C7D73; padding: 2.5rem;">
+                                    No historical night audit close snapshots recorded yet.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var snap in Model.NightAuditSnapshots)
+                            {
+                                <tr>
+                                    <td style="font-weight: 700; color: var(--sh-fin-walnut);">@snap.BusinessDate.ToString("yyyy-MM-dd")</td>
+                                    <td style="text-align: right;">₹@snap.TotalRoomRevenue.ToString("N2")</td>
+                                    <td style="text-align: right;">₹@snap.TotalFoodRevenue.ToString("N2")</td>
+                                    <td style="text-align: right; color: var(--sh-fin-green); font-weight: 600;">₹@snap.TotalPaymentsCollected.ToString("N2")</td>
+                                    <td style="text-align: center; font-weight: 600;">@snap.OccupancyPercent.ToString("F1")%</td>
+                                    <td style="text-align: right;">₹@snap.ADR.ToString("N2")</td>
+                                    <td style="text-align: right;">₹@snap.RevPAR.ToString("N2")</td>
+                                    <td>@snap.ClosedBy</td>
+                                    <td style="font-size: 0.75rem; color: #8C7D73;">@snap.ClosedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+    </div>
+</div>
+
+<!-- =========================================================================
+     SUPPLIER ITEMS MODAL
+     ========================================================================= -->
+<div class="sh-fin-modal-overlay" id="purchaseItemsModal">
+    <div class="sh-fin-modal-card" style="width: 700px;">
+        <div class="sh-modal-header">
+            <h3 class="sh-modal-title" id="purchaseModalTitle">Supplier Invoice Items</h3>
+            <button type="button" class="sh-drawer-close-btn" onclick="closePurchaseItemsModal()">&times;</button>
+        </div>
+        <div class="sh-modal-body" id="purchaseItemsModalBody">
+            <div style="text-align: center; padding: 1.5rem; color: #8C7D73;">
+                <i class="fa fa-spinner fa-spin fa-2x"></i>
+            </div>
+        </div>
+        <div class="sh-modal-footer">
+            <button type="button" class="sh-fin-btn sh-fin-btn-primary" onclick="closePurchaseItemsModal()">Close</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    // Front Office links can open a stay's existing, permission-checked folio drawer.
+    const requestedStayId = new URLSearchParams(window.location.search).get('stayId');
+    if (requestedStayId && /^[1-9]\d*$/.test(requestedStayId)) {
+        const stayId = Number(requestedStayId);
+        if (Number.isSafeInteger(stayId)) {
+            openFolioDrawerByStay(stayId);
+        }
+    }
+
+    // 1. Table Filtering
+    function filterLedgerTable() {
+        const query = document.getElementById('guestLedgerSearch').value.toLowerCase();
+        const rows = document.querySelectorAll('.ledger-row');
+        rows.forEach(row => {
+            const text = row.getAttribute('data-search').toLowerCase();
+            row.style.display = text.includes(query) ? '' : 'none';
+        });
+    }
+
+    // 6. Purchase Items Modal
+    function openPurchaseItemsModal(id) {
+        const modal = document.getElementById('purchaseItemsModal');
+        const body = document.getElementById('purchaseItemsModalBody');
+        const title = document.getElementById('purchaseModalTitle');
+        modal.classList.add('active');
+        body.innerHTML = '<div style="text-align:center; padding: 2rem;"><i class="fa fa-spinner fa-spin fa-2x"></i></div>';
+
+        fetch(`/Accounts/GetPurchaseItems?id=${id}`)
+            .then(res => res.json())
+            .then(data => {
+                title.textContent = `Invoice ${data.invoiceNo} · ${data.supplier}`;
+                let rows = '';
+                data.items.forEach(i => {
+                    rows += `<tr>
+                        <td><strong>${i.itemName}</strong></td>
+                        <td style="text-align:center;">${i.quantity} ${i.unit || ''}</td>
+                        <td style="text-align:right;">₹${i.rate.toFixed(2)}</td>
+                        <td style="text-align:right;">₹${i.discount.toFixed(2)}</td>
+                        <td style="text-align:right;">₹${i.tax.toFixed(2)}</td>
+                        <td style="text-align:right; font-weight:700;">₹${i.amount.toFixed(2)}</td>
+                    </tr>`;
+                });
+
+                body.innerHTML = `
+                    <div style="margin-bottom: 1rem; font-size: 0.85rem; color: #5A4B41;">
+                        <strong>Date:</strong> ${data.invoiceDate} &nbsp;|&nbsp; 
+                        <strong>SubTotal:</strong> ₹${data.subTotal.toFixed(2)} &nbsp;|&nbsp; 
+                        <strong>Tax:</strong> ₹${data.taxTotal.toFixed(2)} &nbsp;|&nbsp; 
+                        <strong>Grand Total:</strong> ₹${data.total.toFixed(2)}
+                    </div>
+                    <table class="sh-fin-table" style="font-size: 0.82rem;">
+                        <thead>
+                            <tr>
+                                <th>Item Particulars</th>
+                                <th style="text-align:center;">Qty</th>
+                                <th style="text-align:right;">Rate</th>
+                                <th style="text-align:right;">Discount</th>
+                                <th style="text-align:right;">Tax</th>
+                                <th style="text-align:right;">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>`;
+            })
+            .catch(err => {
+                body.innerHTML = `<div style="color: #C62828; padding: 1rem;">Error: ${err.message}</div>`;
+            });
+    }
+
+    function closePurchaseItemsModal() {
+        document.getElementById('purchaseItemsModal').classList.remove('active');
+    }
+</script>
+}

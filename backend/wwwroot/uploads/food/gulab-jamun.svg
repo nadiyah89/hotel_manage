@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff8e8"/>
+      <stop offset="1" stop-color="#c8a848"/>
+    </linearGradient>
+    <radialGradient id="plate" cx="50%" cy="44%" r="50%">
+      <stop offset="0" stop-color="#fffef8"/>
+      <stop offset=".65" stop-color="#fef8e8"/>
+      <stop offset="1" stop-color="#d8c87a"/>
+    </radialGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="20" stdDeviation="26" flood-color="#2a1804" flood-opacity=".22"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 622 C300 578 680 648 1200 604 L1200 750 L0 750 Z" fill="#1a1802" opacity=".10"/>
+  <circle cx="600" cy="345" r="228" fill="url(#plate)" stroke="#fdfaf2" stroke-width="16" filter="url(#shadow)"/>
+  <!-- Gulab Jamun already has JPG but SVG should be a fallback quality piece -->
+  <!-- syrup pool -->
+  <ellipse cx="600" cy="378" rx="170" ry="100" fill="#8a4010" opacity=".85"/>
+  <ellipse cx="598" cy="364" rx="158" ry="88" fill="#a85020"/>
+  <ellipse cx="596" cy="352" rx="138" ry="74" fill="#c46030"/>
+  <!-- saffron tint on syrup -->
+  <ellipse cx="596" cy="344" rx="110" ry="58" fill="#e08028" opacity=".4"/>
+  <!-- 3 gulab jamun balls -->
+  <circle cx="528" cy="330" r="54" fill="#6a2808"/>
+  <circle cx="528" cy="322" r="50" fill="#8a3414"/>
+  <circle cx="528" cy="316" r="42" fill="#a04020"/>
+  <circle cx="672" cy="328" r="54" fill="#6a2808"/>
+  <circle cx="672" cy="320" r="50" fill="#8a3414"/>
+  <circle cx="672" cy="314" r="42" fill="#a04020"/>
+  <circle cx="600" cy="310" r="48" fill="#6a2808"/>
+  <circle cx="600" cy="302" r="44" fill="#8a3414"/>
+  <circle cx="600" cy="296" r="36" fill="#a04020"/>
+  <!-- saffron strand on top -->
+  <path d="M588 284 C594 278 608 278 614 284" fill="none" stroke="#e8a010" stroke-width="3" stroke-linecap="round" opacity=".9"/>
+  <path d="M570 296 C574 290 580 290 584 294" fill="none" stroke="#e8a010" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+  <!-- cardamom pods -->
+  <ellipse cx="466" cy="316" rx="10" ry="16" fill="#3a5a20" opacity=".8" transform="rotate(-10 466 316)"/>
+  <ellipse cx="736" cy="314" rx="10" ry="16" fill="#3a5a20" opacity=".8" transform="rotate(10 736 314)"/>
+  <!-- silver leaf -->
+  <ellipse cx="600" cy="292" rx="18" ry="10" fill="#e8e8f0" opacity=".6"/>
+  <text x="600" y="636" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="52" fill="#3a1808">Gulab Jamun</text>
+  <text x="600" y="688" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#7a4820">PASTRY ATELIER</text>
+</svg>

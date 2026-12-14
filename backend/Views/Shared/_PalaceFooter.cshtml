@@ -1,0 +1,94 @@
+<footer class="sp-footer" aria-label="Sharann Footer">
+    <div class="sp-footer__arch-ornament">
+        <svg viewBox="0 0 1200 48" preserveAspectRatio="none" fill="none">
+            <path d="M0,48 C300,12 600,0 600,0 C600,0 900,12 1200,48 L1200,48 L0,48 Z" fill="currentColor"></path>
+        </svg>
+    </div>
+
+    <div class="sp-footer__container">
+        <div class="sp-footer__top">
+            <div class="sp-footer__brand">
+                <div class="sp-footer__emblem">
+                    <img src="/uploads/brand/sharannos-logo-transparent.png" alt="Sharann Emblem" />
+                </div>
+                <h3 class="sp-footer__title">Sharann</h3>
+                <p class="sp-footer__tagline">Modern Indian hospitality, thoughtfully paced. A calm retreat where contemporary architectural light meets warm, personal care in Udaipur.</p>
+                <div class="sp-footer__distinction">
+                    <span>Modern Indian Hospitality</span> &bull; <span>Udaipur, Rajasthan</span>
+                </div>
+            </div>
+
+            <div class="sp-footer__newsletter">
+                <h4>Stay Connected</h4>
+                <p>Receive seasonal stories, culinary updates, and event announcements.</p>
+                <form class="sp-newsletter-form" onsubmit="event.preventDefault(); this.querySelector('button').textContent = 'Thank You'; this.querySelector('input').disabled = true;">
+                    <div class="sp-input-group">
+                        <input type="email" placeholder="Your email address" required aria-label="Email address" />
+                        <button type="submit" class="sp-newsletter-btn">Subscribe</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="sp-footer__separator"></div>
+
+        <div class="sp-footer__grid">
+            <div class="sp-footer__col">
+                <h5>The Property</h5>
+                <ul>
+                    <li><a asp-controller="Palace" asp-action="Index">Home</a></li>
+                    <li><a asp-controller="Palace" asp-action="Suites">Rooms &amp; Suites</a></li>
+                    <li><a asp-controller="Palace" asp-action="Room">Room Exploration</a></li>
+                    <li><a asp-controller="Palace" asp-action="Gallery">Gallery</a></li>
+                    <li><a asp-controller="Palace" asp-action="About">About Sharann</a></li>
+                </ul>
+            </div>
+
+            <div class="sp-footer__col">
+                <h5>Dining &amp; Wellness</h5>
+                <ul>
+                    <li><a asp-controller="Palace" asp-action="Dining">Dining Overview</a></li>
+                    <li><a asp-controller="Palace" asp-action="DiningDetail">Curated Menus</a></li>
+                    <li><a asp-controller="Palace" asp-action="Wellness">Sanctuary Wellness</a></li>
+                    <li><a asp-controller="Palace" asp-action="Experiences">Local Experiences</a></li>
+                </ul>
+            </div>
+
+            <div class="sp-footer__col">
+                <h5>Gatherings</h5>
+                <ul>
+                    <li><a asp-controller="Palace" asp-action="Events">Meetings &amp; Events</a></li>
+                    <li><a asp-controller="Palace" asp-action="Contact">Event Inquiries</a></li>
+                    <li><a asp-controller="Palace" asp-action="Contact">Plan Your Stay</a></li>
+                </ul>
+            </div>
+
+            <div class="sp-footer__col sp-footer__col--contact">
+                <h5>Location</h5>
+                <address>
+                    Sharann<br />
+                    Udaipur, Rajasthan<br />
+                    India
+                </address>
+                <div class="sp-footer__telephony">
+                    <p>Concierge assistance available upon reservation</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="sp-footer__bottom">
+            <div class="sp-footer__legal">
+                <span>&copy; @DateTime.UtcNow.Year Sharann. All rights reserved.</span>
+                <div class="sp-footer__legal-links">
+                    <a asp-controller="Palace" asp-action="About">Overview</a>
+                    <a asp-controller="Palace" asp-action="Contact">Contact</a>
+                </div>
+            </div>
+            <div class="sp-footer__staff">
+                <a asp-controller="AdminAuth" asp-action="Loginview" class="sp-staff-access-pill">
+                    <span class="sp-lock-dot"></span> Staff Portal
+                </a>
+            </div>
+        </div>
+    </div>
+</footer>

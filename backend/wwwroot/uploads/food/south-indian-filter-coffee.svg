@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f5f0e4"/>
+      <stop offset="1" stop-color="#c8b888"/>
+    </linearGradient>
+    <linearGradient id="coffee" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a1008"/>
+      <stop offset="1" stop-color="#180804"/>
+    </linearGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#1a0c04" flood-opacity=".22"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 618 C300 572 680 642 1200 598 L1200 750 L0 750 Z" fill="#1a1002" opacity=".10"/>
+  <!-- filter coffee traditional glass (davara set) -->
+  <!-- brass filter top -->
+  <ellipse cx="600" cy="240" rx="58" ry="14" fill="#c89040" filter="url(#shadow)"/>
+  <ellipse cx="600" cy="236" rx="52" ry="10" fill="#d8a850"/>
+  <rect x="548" y="240" width="104" height="18" rx="0" fill="#c89040"/>
+  <ellipse cx="600" cy="258" rx="52" ry="10" fill="#d8a850"/>
+  <!-- glass tumbler -->
+  <path d="M552 268 L568 422 L632 422 L648 268 Z" fill="#d8e8f0" opacity=".4"/>
+  <path d="M556 268 L570 418 L630 418 L644 268 Z" fill="url(#coffee)" opacity=".88"/>
+  <!-- coffee ripple surface -->
+  <ellipse cx="600" cy="270" rx="46" ry="10" fill="#3a1808" opacity=".8"/>
+  <ellipse cx="600" cy="266" rx="40" ry="8" fill="#4a2210"/>
+  <!-- froth layer -->
+  <ellipse cx="600" cy="264" rx="36" ry="7" fill="#c8906a" opacity=".7"/>
+  <!-- glass walls glint -->
+  <path d="M556 300 L556 410" stroke="#ffffff" stroke-width="3" opacity=".15"/>
+  <!-- saucer -->
+  <ellipse cx="600" cy="428" rx="88" ry="18" fill="#d8a850" filter="url(#shadow)"/>
+  <ellipse cx="600" cy="423" rx="80" ry="14" fill="#e8b860"/>
+  <!-- handle on glass -->
+  <path d="M648 300 C672 300 680 328 672 356 C664 380 648 382 648 360" fill="none" stroke="#c89040" stroke-width="10" stroke-linecap="round"/>
+  <!-- steam -->
+  <path d="M584 256 C580 238 586 220 582 204" stroke="#c8a068" stroke-width="4" stroke-linecap="round" fill="none" opacity=".5"/>
+  <path d="M616 254 C614 236 618 218 614 202" stroke="#c8a068" stroke-width="3" stroke-linecap="round" fill="none" opacity=".4"/>
+  <!-- coffee beans scattered -->
+  <ellipse cx="462" cy="408" rx="14" ry="10" fill="#3a1808" opacity=".85" transform="rotate(-15 462 408)"/>
+  <ellipse cx="480" cy="418" rx="13" ry="9" fill="#4a2010" opacity=".8" transform="rotate(10 480 418)"/>
+  <ellipse cx="720" cy="410" rx="14" ry="10" fill="#3a1808" opacity=".85" transform="rotate(18 720 410)"/>
+  <text x="600" y="628" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="46" fill="#2a1808">South Indian Filter Coffee</text>
+  <text x="600" y="680" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#7a5828">BAR &amp; BEVERAGE</text>
+</svg>

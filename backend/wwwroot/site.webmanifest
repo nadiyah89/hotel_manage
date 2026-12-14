@@ -1,0 +1,48 @@
+{
+  "id": "/?source=pwa",
+  "name": "SharannOS Hotel Operations",
+  "short_name": "SharannOS",
+  "description": "Premium hotel operations workspace for front office, rooms, service, dining, finance and guest QR experiences.",
+  "start_url": "/AdminAuth/Loginview?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "any",
+  "background_color": "#fbf7ed",
+  "theme_color": "#7a0924",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "/uploads/brand/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/uploads/brand/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Command Center",
+      "short_name": "Command",
+      "url": "/Dashboard/Index?source=pwa-shortcut",
+      "icons": [{ "src": "/uploads/brand/android-chrome-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Housekeeping",
+      "short_name": "Rooms",
+      "url": "/Housekeeping/Index?source=pwa-shortcut",
+      "icons": [{ "src": "/uploads/brand/android-chrome-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Kitchen Display",
+      "short_name": "KDS",
+      "url": "/FoodOrders/Kds?source=pwa-shortcut",
+      "icons": [{ "src": "/uploads/brand/android-chrome-192x192.png", "sizes": "192x192" }]
+    }
+  ]
+}

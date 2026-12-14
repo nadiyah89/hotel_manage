@@ -1,0 +1,566 @@
+/* ==========================================================================
+   SHARANNOS — MOBILITY & VALET COMMAND DESK STYLING
+   Luxury Palette: Warm Ivory (#FAF8F5), Travertine (#EDE6DC),
+   Fluted Walnut (#2A1810), Imperial Burgundy (#590817), Champagne Brass (#C69654)
+   ========================================================================== */
+
+:root {
+    --sh-mob-ivory: #FAF8F5;
+    --sh-mob-travertine: #EDE6DC;
+    --sh-mob-walnut: #2A1810;
+    --sh-mob-burgundy: #590817;
+    --sh-mob-brass: #C69654;
+    --sh-mob-brass-light: rgba(198, 150, 84, 0.15);
+    --sh-mob-surface: #FFFFFF;
+    --sh-mob-border: #E5DCD1;
+    --sh-mob-text: #2A1810;
+    --sh-mob-text-muted: #7A6F68;
+    --sh-mob-shadow: 0 4px 18px rgba(42, 24, 16, 0.05);
+    --sh-mob-shadow-hover: 0 8px 26px rgba(42, 24, 16, 0.1);
+    --sh-mob-alert-bg: rgba(220, 53, 69, 0.08);
+    --sh-mob-alert-text: #A71D2A;
+    --sh-mob-success-bg: rgba(40, 167, 69, 0.1);
+    --sh-mob-success-text: #1E6B37;
+    --sh-mob-warning-bg: rgba(255, 193, 7, 0.15);
+    --sh-mob-warning-text: #856404;
+}
+
+.sh-mob-workspace {
+    padding: 24px 32px 48px;
+    background: var(--sh-mob-ivory);
+    min-height: calc(100vh - 70px);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--sh-mob-text);
+}
+
+/* Header Area */
+.sh-mob-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 24px;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.sh-mob-title-wrap h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--sh-mob-walnut);
+    margin: 0 0 4px 0;
+    letter-spacing: -0.02em;
+}
+
+.sh-mob-subtitle {
+    font-size: 0.9rem;
+    color: var(--sh-mob-text-muted);
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    font-weight: 500;
+}
+
+.sh-mob-header-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+/* Luxury Action Buttons */
+.sh-btn-brass {
+    background: linear-gradient(135deg, #D4A362 0%, #B88544 100%);
+    color: #FFFFFF !important;
+    border: none;
+    border-radius: 6px;
+    padding: 9px 18px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(184, 133, 68, 0.25);
+    transition: all 0.2s ease;
+    text-decoration: none;
+}
+
+.sh-btn-brass:hover {
+    background: linear-gradient(135deg, #DEAE6D 0%, #C4914E 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(184, 133, 68, 0.35);
+}
+
+.sh-btn-outline {
+    background: #FFFFFF;
+    color: var(--sh-mob-walnut) !important;
+    border: 1px solid var(--sh-mob-border);
+    border-radius: 6px;
+    padding: 8px 16px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+}
+
+.sh-btn-outline:hover {
+    background: var(--sh-mob-travertine);
+    border-color: var(--sh-mob-brass);
+    color: var(--sh-mob-walnut) !important;
+}
+
+.sh-btn-burgundy-sm {
+    background: var(--sh-mob-burgundy);
+    color: #FFFFFF !important;
+    border: none;
+    border-radius: 4px;
+    padding: 5px 10px;
+    font-size: 0.775rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: background 0.2s ease;
+    text-decoration: none;
+}
+
+.sh-btn-burgundy-sm:hover {
+    background: #730B1E;
+}
+
+/* 1. Authoritative Top Operational Pulse Ribbon (6 Metrics) */
+.sh-mob-pulse-ribbon {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 14px;
+    margin-bottom: 24px;
+}
+
+.sh-mob-pulse-card {
+    background: var(--sh-mob-surface);
+    border: 1px solid var(--sh-mob-border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: var(--sh-mob-shadow);
+    text-decoration: none;
+    color: inherit;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.sh-mob-pulse-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--sh-mob-shadow-hover);
+    border-color: var(--sh-mob-brass);
+    color: inherit;
+}
+
+.sh-mob-pulse-card.alert-risk {
+    border-left: 4px solid #DC3545;
+    background: #FFFDFC;
+}
+
+.sh-mob-pulse-label {
+    font-size: 0.725rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--sh-mob-text-muted);
+    letter-spacing: 0.04em;
+    margin-bottom: 6px;
+}
+
+.sh-mob-pulse-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--sh-mob-walnut);
+    line-height: 1;
+}
+
+.sh-mob-pulse-card.alert-risk .sh-mob-pulse-value {
+    color: #DC3545;
+}
+
+/* 2. Workspace Navigation Tabs */
+.sh-mob-tabs {
+    display: flex;
+    gap: 8px;
+    border-bottom: 1px solid var(--sh-mob-border);
+    margin-bottom: 24px;
+}
+
+.sh-mob-tab-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--sh-mob-text-muted);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s ease;
+}
+
+.sh-mob-tab-item:hover {
+    color: var(--sh-mob-walnut);
+}
+
+.sh-mob-tab-item.active {
+    color: var(--sh-mob-burgundy);
+    border-bottom-color: var(--sh-mob-burgundy);
+}
+
+.sh-mob-tab-badge {
+    background: var(--sh-mob-travertine);
+    color: var(--sh-mob-walnut);
+    font-size: 0.725rem;
+    padding: 2px 7px;
+    border-radius: 12px;
+    font-weight: 700;
+}
+
+.sh-mob-tab-item.active .sh-mob-tab-badge {
+    background: var(--sh-mob-burgundy);
+    color: #FFFFFF;
+}
+
+/* 3. Operational Grids & Cards */
+.sh-mob-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+}
+
+.sh-mob-card {
+    background: var(--sh-mob-surface);
+    border: 1px solid var(--sh-mob-border);
+    border-radius: 8px;
+    padding: 18px;
+    box-shadow: var(--sh-mob-shadow);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    position: relative;
+}
+
+.sh-mob-card.card-retrieval-urgent {
+    border-left: 4px solid #DC3545;
+    background: #FFFDFD;
+}
+
+.sh-mob-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.sh-mob-card-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--sh-mob-walnut);
+    margin: 0;
+}
+
+.sh-mob-ticket-badge {
+    background: var(--sh-mob-travertine);
+    color: var(--sh-mob-walnut);
+    font-size: 0.75rem;
+    font-family: monospace;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 4px;
+    letter-spacing: 0.05em;
+    border: 1px solid rgba(42, 24, 16, 0.1);
+}
+
+.sh-mob-meta-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.85rem;
+}
+
+.sh-mob-meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--sh-mob-text-muted);
+}
+
+.sh-mob-meta-val {
+    color: var(--sh-mob-text);
+    font-weight: 600;
+}
+
+.sh-mob-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 0.725rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.status-parked { background: rgba(40, 167, 69, 0.1); color: #1E6B37; }
+.status-retrieval { background: rgba(220, 53, 69, 0.12); color: #C82333; animation: pulseGlow 1.5s infinite; }
+.status-intransit { background: rgba(255, 193, 7, 0.18); color: #856404; }
+.status-delivered { background: rgba(108, 117, 125, 0.12); color: #495057; }
+
+.status-scheduled { background: rgba(0, 123, 255, 0.1); color: #0056b3; }
+.status-dispatched { background: rgba(111, 66, 193, 0.1); color: #59359a; }
+.status-inprogress { background: rgba(255, 193, 7, 0.2); color: #856404; }
+.status-completed { background: rgba(40, 167, 69, 0.12); color: #1E6B37; }
+.status-cancelled { background: rgba(108, 117, 125, 0.15); color: #6c757d; }
+
+@keyframes pulseGlow {
+    0% { opacity: 1; }
+    50% { opacity: 0.65; }
+    100% { opacity: 1; }
+}
+
+.sh-mob-actions-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    border-top: 1px solid var(--sh-mob-border);
+    padding-top: 12px;
+}
+
+/* 4. Luxury Data Table (for Historical Search) */
+.sh-mob-table-container {
+    background: var(--sh-mob-surface);
+    border: 1px solid var(--sh-mob-border);
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: var(--sh-mob-shadow);
+}
+
+.sh-mob-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.sh-mob-table th {
+    background: #F5EFEB;
+    color: var(--sh-mob-walnut);
+    font-weight: 700;
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--sh-mob-border);
+    font-size: 0.775rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.sh-mob-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--sh-mob-travertine);
+    color: var(--sh-mob-text);
+}
+
+.sh-mob-table tr:hover td {
+    background: #FAF7F4;
+}
+
+/* 5. Modals */
+.sh-mob-modal .modal-content {
+    background: var(--sh-mob-ivory);
+    border: 1px solid var(--sh-mob-border);
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(42, 24, 16, 0.2);
+}
+
+.sh-mob-modal .modal-header {
+    background: #F5EFEB;
+    border-bottom: 1px solid var(--sh-mob-border);
+    padding: 16px 24px;
+}
+
+.sh-mob-modal .modal-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--sh-mob-walnut);
+}
+
+.sh-mob-modal .modal-body {
+    padding: 24px;
+}
+
+.sh-mob-modal .modal-footer {
+    border-top: 1px solid var(--sh-mob-border);
+    padding: 16px 24px;
+    background: #FBF9F7;
+}
+
+.sh-form-group {
+    margin-bottom: 16px;
+}
+
+.sh-form-label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--sh-mob-walnut);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.sh-form-control {
+    width: 100%;
+    padding: 9px 12px;
+    font-size: 0.875rem;
+    border: 1px solid var(--sh-mob-border);
+    border-radius: 6px;
+    background: #FFFFFF;
+    color: var(--sh-mob-text);
+    transition: border-color 0.2s ease;
+}
+
+.sh-form-control:focus {
+    outline: none;
+    border-color: var(--sh-mob-brass);
+    box-shadow: 0 0 0 3px var(--sh-mob-brass-light);
+}
+
+/* 6. Printable Valet Ticket Badge */
+.sh-valet-ticket-badge-card {
+    max-width: 380px;
+    margin: 40px auto;
+    background: #FFFFFF;
+    border: 2px dashed #C69654;
+    border-radius: 12px;
+    padding: 28px 24px;
+    box-shadow: 0 6px 24px rgba(42, 24, 16, 0.08);
+    text-align: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+.sh-valet-brand {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: #590817;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+}
+
+.sh-valet-badge-title {
+    font-size: 0.85rem;
+    color: #7A6F68;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 18px;
+}
+
+.sh-valet-ticket-big {
+    font-size: 1.85rem;
+    font-family: monospace;
+    font-weight: 800;
+    color: #2A1810;
+    letter-spacing: 0.08em;
+    background: #FAF8F5;
+    border: 1px solid #EDE6DC;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin: 0 0 16px 0;
+}
+
+@media print {
+    body * {
+        visibility: hidden;
+    }
+    .sh-valet-ticket-badge-card, .sh-valet-ticket-badge-card * {
+        visibility: visible;
+    }
+    .sh-valet-ticket-badge-card {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        max-width: 100%;
+        border: 1px solid #000;
+        box-shadow: none;
+    }
+}
+
+/* Responsive Styles */
+@media (max-width: 1200px) {
+    .sh-mob-pulse-ribbon {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    .sh-mob-workspace {
+        padding: 16px;
+    }
+    .sh-mob-pulse-ribbon {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .sh-mob-grid {
+        grid-template-columns: 1fr;
+    }
+    .sh-mob-table-container {
+        overflow-x: auto;
+    }
+}
+
+@media (max-width: 480px) {
+    .sh-mob-pulse-ribbon {
+        grid-template-columns: 1fr;
+    }
+}
+.sh-valet-reservations {
+    margin: 0 0 18px;
+    padding: 18px;
+    border: 1px solid #e5dcd1;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.sh-valet-reservations-heading,
+.sh-valet-reservation {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.sh-valet-reservations-heading h2 {
+    margin: 0 0 12px;
+    font-size: 1.1rem;
+}
+
+.sh-valet-reservation {
+    padding: 12px 0;
+    border-top: 1px solid #eee8e1;
+}
+
+.sh-valet-reservation span {
+    display: block;
+    color: #6c625b;
+    margin-top: 3px;
+}
+
+.sh-valet-reservation time { white-space: nowrap; color: #6c625b; }
+
+@media (max-width: 700px) {
+    .sh-valet-reservations-heading,
+    .sh-valet-reservation { flex-direction: column; gap: 4px; }
+    .sh-valet-reservation time { white-space: normal; }
+}

@@ -1,0 +1,123 @@
+@model List<Dotnetdashboard.Domain.Automation.AutomationRule>
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Automation Rules — SharannOS";
+}
+
+<div class="sh-automation-page" style="padding: 24px; max-width: 1400px; margin: 0 auto;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 16px;">
+        <div>
+            <span style="font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #b8863b; font-weight: bold;">Configuration</span>
+            <h1 style="font-family: 'Georgia', serif; font-size: 28px; color: #7a1020; margin: 4px 0 0 0;">Hotel Automation Rules</h1>
+            <p style="color: #665c52; margin: 4px 0 0 0; font-size: 14px;">Enable or disable individual notification channels, document attachments, and automated triggers.</p>
+        </div>
+        <div>
+            <a asp-action="Index" class="btn" style="background: #ffffff; border: 1px solid #dcd1c4; color: #513e2d; font-weight: 600; padding: 8px 16px; border-radius: 4px; text-decoration: none;">
+                <i class="fa fa-arrow-left"></i> Back to Outbox
+            </a>
+        </div>
+    </div>
+
+    @Html.AntiForgeryToken()
+
+    <div style="background: #ffffff; border: 1px solid #ebdcc8; border-radius: 6px; overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+            <thead>
+                <tr style="background: #fbf9f5; border-bottom: 1px solid #ebdcc8; color: #665c52; text-align: left;">
+                    <th style="padding: 12px 16px;">Rule Name / Trigger</th>
+                    <th style="padding: 12px 16px;">Domain Event</th>
+                    <th style="padding: 12px 16px;">Email</th>
+                    <th style="padding: 12px 16px;">WhatsApp</th>
+                    <th style="padding: 12px 16px;">In-App</th>
+                    <th style="padding: 12px 16px;">Attached Document</th>
+                    <th style="padding: 12px 16px;">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr style="border-bottom: 1px solid #f2ede4;">
+                        <td style="padding: 14px 16px;">
+                            <div style="font-weight: bold; color: #201712; font-size: 14px;">@r.Name</div>
+                            <div style="font-size: 11px; color: #8c7d6e;">Template: <code>@r.TemplateKey</code></div>
+                        </td>
+                        <td style="padding: 14px 16px;">
+                            <span style="background: #f4ede2; color: #513e2d; font-family: monospace; font-size: 11px; padding: 3px 8px; border-radius: 3px;">
+                                @r.EventType
+                            </span>
+                        </td>
+                        <td style="padding: 14px 16px;">
+                            <label class="sh-toggle" style="cursor: pointer; display: inline-flex; align-items: center;">
+                                <input type="checkbox" data-rule-id="@r.Id" data-rule-field="email" onchange="toggleRule(@r.Id, 'email', this.checked)" @(r.EmailEnabled ? "checked" : "") />
+                                <span style="margin-left: 6px; font-weight: 600; color: @(r.EmailEnabled ? "#27ae60" : "#999");">
+                                    @(r.EmailEnabled ? "ON" : "OFF")
+                                </span>
+                            </label>
+                        </td>
+                        <td style="padding: 14px 16px;">
+                            <label class="sh-toggle" style="cursor: pointer; display: inline-flex; align-items: center;">
+                                <input type="checkbox" data-rule-id="@r.Id" data-rule-field="whatsapp" onchange="toggleRule(@r.Id, 'whatsapp', this.checked)" @(r.WhatsAppEnabled ? "checked" : "") />
+                                <span style="margin-left: 6px; font-weight: 600; color: @(r.WhatsAppEnabled ? "#27ae60" : "#999");">
+                                    @(r.WhatsAppEnabled ? "ON" : "OFF")
+                                </span>
+                            </label>
+                        </td>
+                        <td style="padding: 14px 16px;">
+                            <label class="sh-toggle" style="cursor: pointer; display: inline-flex; align-items: center;">
+                                <input type="checkbox" data-rule-id="@r.Id" data-rule-field="inapp" onchange="toggleRule(@r.Id, 'inapp', this.checked)" @(r.InAppEnabled ? "checked" : "") />
+                                <span style="margin-left: 6px; font-weight: 600; color: @(r.InAppEnabled ? "#27ae60" : "#999");">
+                                    @(r.InAppEnabled ? "ON" : "OFF")
+                                </span>
+                            </label>
+                        </td>
+                        <td style="padding: 14px 16px;">
+                            @if (!string.IsNullOrWhiteSpace(r.DocumentTypeToAttach))
+                            {
+                                <span style="background: #fdfaf6; border: 1px solid #ebdcc8; color: #7a1020; font-size: 11px; font-weight: bold; padding: 3px 8px; border-radius: 3px;">
+                                    <i class="fa fa-paperclip"></i> @r.DocumentTypeToAttach
+                                </span>
+                            }
+                            else
+                            {
+                                <span style="color: #bbb;">None</span>
+                            }
+                        </td>
+                        <td style="padding: 14px 16px;">
+                            <label class="sh-toggle" style="cursor: pointer; display: inline-flex; align-items: center;">
+                                <input type="checkbox" data-rule-id="@r.Id" data-rule-field="active" onchange="toggleRule(@r.Id, 'active', this.checked)" @(r.IsActive ? "checked" : "") />
+                                <span style="margin-left: 6px; font-weight: 600; color: @(r.IsActive ? "#27ae60" : "#c0392b");">
+                                    @(r.IsActive ? "Active" : "Disabled")
+                                </span>
+                            </label>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+function toggleRule(ruleId, field, value) {
+    var token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+    fetch('/Automation/ToggleRule', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'RequestVerificationToken': token
+        },
+        body: new URLSearchParams({ ruleId: ruleId, field: field, value: value })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (!data.success) {
+            alert('Failed to update rule: ' + (data.message || 'Unknown error'));
+            location.reload();
+        }
+    })
+    .catch(err => {
+        alert('Network error while saving rule.');
+        location.reload();
+    });
+}
+</script>

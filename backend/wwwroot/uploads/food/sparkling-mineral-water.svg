@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f0f8fc"/>
+      <stop offset="1" stop-color="#b0d0e0"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d8f0f8"/>
+      <stop offset="1" stop-color="#a8d0e8"/>
+    </linearGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#0a1a2a" flood-opacity=".18"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 618 C300 572 680 642 1200 598 L1200 750 L0 750 Z" fill="#081828" opacity=".07"/>
+  <!-- premium mineral water bottle (glass) -->
+  <!-- bottle body -->
+  <rect x="554" y="268" width="92" height="162" rx="12" fill="url(#water)" opacity=".7"/>
+  <rect x="558" y="272" width="84" height="154" rx="10" fill="#e8f8fc" opacity=".5"/>
+  <!-- bottle neck -->
+  <rect x="578" y="228" width="44" height="48" rx="8" fill="#c8e8f0" opacity=".8"/>
+  <rect x="582" y="220" width="36" height="22" rx="6" fill="#d0ecf4" opacity=".8"/>
+  <!-- bottle cap -->
+  <ellipse cx="600" cy="220" rx="20" ry="8" fill="#1a6a8a"/>
+  <ellipse cx="600" cy="216" rx="18" ry="6" fill="#246a90"/>
+  <!-- label on bottle -->
+  <rect x="558" y="290" width="84" height="90" rx="4" fill="#ffffff" opacity=".85"/>
+  <text x="600" y="316" text-anchor="middle" font-family="Georgia, serif" font-size="12" fill="#1a4a6a" font-weight="bold">SPARKLING</text>
+  <text x="600" y="330" text-anchor="middle" font-family="Georgia, serif" font-size="11" fill="#1a4a6a">MINERAL</text>
+  <text x="600" y="344" text-anchor="middle" font-family="Georgia, serif" font-size="11" fill="#1a4a6a">WATER</text>
+  <text x="600" y="362" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="10" fill="#5a8aaa">750 ml</text>
+  <!-- water clarity (bottle highlight) -->
+  <path d="M560 280 L560 424" stroke="#ffffff" stroke-width="6" opacity=".25"/>
+  <path d="M568 280 L568 424" stroke="#ffffff" stroke-width="2" opacity=".12"/>
+  <!-- carbonation bubbles inside bottle -->
+  <circle cx="574" cy="390" r="4" fill="#ffffff" opacity=".4"/>
+  <circle cx="594" cy="380" r="3.5" fill="#ffffff" opacity=".35"/>
+  <circle cx="614" cy="372" r="4" fill="#ffffff" opacity=".4"/>
+  <circle cx="578" cy="360" r="3" fill="#ffffff" opacity=".35"/>
+  <circle cx="622" cy="402" r="3.5" fill="#ffffff" opacity=".38"/>
+  <!-- bottom of bottle (base) -->
+  <ellipse cx="600" cy="430" rx="48" ry="10" fill="#a8d0e8" opacity=".7"/>
+  <!-- lemon slice beside -->
+  <circle cx="454" cy="380" r="52" fill="#e8d030" opacity=".9"/>
+  <circle cx="454" cy="380" r="40" fill="#f0de40"/>
+  <path d="M454 328 L454 432" stroke="#d8c020" stroke-width="2.5" opacity=".6"/>
+  <path d="M402 380 L506 380" stroke="#d8c020" stroke-width="2.5" opacity=".6"/>
+  <path d="M418 346 L490 414" stroke="#d8c020" stroke-width="2" opacity=".5"/>
+  <path d="M490 346 L418 414" stroke="#d8c020" stroke-width="2" opacity=".5"/>
+  <circle cx="454" cy="380" r="14" fill="#c8c028" opacity=".6"/>
+  <text x="600" y="626" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="46" fill="#1a2838">Sparkling Mineral Water</text>
+  <text x="600" y="678" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#3a5868">BAR &amp; BEVERAGE</text>
+</svg>

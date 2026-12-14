@@ -1,0 +1,480 @@
+@model Dotnetdashboard.ViewModels.Configuration.ServiceCatalogIndexViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = $"Service Catalog — {Model.PropertyName}";
+}
+
+<div class="sh-mgmt-workspace">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-2" style="font-size: 0.8rem;">
+            <li class="breadcrumb-item"><a asp-controller="Management" asp-action="Index">Management</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Service Catalog</li>
+        </ol>
+    </nav>
+
+    <!-- Header with service-only controls and property switcher -->
+    <header class="sh-mgmt-header">
+        <div class="sh-mgmt-title-group">
+            <div class="sh-mgmt-crest" aria-hidden="true">
+                <i class="fa fa-list-alt"></i>
+            </div>
+            <div class="sh-mgmt-title-text">
+                <span class="sh-mgmt-eyebrow">Operational Services &bull; SLA &bull; Visibility</span>
+                <h1 class="sh-mgmt-title">Hotel Service Catalog</h1>
+                <div class="sh-mgmt-meta">
+                    <span>Property: <strong>@Model.PropertyName</strong> (@Model.PropertyCode)</span>
+                    <span class="sh-mgmt-meta-sep">&bull;</span>
+                    <span>Configure only hotel services here: guest visibility, operating hours, chargeability, SLA and escalation ownership.</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="sh-mgmt-header-actions">
+            @if (Model.AccessibleProperties.Count > 1)
+            {
+                <div class="dropdown">
+                    <button class="sh-mgmt-btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" id="dropdownPropertySwitch" aria-expanded="false">
+                        <i class="fa fa-building-o" aria-hidden="true"></i>
+                        <span>@Model.PropertyName</span>
+                        <span class="sh-mgmt-badge sh-mgmt-badge-neutral ms-1">@Model.PropertyCode</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="dropdownPropertySwitch">
+                        <li class="dropdown-header">Switch Service Catalog Property</li>
+                        @foreach (var p in Model.AccessibleProperties)
+                        {
+                            <li>
+                                <a class="dropdown-item d-flex justify-content-between align-items-center @(p.Id == Model.PropertyId ? "active" : "")"
+                                   asp-action="Index" asp-route-propertyId="@p.Id">
+                                    <span>@p.Name</span>
+                                    <span class="badge bg-light text-dark ms-2">@p.Code</span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            <form asp-action="ResetDefault" method="post" class="d-inline" onsubmit="return confirm('Reset all services for @Model.PropertyName to platform defaults?');">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="PropertyId" value="@Model.PropertyId" />
+                <button type="submit" class="sh-mgmt-btn-danger" id="btnResetAllDefaults">
+                    <i class="fa fa-refresh" aria-hidden="true"></i>
+                    <span>Restore Service Defaults</span>
+                </button>
+            </form>
+            <a asp-controller="Management" asp-action="Index" class="sh-mgmt-btn-secondary">
+                <i class="fa fa-arrow-left"></i>
+                <span>Management Overview</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Alert Notifications -->
+    @if (!string.IsNullOrWhiteSpace(Model.AlertSuccess))
+    {
+        <div class="sh-mgmt-alert sh-mgmt-alert-success" role="alert">
+            <i class="fa fa-check-circle" aria-hidden="true"></i>
+            <div>@Model.AlertSuccess</div>
+        </div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.AlertError))
+    {
+        <div class="sh-mgmt-alert sh-mgmt-alert-danger" role="alert">
+            <i class="fa fa-exclamation-triangle" aria-hidden="true"></i>
+            <div>@Model.AlertError</div>
+        </div>
+    }
+
+    <!-- Operational Readiness Warnings -->
+    @if (Model.ReadinessWarnings.Count > 0)
+    {
+        <div class="sh-mgmt-alert sh-mgmt-alert-warning d-flex flex-column align-items-start gap-1" role="alert" id="readinessWarningsContainer">
+            <div class="fw-bold d-flex align-items-center gap-2">
+                <i class="fa fa-exclamation-circle" aria-hidden="true"></i>
+                <span>Configuration &amp; Staff Readiness Notices (@Model.ReadinessWarnings.Count)</span>
+            </div>
+            <ul class="mb-0 ps-4 small">
+                @foreach (var warning in Model.ReadinessWarnings)
+                {
+                    <li>@warning</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <!-- Metric KPI Cards -->
+    <div class="sh-mgmt-stats">
+        <div class="sh-mgmt-stat-card">
+            <div class="sh-mgmt-stat-label">Total Catalog Services</div>
+            <div class="sh-mgmt-stat-value" id="kpiTotalServices">@Model.TotalServicesCount</div>
+            <div class="sh-mgmt-stat-note">Standard Platform Coverage</div>
+        </div>
+        <div class="sh-mgmt-stat-card">
+            <div class="sh-mgmt-stat-label">Active &amp; Available</div>
+            <div class="sh-mgmt-stat-value" style="color: var(--sh-state-available, #15803D);" id="kpiEnabledServices">@Model.EnabledServicesCount</div>
+            <div class="sh-mgmt-stat-note">Ready for Guest &amp; Staff</div>
+        </div>
+        <div class="sh-mgmt-stat-card">
+            <div class="sh-mgmt-stat-label">Guest Portal Visible</div>
+            <div class="sh-mgmt-stat-value" style="color: var(--sh-state-occupied, #1E40AF);" id="kpiPortalVisible">@Model.GuestPortalVisibleCount</div>
+            <div class="sh-mgmt-stat-note">Displayed on Room QR</div>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.SearchTerm) || !string.IsNullOrWhiteSpace(Model.ActiveFilterDepartment))
+    {
+        <p class="small text-muted mb-3" role="status">Showing @Model.Items.Count of @Model.TotalServicesCount services.</p>
+    }
+
+    <!-- Filters, Search & Department Tabs -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-body p-3">
+            <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+                <!-- Department Tabs -->
+                <div class="d-flex flex-wrap gap-1" id="filterDepartmentContainer">
+                    <a asp-action="Index" asp-route-propertyId="@Model.PropertyId" asp-route-search="@Model.SearchTerm"
+                       class="btn btn-sm @(string.IsNullOrWhiteSpace(Model.ActiveFilterDepartment) ? "btn-primary" : "btn-outline-secondary")">
+                        All Teams
+                    </a>
+                    @foreach (var cap in Model.AvailableCapabilities)
+                    {
+                        <a asp-action="Index" asp-route-propertyId="@Model.PropertyId" asp-route-department="@cap" asp-route-search="@Model.SearchTerm"
+                           class="btn btn-sm @(string.Equals(Model.ActiveFilterDepartment, cap, StringComparison.OrdinalIgnoreCase) ? "btn-primary" : "btn-outline-secondary")">
+                            @cap
+                        </a>
+                    }
+                </div>
+
+                <!-- Search Input -->
+                <form asp-action="Index" method="get" class="d-flex align-items-center gap-2">
+                    <input type="hidden" name="propertyId" value="@Model.PropertyId" />
+                    @if (!string.IsNullOrWhiteSpace(Model.ActiveFilterDepartment))
+                    {
+                        <input type="hidden" name="department" value="@Model.ActiveFilterDepartment" />
+                    }
+                    <div class="input-group input-group-sm" style="min-width: 240px;">
+                        <input type="text" name="search" class="form-control" placeholder="Search service name or code..." value="@Model.SearchTerm" id="inputSearchService" />
+                        <button type="submit" class="btn btn-outline-secondary" id="btnSearchSubmit">
+                            <i class="fa fa-search" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(Model.SearchTerm))
+                    {
+                        <a asp-action="Index" asp-route-propertyId="@Model.PropertyId" asp-route-department="@Model.ActiveFilterDepartment" class="btn btn-sm btn-link text-muted">Clear</a>
+                    }
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Catalog Table / List -->
+    <div class="card border-0 shadow-sm rounded-3 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="tableServiceCatalog">
+                <thead class="table-light">
+                    <tr>
+                        <th style="min-width: 220px;">Service</th>
+                        <th>Category</th>
+                        <th>Responsible Team</th>
+                        <th class="text-center">SLA</th>
+                        <th class="text-center">Escalation</th>
+                        <th>Availability</th>
+                        <th class="text-center">Portal</th>
+                        <th class="text-center">Status</th>
+                        <th class="text-end" style="min-width: 160px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Items.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="9" class="text-center py-5 text-muted">
+                                <i class="fa fa-inbox fa-3x mb-3 text-secondary d-block" aria-hidden="true"></i>
+                                <h6>@(Model.TotalServicesCount > 0 ? "No services match your filters." : "No services configured yet.")</h6>
+                                @if (Model.TotalServicesCount > 0)
+                                {
+                                    <p class="small mb-3">Try a different search or team.</p>
+                                    <a asp-action="Index" asp-route-propertyId="@Model.PropertyId" class="btn btn-sm btn-outline-primary">Clear filters</a>
+                                }
+                                else
+                                {
+                                    <p class="small mb-3">This hotel has no service catalog yet.</p>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr id="row-service-@item.Code" class="@(!item.IsEnabled ? "table-secondary bg-opacity-25" : "")">
+                                <td>
+                                    <div class="fw-semibold text-dark" id="display-name-@item.Code">@item.DisplayName</div>
+                                    <div class="text-muted small text-wrap text-break" style="max-width: 300px;" title="@item.Description">
+                                        @item.Description
+                                    </div>
+                                    <span class="badge bg-light text-secondary border font-monospace mt-1" style="font-size: 0.7rem;">@item.Code</span>
+                                    @if (!string.IsNullOrWhiteSpace(item.DependentFeatureFlag))
+                                    {
+                                        <span class="badge bg-info-subtle text-info border border-info-subtle ms-1" style="font-size: 0.65rem;" title="Requires @item.DependentFeatureFlag in Property Settings">
+                                            @item.DependentFeatureFlag
+                                        </span>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary-subtle text-dark border">@item.ServiceCategory</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1" id="team-@item.Code">
+                                        @item.ResponsibleCapability
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="fw-bold text-dark" id="sla-@item.Code">@item.SlaMinutes</span>
+                                    <span class="text-muted small">m</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="fw-semibold text-warning" id="esc-minutes-@item.Code">@item.EscalationMinutes</span>
+                                    <span class="text-muted small">m</span>
+                                    <div class="text-muted small" style="font-size: 0.75rem;" id="esc-role-@item.Code">&rarr; @item.EscalationRole</div>
+                                </td>
+                                <td>
+                                    @if (item.AvailabilityMode == "Always")
+                                    {
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                            <i class="fa fa-clock-o me-1"></i> 24x7 Always
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning-subtle text-dark border border-warning-subtle">
+                                            <i class="fa fa-calendar me-1"></i>
+                                            @(item.OperatingHoursStart?.ToString(@"hh\:mm") ?? "00:00") - @(item.OperatingHoursEnd?.ToString(@"hh\:mm") ?? "23:59")
+                                        </span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    @if (item.GuestPortalVisible)
+                                    {
+                                        <span class="badge bg-info-subtle text-info border border-info-subtle" title="Visible on Guest Portal">
+                                            <i class="fa fa-eye"></i> Visible
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-light text-muted border" title="Hidden from Guest Portal">
+                                            <i class="fa fa-eye-slash"></i> Hidden
+                                        </span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    <form asp-action="ToggleEnable" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="PropertyId" value="@Model.PropertyId" />
+                                        <input type="hidden" name="ItemId" value="@item.Id" />
+                                        <input type="hidden" name="IsEnabled" value="@(item.IsEnabled ? "false" : "true")" />
+                                        <button type="submit" class="btn btn-sm border-0 @(item.IsEnabled ? "text-success" : "text-muted")"
+                                                id="btn-toggle-@item.Code" title="@(item.IsEnabled ? "Click to Disable" : "Click to Enable")">
+                                            <i class="fa @(item.IsEnabled ? "fa-toggle-on fa-lg" : "fa-toggle-off fa-lg")"></i>
+                                            <span class="small ms-1">@(item.IsEnabled ? "Enabled" : "Disabled")</span>
+                                        </button>
+                                    </form>
+                                </td>
+                                <td class="text-end">
+                                    <div class="btn-group btn-group-sm">
+                                        <button type="button" class="btn btn-outline-primary"
+                                                id="btn-configure-@item.Code"
+                                                onclick="openConfigureModal(@item.Id, '@item.Code', '@Html.Raw(Html.Encode(item.DisplayName))', '@Html.Raw(Html.Encode(item.Description))', '@item.ResponsibleCapability', @item.SlaMinutes, @item.EscalationMinutes, '@item.EscalationRole', @(item.IsEnabled ? "true" : "false"), @(item.GuestPortalVisible ? "true" : "false"), '@item.AvailabilityMode', '@(item.OperatingHoursStart?.ToString(@"hh\:mm") ?? "")', '@(item.OperatingHoursEnd?.ToString(@"hh\:mm") ?? "")', @(item.IsChargeable ? "true" : "false"), @(item.BasePrice.HasValue ? item.BasePrice.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "0"))">
+                                            <i class="fa fa-cog me-1"></i> Configure
+                                        </button>
+                                        <form asp-action="ResetDefault" method="post" class="d-inline" onsubmit="return confirm('Reset service @item.DisplayName to default settings?');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="PropertyId" value="@Model.PropertyId" />
+                                            <input type="hidden" name="Code" value="@item.Code" />
+                                            <button type="submit" class="btn btn-outline-secondary" id="btn-reset-@item.Code" title="Reset to standard platform default">
+                                                <i class="fa fa-undo"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Configure Service -->
+<div class="modal fade" id="modalConfigureService" tabindex="-1" aria-labelledby="modalConfigureServiceLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow">
+            <form asp-action="Update" method="post" id="formConfigureService">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="PropertyId" value="@Model.PropertyId" />
+                <input type="hidden" name="Id" id="modalServiceId" />
+
+                <div class="modal-header bg-light">
+                    <div>
+                        <h5 class="modal-title fw-bold" id="modalConfigureServiceLabel">Configure Service</h5>
+                        <p class="text-muted small mb-0 font-monospace" id="modalServiceCodeDisplay"></p>
+                    </div>
+                    <button type="button" class="btn-close close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close" id="btnModalClose" onclick="closeConfigureModal()">&times;</button>
+                </div>
+
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        <!-- Display Name -->
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold" for="inputModalDisplayName">Display Name</label>
+                            <input type="text" class="form-control" id="inputModalDisplayName" name="DisplayName" required maxlength="128" />
+                            <div class="form-text small">Guest and staff visible service title.</div>
+                        </div>
+
+                        <!-- Responsible Capability -->
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold" for="selectModalCapability">Responsible Operational Team</label>
+                            <select class="form-select" id="selectModalCapability" name="ResponsibleCapability" required>
+                                @foreach (var cap in Model.AvailableCapabilities)
+                                {
+                                    <option value="@cap">@cap</option>
+                                }
+                            </select>
+                            <div class="form-text small">Authoritative department handling task execution.</div>
+                        </div>
+
+                        <!-- Description -->
+                        <div class="col-12">
+                            <label class="form-label fw-semibold" for="textareaModalDescription">Guest-Facing Description</label>
+                            <textarea class="form-control" id="textareaModalDescription" name="Description" rows="2" maxlength="500"></textarea>
+                            <div class="form-text small">Short guidance shown to the guest in the Guest Portal.</div>
+                        </div>
+
+                        <!-- SLA Minutes -->
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold" for="inputModalSla">Service SLA (Minutes)</label>
+                            <input type="number" class="form-control" id="inputModalSla" name="SlaMinutes" min="5" max="1440" required />
+                            <div class="form-text small">Standard target resolution duration (5 - 1440 mins).</div>
+                        </div>
+
+                        <!-- Escalation Minutes -->
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold" for="inputModalEscalation">Escalate After (Minutes)</label>
+                            <input type="number" class="form-control" id="inputModalEscalation" name="EscalationMinutes" min="5" max="1440" required />
+                            <div class="form-text small">Threshold before triggering supervisory escalation.</div>
+                        </div>
+
+                        <!-- Escalation Role -->
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold" for="selectModalEscalationRole">Escalation Recipient Role</label>
+                            <select class="form-select" id="selectModalEscalationRole" name="EscalationRole" required>
+                                @foreach (var role in Model.AvailableEscalationRoles)
+                                {
+                                    <option value="@role">@role</option>
+                                }
+                            </select>
+                            <div class="form-text small">Controlled role notified when request SLA is breached.</div>
+                        </div>
+
+                        <!-- Availability Mode -->
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold" for="selectModalAvailability">Availability Mode</label>
+                            <select class="form-select" id="selectModalAvailability" name="AvailabilityMode" onchange="toggleOperatingHoursFields()">
+                                <option value="Always">Always Available (24x7)</option>
+                                <option value="Scheduled">Scheduled Operating Hours</option>
+                            </select>
+                            <div class="form-text small">Controls operational window for guest orders/requests.</div>
+                        </div>
+
+                        <!-- Operating Hours Window -->
+                        <div class="col-12 col-md-6 operating-hours-field" style="display: none;">
+                            <label class="form-label fw-semibold" for="inputModalHoursStart">Operating Hours Start</label>
+                            <input type="time" class="form-control" id="inputModalHoursStart" name="OperatingHoursStart" />
+                        </div>
+                        <div class="col-12 col-md-6 operating-hours-field" style="display: none;">
+                            <label class="form-label fw-semibold" for="inputModalHoursEnd">Operating Hours End</label>
+                            <input type="time" class="form-control" id="inputModalHoursEnd" name="OperatingHoursEnd" />
+                        </div>
+
+                        <!-- Visibility & Status Toggles -->
+                        <div class="col-12 col-md-6">
+                            <div class="form-check form-switch mt-2">
+                                <input class="form-check-input" type="checkbox" id="checkModalPortalVisible" name="GuestPortalVisible" value="true" />
+                                <label class="form-check-label fw-semibold" for="checkModalPortalVisible">Show in Guest Portal</label>
+                            </div>
+                            <div class="form-text small">Display this service on the room QR portal.</div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <div class="form-check form-switch mt-2">
+                                <input class="form-check-input" type="checkbox" id="checkModalEnabled" name="IsEnabled" value="true" />
+                                <label class="form-check-label fw-semibold" for="checkModalEnabled">Service Enabled</label>
+                            </div>
+                            <div class="form-text small">Uncheck to temporarily pause all requests.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal" id="btnModalCancel" onclick="closeConfigureModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="btnModalSaveConfig">Save Configuration</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openConfigureModal(id, code, displayName, description, capability, sla, escalation, escalationRole, isEnabled, portalVisible, availabilityMode, hoursStart, hoursEnd, isChargeable, basePrice) {
+        document.getElementById('modalServiceId').value = id;
+        document.getElementById('modalServiceCodeDisplay').innerText = code;
+        document.getElementById('inputModalDisplayName').value = displayName;
+        document.getElementById('textareaModalDescription').value = description;
+        document.getElementById('selectModalCapability').value = capability;
+        document.getElementById('inputModalSla').value = sla;
+        document.getElementById('inputModalEscalation').value = escalation;
+        document.getElementById('selectModalEscalationRole').value = escalationRole;
+        document.getElementById('checkModalEnabled').checked = isEnabled;
+        document.getElementById('checkModalPortalVisible').checked = portalVisible;
+        document.getElementById('selectModalAvailability').value = availabilityMode;
+        document.getElementById('inputModalHoursStart').value = hoursStart;
+        document.getElementById('inputModalHoursEnd').value = hoursEnd;
+
+        toggleOperatingHoursFields();
+
+        var modalElement = document.getElementById('modalConfigureService');
+        if (window.jQuery && typeof window.jQuery(modalElement).modal === 'function') {
+            window.jQuery(modalElement).modal('show');
+        } else if (window.bootstrap && window.bootstrap.Modal) {
+            var modal = bootstrap.Modal.getInstance(modalElement) || new bootstrap.Modal(modalElement);
+            modal.show();
+        } else {
+            modalElement.style.display = 'block';
+            modalElement.classList.add('show');
+            document.body.classList.add('modal-open');
+        }
+    }
+
+    function closeConfigureModal() {
+        var modalElement = document.getElementById('modalConfigureService');
+        if (window.jQuery && typeof window.jQuery(modalElement).modal === 'function') {
+            window.jQuery(modalElement).modal('hide');
+        } else if (window.bootstrap && window.bootstrap.Modal) {
+            var modal = bootstrap.Modal.getInstance(modalElement);
+            if (modal) modal.hide();
+        } else {
+            modalElement.style.display = 'none';
+            modalElement.classList.remove('show');
+            document.body.classList.remove('modal-open');
+        }
+    }
+
+    function toggleOperatingHoursFields() {
+        var mode = document.getElementById('selectModalAvailability').value;
+        var fields = document.querySelectorAll('.operating-hours-field');
+        fields.forEach(function(el) {
+            el.style.display = (mode === 'Scheduled') ? 'block' : 'none';
+        });
+    }
+</script>

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fef8e0"/>
+      <stop offset="1" stop-color="#d4a040"/>
+    </linearGradient>
+    <radialGradient id="plate" cx="50%" cy="44%" r="50%">
+      <stop offset="0" stop-color="#fffef8"/>
+      <stop offset=".65" stop-color="#fef5e4"/>
+      <stop offset="1" stop-color="#d8c280"/>
+    </radialGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="20" stdDeviation="26" flood-color="#2a1804" flood-opacity=".22"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 622 C300 578 680 648 1200 604 L1200 750 L0 750 Z" fill="#1a1002" opacity=".10"/>
+  <circle cx="600" cy="345" r="228" fill="url(#plate)" stroke="#fdfaf2" stroke-width="16" filter="url(#shadow)"/>
+  <!-- dal pool - bright yellow -->
+  <ellipse cx="600" cy="368" rx="174" ry="114" fill="#c89820" opacity=".9"/>
+  <ellipse cx="598" cy="354" rx="162" ry="102" fill="#daa828"/>
+  <ellipse cx="596" cy="342" rx="144" ry="88" fill="#ecc030"/>
+  <!-- tadka oil swirl -->
+  <path d="M530 322 C554 308 648 308 670 322 C692 336 690 364 668 374" fill="none" stroke="#e85010" stroke-width="6" opacity=".6"/>
+  <!-- whole red chillis in tadka -->
+  <ellipse cx="548" cy="310" rx="30" ry="7" fill="#c02010" transform="rotate(-15 548 310)"/>
+  <ellipse cx="552" cy="308" rx="26" ry="5" fill="#e02010" transform="rotate(-15 552 308)"/>
+  <!-- second chilli -->
+  <ellipse cx="648" cy="306" rx="28" ry="7" fill="#c02010" transform="rotate(12 648 306)"/>
+  <ellipse cx="652" cy="304" rx="24" ry="5" fill="#e02010" transform="rotate(12 652 304)"/>
+  <!-- cumin seeds -->
+  <ellipse cx="570" cy="330" rx="6" ry="3" fill="#3a2010" transform="rotate(-20 570 330)"/>
+  <ellipse cx="588" cy="326" rx="6" ry="3" fill="#3a2010" transform="rotate(10 588 326)"/>
+  <ellipse cx="608" cy="328" rx="6" ry="3" fill="#3a2010" transform="rotate(-5 608 328)"/>
+  <ellipse cx="630" cy="332" rx="6" ry="3" fill="#3a2010" transform="rotate(20 630 332)"/>
+  <!-- ghee pool -->
+  <circle cx="598" cy="336" r="20" fill="#f0d840" opacity=".6"/>
+  <circle cx="598" cy="334" r="14" fill="#f8e840" opacity=".5"/>
+  <!-- asafoetida specks -->
+  <circle cx="580" cy="348" r="4" fill="#8a6020" opacity=".6"/>
+  <circle cx="616" cy="344" r="3.5" fill="#8a6020" opacity=".5"/>
+  <!-- coriander garnish -->
+  <circle cx="572" cy="308" r="5" fill="#2a5a18" opacity=".8"/>
+  <circle cx="626" cy="304" r="4.5" fill="#3a7222" opacity=".75"/>
+  <text x="600" y="636" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="52" fill="#3a2808">Jain Dal Tadka</text>
+  <text x="600" y="688" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#7a5020">PALACE KITCHEN</text>
+</svg>

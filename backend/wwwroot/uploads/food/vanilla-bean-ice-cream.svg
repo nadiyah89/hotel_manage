@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff8f0"/>
+      <stop offset="1" stop-color="#d8c090"/>
+    </linearGradient>
+    <radialGradient id="plate" cx="50%" cy="44%" r="50%">
+      <stop offset="0" stop-color="#fffef8"/>
+      <stop offset=".65" stop-color="#fef8e8"/>
+      <stop offset="1" stop-color="#d8cc8a"/>
+    </radialGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="20" stdDeviation="26" flood-color="#1a1004" flood-opacity=".20"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 622 C300 578 680 648 1200 604 L1200 750 L0 750 Z" fill="#1a1002" opacity=".09"/>
+  <circle cx="600" cy="345" r="228" fill="url(#plate)" stroke="#fdfaf2" stroke-width="16" filter="url(#shadow)"/>
+  <!-- ice cream bowl -->
+  <path d="M472 380 C482 430 718 430 728 380 L728 340 C728 308 482 308 472 340 Z" fill="#d8d0b8" opacity=".9"/>
+  <path d="M476 376 C486 424 714 424 724 376 L724 344 C724 314 476 314 476 344 Z" fill="#e8e0c8"/>
+  <!-- three scoops -->
+  <!-- vanilla scoop center -->
+  <ellipse cx="600" cy="298" rx="80" ry="62" fill="#f5ecd8"/>
+  <ellipse cx="600" cy="292" rx="74" ry="56" fill="#fffcf0"/>
+  <!-- chocolate drizzle on center scoop -->
+  <path d="M572 276 C576 264 586 260 600 264 C614 268 622 276 624 280" fill="none" stroke="#5a2808" stroke-width="4" opacity=".5" stroke-linecap="round"/>
+  <!-- left scoop -->
+  <ellipse cx="514" cy="316" rx="68" ry="52" fill="#f0e4cc"/>
+  <ellipse cx="514" cy="310" rx="62" ry="46" fill="#faf6e8"/>
+  <!-- right scoop -->
+  <ellipse cx="686" cy="316" rx="68" ry="52" fill="#f0e4cc"/>
+  <ellipse cx="686" cy="310" rx="62" ry="46" fill="#faf6e8"/>
+  <!-- almond praline specks -->
+  <circle cx="578" cy="284" r="6" fill="#8a4820" opacity=".75"/>
+  <circle cx="600" cy="278" r="5" fill="#8a4820" opacity=".7"/>
+  <circle cx="622" cy="282" r="6" fill="#8a4820" opacity=".75"/>
+  <circle cx="494" cy="302" r="5" fill="#8a4820" opacity=".7"/>
+  <circle cx="674" cy="300" r="5" fill="#8a4820" opacity=".7"/>
+  <!-- berry compote on the side -->
+  <ellipse cx="460" cy="376" rx="28" ry="18" fill="#8a1040" opacity=".85"/>
+  <circle cx="452" cy="368" r="8" fill="#aa1848" opacity=".9"/>
+  <circle cx="468" cy="362" r="7" fill="#aa1848" opacity=".85"/>
+  <!-- mint leaf -->
+  <ellipse cx="600" cy="264" rx="8" ry="14" fill="#2a5a18" opacity=".85" transform="rotate(-10 600 264)"/>
+  <text x="600" y="636" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="52" fill="#3a2808">Vanilla Bean Ice Cream</text>
+  <text x="600" y="688" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#7a5828">PASTRY ATELIER</text>
+</svg>

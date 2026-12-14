@@ -1,0 +1,336 @@
+@model Dotnetdashboard.Models.Room.RoomCategory
+@{
+    ViewData["Title"] = $"{Model.CategoryName} — Gallery & Specifications";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+
+    var slots = new[]
+    {
+        ("Hero", "Hero Image", Model.HeroImage, "Primary banner photo for public and guest presentation"),
+        ("Bedroom", "Bedroom Chamber", Model.BedroomImage, "King bed, nightstands, and bedding detailing"),
+        ("Bathroom", "Marble Bathroom", Model.BathroomImage, "Bathtub, vanity, and shower craftsmanship"),
+        ("View", "View & Outlook", Model.ViewImage, "Courtyard, palace rampart, or lake panorama"),
+        ("Living", "Living Parlor", Model.LivingImage, "Diwan lounge, reception parlor, and seating area"),
+        ("FloorPlan", "Floor Plan Layout", Model.FloorPlanImage, "Architectural layout and accessibility clearance")
+    };
+}
+
+<!-- Room Inventory Stylesheet -->
+<link rel="stylesheet" href="~/css/sharannos-inventory.css" asp-append-version="true" />
+
+<div class="sh-page-header mb-4">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;">
+        <div>
+            <div style="display:flex;align-items:center;gap:10px;">
+                <a asp-action="Index" class="btn-gradient-back" title="Back to Categories">
+                    <i class="fa fa-arrow-left"></i>
+                </a>
+                <h1 class="sh-page-title" style="margin:0;font-family:var(--sh-font-serif);color:var(--sh-brand-burgundy);font-weight:700;">
+                    @Model.CategoryName
+                </h1>
+                <span class="badge" style="background:var(--sh-brand-burgundy);color:#FAF8F5;font-size:0.75rem;padding:4px 8px;">
+                    @Model.ShortCode
+                </span>
+                @if (Model.ClubEligible)
+                {
+                    <span class="badge" style="background:var(--sh-brass-500);color:#2A040B;font-size:0.75rem;padding:4px 8px;">
+                        <i class="fa fa-star"></i> Royal Club
+                    </span>
+                }
+            </div>
+            <p class="sh-page-subtitle" style="margin:4px 0 0 34px;color:var(--sh-text-muted);font-size:0.9rem;">
+                Tier <strong>@Model.UpgradeRank</strong> | Base Tariff: <strong>&#8377;@Model.BasePrice.ToString("N0")</strong> / night | Occupancy: <strong>@Model.StandardOccupancy - @Model.MaxAdults Adults</strong>
+            </p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <a asp-action="Rooms" asp-route-id="@Model.Id" class="sh-btn-primary" style="padding:9px 18px;font-size:0.85rem;">
+                <i class="fa fa-building-o"></i> Manage Rooms (@Model.Rooms.Count)
+            </a>
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="sh-btn-ghost" style="padding:9px 16px;font-size:0.85rem;">
+                <i class="fa fa-pencil"></i> Edit Specs
+            </a>
+        </div>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="sh-alert-success mb-3" style="background:#F0FDF4;border:1px solid #BBF7D0;color:#166534;padding:12px 16px;border-radius:6px;">
+        <i class="fa fa-check-circle" style="color:#16a34a;margin-right:8px;"></i> @TempData["SuccessMessage"]
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger mb-3" style="border-radius:6px;padding:12px 16px;">
+        <i class="fa fa-exclamation-triangle" style="margin-right:8px;"></i> @TempData["ErrorMessage"]
+    </div>
+}
+
+<!-- SPECIFICATION OVERVIEW BAR -->
+<div class="sh-ops-card mb-4" style="background:#FFFFFF;border:1px solid var(--sh-border-light);padding:20px;border-radius:8px;">
+    <div class="row" style="row-gap:16px;">
+        <div class="col-lg-2 col-md-4 col-6">
+            <span style="font-size:0.75rem;text-transform:uppercase;color:var(--sh-text-muted);letter-spacing:0.05em;">Total Area</span>
+            <div style="font-size:1.1rem;font-weight:700;color:var(--sh-text-primary);margin-top:2px;">
+                @Model.AreaSqFt sq ft <span style="font-size:0.8rem;color:var(--sh-text-muted);font-weight:normal;">(@Model.AreaSqM m²)</span>
+            </div>
+        </div>
+        <div class="col-lg-2 col-md-4 col-6">
+            <span style="font-size:0.75rem;text-transform:uppercase;color:var(--sh-text-muted);letter-spacing:0.05em;">Outlook View</span>
+            <div style="font-size:1.1rem;font-weight:700;color:var(--sh-text-primary);margin-top:2px;">
+                @Model.ViewType
+            </div>
+        </div>
+        <div class="col-lg-2 col-md-4 col-6">
+            <span style="font-size:0.75rem;text-transform:uppercase;color:var(--sh-text-muted);letter-spacing:0.05em;">Bedding Setup</span>
+            <div style="font-size:1.1rem;font-weight:700;color:var(--sh-text-primary);margin-top:2px;">
+                @Model.BedType
+            </div>
+        </div>
+        <div class="col-lg-2 col-md-4 col-6">
+            <span style="font-size:0.75rem;text-transform:uppercase;color:var(--sh-text-muted);letter-spacing:0.05em;">Smoking Policy</span>
+            <div style="font-size:1.1rem;font-weight:700;color:var(--sh-text-primary);margin-top:2px;">
+                @Model.SmokingPolicy
+            </div>
+        </div>
+        <div class="col-lg-2 col-md-4 col-6">
+            <span style="font-size:0.75rem;text-transform:uppercase;color:var(--sh-text-muted);letter-spacing:0.05em;">Club Entitlement</span>
+            <div style="font-size:1.1rem;font-weight:700;color:@(Model.ClubEligible ? "var(--sh-brass-600)" : "var(--sh-text-muted)");margin-top:2px;">
+                @(Model.ClubEligible ? "Eligible (Butler + Lounge)" : "Standard Access")
+            </div>
+        </div>
+        <div class="col-lg-2 col-md-4 col-6">
+            <span style="font-size:0.75rem;text-transform:uppercase;color:var(--sh-text-muted);letter-spacing:0.05em;">Accessibility</span>
+            <div style="font-size:0.9rem;font-weight:600;color:var(--sh-text-primary);margin-top:2px;" title="@Model.AccessibilityNotes">
+                @(!string.IsNullOrWhiteSpace(Model.AccessibilityNotes) ? Model.AccessibilityNotes : "Standard luxury access")
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- BATCH MULTI-PHOTO UPLOADER SECTION -->
+<div class="sh-ops-card mb-4" style="background:#FDF8F0;border:1px dashed var(--sh-brass-400);padding:20px;border-radius:8px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <div>
+            <h4 style="margin:0;font-family:var(--sh-font-serif);color:var(--sh-brand-burgundy);font-size:1.1rem;font-weight:700;">
+                <i class="fa fa-cloud-upload" style="color:var(--sh-brass-600);margin-right:6px;"></i> Batch Multi-Photo Gallery Upload
+            </h4>
+            <p style="margin:4px 0 0 0;font-size:0.82rem;color:var(--sh-text-muted);">
+                Select multiple high-resolution photos at once. The system will automatically populate empty photo slots sequentially.
+            </p>
+        </div>
+        <form asp-action="UploadMultipleMedia" method="post" enctype="multipart/form-data" style="margin:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.Id" />
+            <input type="file" name="files" multiple accept=".jpg,.jpeg,.png,.webp" class="form-control" style="font-size:0.82rem;padding:6px 10px;height:auto;max-width:280px;" required />
+            <button type="submit" class="sh-btn-primary" style="padding:7px 18px;font-size:0.82rem;">
+                <i class="fa fa-upload"></i> Upload All
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- AUTHORITATIVE CATEGORY MEDIA GALLERY SLOTS -->
+<h3 style="font-family:var(--sh-font-serif);color:var(--sh-brand-burgundy);font-size:1.25rem;font-weight:700;margin-bottom:16px;">
+    Authoritative Photography &amp; Architectural Media Slots (6 Slots)
+</h3>
+
+<div class="row">
+    @foreach (var (slotKey, slotTitle, imagePath, slotDesc) in slots)
+    {
+        var hasImg = !string.IsNullOrWhiteSpace(imagePath);
+        var previewUrl = hasImg ? imagePath : "/uploads/palace/suite.jpg";
+        var isHero = slotKey == "Hero";
+
+        <div class="col-lg-4 col-md-6 col-12 mb-4">
+            <div class="sh-ops-card" style="height:100%;border:1px solid var(--sh-border-light);background:#FFFFFF;border-radius:8px;overflow:hidden;display:flex;flex-direction:column;">
+                <div style="position:relative;height:210px;background:#2A040B;overflow:hidden;">
+                    <img src="@previewUrl" alt="@slotTitle" style="width:100%;height:100%;object-fit:cover;@(hasImg ? "" : "opacity:0.35;")" />
+                    
+                    <div style="position:absolute;top:10px;left:10px;background:rgba(42,4,11,0.85);color:#FAF8F5;padding:4px 10px;border-radius:4px;font-size:0.75rem;font-weight:600;">
+                        Slot: @slotKey
+                    </div>
+
+                    @if (!hasImg)
+                    {
+                        <div style="position:absolute;top:50%;left:50%;transform:translate(-50%, -50%);background:rgba(28,24,21,0.85);color:#FDE68A;border:1px dashed #F59E0B;padding:6px 14px;border-radius:4px;font-size:0.78rem;font-weight:700;letter-spacing:0.06em;text-align:center;">
+                            <i class="fa fa-camera-retro"></i> MEDIA REQUIRED
+                        </div>
+                    }
+
+                    @if (isHero)
+                    {
+                        <div style="position:absolute;top:10px;right:10px;background:var(--sh-brass-500);color:#2A040B;padding:4px 10px;border-radius:4px;font-size:0.75rem;font-weight:700;">
+                            <i class="fa fa-star"></i> Current Hero
+                        </div>
+                    }
+                    else if (hasImg)
+                    {
+                        <form asp-action="SetHeroImage" method="post" style="position:absolute;top:10px;right:10px;margin:0;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <input type="hidden" name="slot" value="@slotKey" />
+                            <button type="submit" class="btn btn-sm btn-light" style="font-size:0.72rem;padding:3px 8px;font-weight:600;box-shadow:0 2px 4px rgba(0,0,0,0.2);" title="Set this photo as primary category Hero Image">
+                                <i class="fa fa-star-o text-warning"></i> Set as Hero
+                            </button>
+                        </form>
+                    }
+                </div>
+
+                <div style="padding:16px;flex:1;display:flex;flex-direction:column;justify-content:space-between;">
+                    <div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <h5 style="margin:0;font-family:var(--sh-font-serif);font-size:1.05rem;color:var(--sh-brand-burgundy);font-weight:700;">
+                                @slotTitle
+                            </h5>
+                            @if (hasImg)
+                            {
+                                <form asp-action="RemoveMedia" method="post" style="margin:0;" onsubmit="return confirm('Remove photo from slot @slotKey?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@Model.Id" />
+                                    <input type="hidden" name="slot" value="@slotKey" />
+                                    <button type="submit" class="btn btn-link text-danger p-0 font-12" title="Remove photo">
+                                        <i class="fa fa-trash"></i> Remove
+                                    </button>
+                                </form>
+                            }
+                        </div>
+                        <p style="margin:4px 0 12px 0;font-size:0.8rem;color:var(--sh-text-muted);line-height:1.4;">
+                            @slotDesc
+                        </p>
+                    </div>
+
+                    <!-- Single Slot Upload/Replace Form -->
+                    <form asp-action="UploadMedia" method="post" enctype="multipart/form-data" style="margin:0;border-top:1px solid #F3F4F6;padding-top:10px;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="slot" value="@slotKey" />
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <input type="file" name="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" style="font-size:0.78rem;padding:4px 8px;height:auto;" required />
+                            <button type="submit" class="sh-btn-ghost" style="padding:6px 12px;font-size:0.8rem;white-space:nowrap;">
+                                <i class="fa fa-upload"></i> @(hasImg ? "Replace" : "Upload")
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- PHYSICAL ROOMS IN THIS CATEGORY -->
+<div class="sh-ops-card mt-3">
+    <div class="sh-ops-header" style="background:var(--sh-brand-burgundy);color:#FAF8F5;display:flex;justify-content:space-between;align-items:center;">
+        <h5 style="margin:0;font-family:var(--sh-font-serif);color:#FAF8F5;font-weight:600;">
+            <i class="fa fa-key" style="color:var(--sh-brass-400);margin-right:8px;"></i> Assigned Physical Rooms (@Model.Rooms.Count)
+        </h5>
+        <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-sm btn-light" onclick="openDetailsQuickAddModal()" style="font-size:0.8rem;font-weight:600;">
+                <i class="fa fa-plus"></i> Add Room
+            </button>
+            <a asp-action="Rooms" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-light" style="font-size:0.8rem;">
+                <i class="fa fa-external-link"></i> Full Rooms Workspace
+            </a>
+        </div>
+    </div>
+    <div class="sh-ops-card-body" style="padding:20px;">
+        @if (!Model.Rooms.Any())
+        {
+            <div style="text-align:center;padding:32px;color:var(--sh-text-muted);">
+                <i class="fa fa-key" style="font-size:2rem;color:var(--sh-brass-400);margin-bottom:8px;display:block;"></i>
+                No physical rooms are currently linked to this category.<br />
+                <button type="button" class="sh-btn-primary mt-3" onclick="openDetailsQuickAddModal()" style="padding:8px 18px;font-size:0.85rem;">
+                    <i class="fa fa-plus"></i> Add First Physical Room
+                </button>
+            </div>
+        }
+        else
+        {
+            <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(260px, 1fr));gap:14px;">
+                @foreach (var rm in Model.Rooms)
+                {
+                    <div style="background:var(--sh-bg-canvas);border:1px solid var(--sh-border-light);border-radius:6px;padding:12px;display:flex;align-items:center;gap:12px;">
+                        <img src="@rm.GetEffectiveHeroImage()" alt="@rm.Name" style="width:52px;height:52px;object-fit:cover;border-radius:4px;border:1px solid #E5E7EB;" />
+                        <div style="flex:1;min-width:0;">
+                            <div style="font-weight:700;color:var(--sh-text-primary);display:flex;align-items:center;gap:6px;">
+                                <span>Room @rm.Name</span>
+                                <span class="badge badge-success" style="font-size:0.65rem;">Active</span>
+                            </div>
+                            <div style="font-size:0.8rem;color:var(--sh-text-muted);white-space:normal;overflow:visible;overflow-wrap:anywhere;">
+                                Floor @rm.Floor | Tariff: &#8377;@rm.Price?.ToString("N0")
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<!-- QUICK ADD ROOM MODAL FOR DETAILS VIEW -->
+<div class="modal fade" id="detailsQuickAddModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content" style="border-radius:10px;overflow:hidden;border:1px solid var(--sh-border-light);">
+            <div class="modal-header" style="background:var(--sh-brand-burgundy);color:#FAF8F5;">
+                <h5 class="modal-title" style="font-family:var(--sh-font-serif);color:#FAF8F5;">
+                    <i class="fa fa-key" style="color:var(--sh-brass-400);"></i> Add Room to @Model.CategoryName
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form asp-action="AddPhysicalRoom" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="categoryId" value="@Model.Id" />
+                <input type="hidden" name="returnTo" value="details" />
+                <div class="modal-body" style="padding:22px;">
+                    <div class="row">
+                        <div class="col-md-6 form-group mb-3">
+                            <label class="sh-form-label font-weight-600">Room Number / Key *</label>
+                            <input type="text" name="roomNumber" class="form-control" placeholder="e.g. 201" required />
+                        </div>
+                        <div class="col-md-6 form-group mb-3">
+                            <label class="sh-form-label font-weight-600">Floor Wing *</label>
+                            <select name="floor" class="form-control" required>
+                                <option value="1">1st Floor - Grand Colonnade</option>
+                                <option value="2" selected>2nd Floor - Palace Wing</option>
+                                <option value="3">3rd Floor - Heritage Terrace</option>
+                                <option value="4">4th Floor - Royal Enclave</option>
+                                <option value="5">5th Floor - Executive Wing</option>
+                                <option value="6">6th Floor - Sky Suites</option>
+                                <option value="7">7th Floor - Imperial Floor</option>
+                                <option value="8">8th Floor - Penthouse Pavilion</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 form-group mb-3">
+                            <label class="sh-form-label font-weight-600">PBX Extension</label>
+                            <input type="number" name="extension" class="form-control" placeholder="e.g. 2201" />
+                        </div>
+                        <div class="col-md-6 form-group mb-3">
+                            <label class="sh-form-label font-weight-600">Nightly Tariff (₹)</label>
+                            <input type="number" step="0.01" name="price" class="form-control" value="@Model.BasePrice" />
+                        </div>
+                    </div>
+                    <small class="text-muted">
+                        <i class="fa fa-info-circle"></i> Inherits @Model.CategoryName specifications, images, and is automatically initialized in Housekeeping.
+                    </small>
+                </div>
+                <div class="modal-footer" style="background:#F9FAFB;">
+                    <button type="button" class="sh-btn-ghost" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="sh-btn-primary">
+                        <i class="fa fa-plus"></i> Create &amp; Link Room
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openDetailsQuickAddModal() {
+        $('#detailsQuickAddModal').modal('show');
+    }
+</script>
+

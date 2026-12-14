@@ -1,0 +1,26 @@
+<div class="sh-search-modal-backdrop" id="shSearchModalBackdrop" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Omni Search">
+    <div class="sh-search-modal-card" id="shSearchModalCard">
+        <div class="sh-search-input-wrapper">
+            <i class="fa fa-search text-muted" aria-hidden="true"></i>
+            <input type="search" class="sh-search-input" id="shSearchInput" 
+                   placeholder="Search rooms, guests, reservations, folios..." 
+                   aria-label="Search rooms, guests, reservations, and folios"
+                   autocomplete="off" spellcheck="false" />
+            <button type="button" class="sh-search-esc-btn" id="btnCloseSearchModal" aria-label="Close search">
+                <kbd class="font-11">Esc</kbd>
+            </button>
+        </div>
+        
+        <div class="sh-search-results-list" id="shSearchResultsList">
+            <div class="p-4 text-center text-muted font-13" id="shSearchEmptyPrompt">
+                <i class="fa fa-keyboard-o font-18 d-block mb-1"></i>
+                Type at least 2 characters to search across live hotel operations...
+            </div>
+        </div>
+
+        <div class="sh-search-footer font-11 text-muted d-flex justify-content-between px-3 py-2 border-top">
+            <span>Navigation: <strong>↑</strong> <strong>↓</strong> to select, <strong>↵</strong> to open</span>
+            <span>Security: <strong>Role-Governed Results</strong></span>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,37 @@
+.toast-container,
+#toast-container {
+  position: fixed;
+  z-index: 4600;
+  inset: 18px 18px auto auto;
+  display: grid;
+  gap: 10px;
+  width: min(360px, calc(100vw - 32px));
+}
+
+#toast-container > div,
+.toast {
+  border: 1px solid rgba(94, 76, 55, 0.18);
+  border-left: 4px solid #590817;
+  border-radius: 8px;
+  background: #fffdf8;
+  color: #2a1810;
+  box-shadow: 0 18px 42px rgba(42, 24, 16, 0.16);
+  padding: 12px 14px;
+  font: 600 0.86rem/1.45 "Plus Jakarta Sans", "Segoe UI", sans-serif;
+}
+
+.toast-success { border-left-color: #15803d !important; }
+.toast-error { border-left-color: #be123c !important; }
+.toast-warning { border-left-color: #b45309 !important; }
+.toast-info { border-left-color: #2563eb !important; }
+
+.toast-title {
+  display: block;
+  margin-bottom: 2px;
+  color: #590817;
+  font-weight: 800;
+}
+
+.toast-message {
+  color: #585047;
+}

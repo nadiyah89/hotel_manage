@@ -1,0 +1,799 @@
+@model List<Dotnetdashboard.Models.Room.Room>
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Room Inventory & Operational Board";
+    var roomOps = ViewBag.RoomOps as Dictionary<int, Dotnetdashboard.Domain.Operations.RoomOperation> ?? new Dictionary<int, Dotnetdashboard.Domain.Operations.RoomOperation>();
+    var activeStays = ViewBag.ActiveStays as Dictionary<int, Dotnetdashboard.Models.CheckIn> ?? new Dictionary<int, Dotnetdashboard.Models.CheckIn>();
+
+    var totalRooms = Model.Count;
+    var activeRooms = Model.Count(r => r.Status == 1);
+    var floorsCount = Model.Select(r => r.Floor).Where(f => f.HasValue).Distinct().Count();
+    var categoriesCount = Model.Select(r => r.RoomType).Where(t => !string.IsNullOrEmpty(t)).Distinct().Count();
+    var totalCapacity = Model.Sum(r => r.Occupancy ?? 0);
+    var startingPrice = Model.Any() ? Model.Min(r => r.Price ?? 0) : 0;
+    var floorsList = Model.Select(r => r.Floor).Where(f => f.HasValue).Distinct().OrderBy(f => f).ToList();
+    var categoriesList = Model.Select(r => r.RoomType).Where(t => !string.IsNullOrEmpty(t)).Distinct().OrderBy(t => t).ToList();
+    var occupiedCount = Model.Count(r => activeStays.ContainsKey(r.ID));
+    var readyCount = Model.Count(r => !activeStays.ContainsKey(r.ID) && roomOps.TryGetValue(r.ID, out var op) && Dotnetdashboard.Domain.Operations.CleaningStatus.IsReadyForGuest(op.CleaningStatus));
+    var dirtyCount = Model.Count(r => roomOps.TryGetValue(r.ID, out var op) && op.CleaningStatus == "Dirty");
+    var cleaningCount = Model.Count(r => roomOps.TryGetValue(r.ID, out var op) && op.CleaningStatus == "Cleaning");
+    var inspectionCount = Model.Count(r => roomOps.TryGetValue(r.ID, out var op) && op.CleaningStatus == "Inspected");
+    var maintenanceCount = Model.Count(r => roomOps.TryGetValue(r.ID, out var op) && (op.CleaningStatus == "Maintenance" || op.CleaningStatus == "OutOfService"));
+}
+
+<!-- Room Inventory Stylesheet -->
+<link rel="stylesheet" href="~/css/sharannos-inventory.css" asp-append-version="true" />
+
+<!-- 1. COMPACT PAGE HEADER -->
+<div class="sh-inv-header">
+    <div class="sh-inv-title-block">
+        <h1>Room Inventory &amp; Configuration</h1>
+        <p class="sh-inv-subtitle">Sharann Luxury Palace &amp; Resorts &mdash; Authoritative Room Register &amp; Architectural Specifications</p>
+    </div>
+    <div>
+        <a class="sh-btn-primary" asp-controller="ManageRoom" asp-action="CreateView">
+            <i class="fa fa-plus"></i> Add Room / Suite
+        </a>
+    </div>
+</div>
+
+<!-- 2. INVENTORY SUMMARY RIBBON (ARCHITECTURAL NEUTRAL KPI SURFACES) -->
+<div class="sh-inv-summary-grid">
+    <div class="sh-inv-kpi-card sh-kpi-accent-total">
+        <div class="sh-inv-kpi-label">
+            <span>Total Inventory</span>
+            <i class="fa fa-building-o"></i>
+        </div>
+        <div class="sh-inv-kpi-value-row">
+            <span class="sh-inv-kpi-val sh-nums">@totalRooms</span>
+            <span class="sh-inv-kpi-unit">Configured</span>
+        </div>
+        <div class="sh-inv-kpi-subtext">
+            <span><strong class="sh-nums">@activeRooms</strong> operational in registry</span>
+        </div>
+    </div>
+
+    <div class="sh-inv-kpi-card sh-kpi-accent-clean">
+        <div class="sh-inv-kpi-label">
+            <span>Ready Inventory</span>
+            <i class="fa fa-check-circle-o"></i>
+        </div>
+        <div class="sh-inv-kpi-value-row">
+            <span class="sh-inv-kpi-val sh-nums" style="color:var(--sh-state-available);">@readyCount</span>
+            <span class="sh-inv-kpi-unit">Ready</span>
+        </div>
+        <div class="sh-inv-kpi-subtext">
+            <span><strong class="sh-nums">@occupiedCount</strong> occupied &bull; <strong class="sh-nums">@dirtyCount</strong> dirty</span>
+        </div>
+    </div>
+
+    <div class="sh-inv-kpi-card sh-kpi-accent-floors">
+        <div class="sh-inv-kpi-label">
+            <span>Turnover Flow</span>
+            <i class="fa fa-layer-group"></i>
+        </div>
+        <div class="sh-inv-kpi-value-row">
+            <span class="sh-inv-kpi-val sh-nums">@cleaningCount</span>
+            <span class="sh-inv-kpi-unit">Cleaning</span>
+        </div>
+        <div class="sh-inv-kpi-subtext">
+            <span><strong class="sh-nums">@inspectionCount</strong> awaiting inspection</span>
+        </div>
+    </div>
+
+    <div class="sh-inv-kpi-card sh-kpi-accent-capacity">
+        <div class="sh-inv-kpi-label">
+            <span>Maintenance</span>
+            <i class="fa fa-users"></i>
+        </div>
+        <div class="sh-inv-kpi-value-row">
+            <span class="sh-inv-kpi-val sh-nums">@maintenanceCount</span>
+            <span class="sh-inv-kpi-unit">Blocked</span>
+        </div>
+        <div class="sh-inv-kpi-subtext">
+            <span>Out of service / engineering lock</span>
+        </div>
+    </div>
+
+    <div class="sh-inv-kpi-card sh-kpi-accent-rates">
+        <div class="sh-inv-kpi-label">
+            <span>Starting Rate</span>
+            <i class="fa fa-tag"></i>
+        </div>
+        <div class="sh-inv-kpi-value-row">
+            <span class="sh-inv-kpi-val sh-nums">₹@startingPrice.ToString("N0")</span>
+            <span class="sh-inv-kpi-unit">/ night</span>
+        </div>
+        <div class="sh-inv-kpi-subtext">
+            <span>Exclusive of GST</span>
+        </div>
+    </div>
+</div>
+
+<!-- 3. OPERATIONAL FILTER / SEARCH BAR -->
+<div class="sh-inv-filter-bar">
+    <div class="sh-filter-input-wrap">
+        <i class="fa fa-search" aria-hidden="true"></i>
+        <input type="text" id="shRoomFilterSearch" class="sh-inv-search-input" placeholder="Search room number, type, or bed..." autocomplete="off" />
+    </div>
+
+    <select id="shRoomFilterFloor" class="sh-inv-select" aria-label="Filter by Floor">
+        <option value="">All Floors (@floorsCount)</option>
+        @foreach (var fl in floorsList)
+        {
+            <option value="Floor @fl">Floor @fl</option>
+        }
+    </select>
+
+    <select id="shRoomFilterType" class="sh-inv-select" aria-label="Filter by Category">
+        <option value="">All Categories (@categoriesCount)</option>
+        @foreach (var ct in categoriesList)
+        {
+            <option value="@ct">@ct</option>
+        }
+    </select>
+
+    <select id="shRoomFilterStatus" class="sh-inv-select" aria-label="Filter by Status">
+        <option value="">All States</option>
+        <option value="Occupied">Occupied</option>
+        <option value="Ready">Ready</option>
+        <option value="Dirty">Dirty</option>
+        <option value="Cleaning">Cleaning</option>
+        <option value="Inspection">Inspection Required</option>
+        <option value="Maintenance">Maintenance / OOS</option>
+    </select>
+
+    <select id="shRoomPageSize" class="sh-inv-select" aria-label="Rooms Per Page">
+        <option value="25" selected>25 per page</option>
+        <option value="50">50 per page</option>
+        <option value="100">100 per page</option>
+        <option value="all">All Rooms</option>
+    </select>
+
+    <button type="button" id="shRoomFilterReset" class="sh-inv-reset-btn" title="Reset Filters">
+        <i class="fa fa-refresh"></i> Reset
+    </button>
+</div>
+
+<!-- 4. OPERATIONAL ROOM BOARD -->
+<div class="sh-room-board-grid" aria-label="Operational room board">
+    @foreach (var item in Model)
+    {
+        roomOps.TryGetValue(item.ID, out var op);
+        activeStays.TryGetValue(item.ID, out var activeStay);
+        var cleanStatus = op?.CleaningStatus ?? "Clean";
+        var isMaintenance = cleanStatus == "Maintenance" || cleanStatus == "OutOfService";
+        var boardState = activeStay != null ? "Occupied" :
+            isMaintenance ? "Maintenance" :
+            cleanStatus == "Dirty" ? "Dirty" :
+            cleanStatus == "Cleaning" ? "Cleaning" :
+            cleanStatus == "Inspected" ? "Inspection" :
+            "Ready";
+        var boardClass = boardState.ToLowerInvariant().Replace(" ", "-");
+        <article class="sh-room-board-card sh-room-board-record"
+                 data-room-name="@item.Name"
+                 data-room-floor="Floor @item.Floor"
+                 data-room-type="@item.RoomType"
+                 data-room-bed="@item.BedType"
+                 data-room-status="@boardState">
+            <div class="sh-room-board-top">
+                <div>
+                    <a asp-action="View" asp-route-id="@item.ID" class="sh-room-board-number sh-nums" title="Open Room @item.Name dossier">@item.Name</a>
+                    <div class="sh-room-board-type">@item.RoomType</div>
+                </div>
+                <span class="sh-room-state-pill state-@boardClass">@boardState</span>
+            </div>
+            <div class="sh-room-board-meta">
+                <span>Floor <strong class="sh-nums">@item.Floor</strong></span>
+                <span>@item.BedType</span>
+                <span>Max <strong class="sh-nums">@item.Occupancy</strong></span>
+            </div>
+            <div class="sh-room-board-line">
+                <span>Cleanliness</span>
+                <strong>@cleanStatus</strong>
+            </div>
+            @if (activeStay != null)
+            {
+                <div class="sh-room-board-guest" title="@activeStay.GuestName">
+                    <i class="fa fa-user-circle"></i>
+                    <span>@activeStay.GuestName</span>
+                </div>
+            }
+            else
+            {
+                <div class="sh-room-board-guest muted">
+                    <i class="fa fa-bed"></i>
+                    <span>Vacant @(!isMaintenance && boardState == "Ready" ? "and ready" : "")</span>
+                </div>
+            }
+            <div class="sh-room-board-actions">
+                <a class="sh-btn-action sh-btn-action-view" asp-action="View" asp-route-id="@item.ID">
+                    <i class="fa fa-eye"></i> Quick View
+                </a>
+                <a class="sh-btn-action sh-btn-action-edit" asp-controller="Housekeeping" asp-action="Index">
+                    <i class="fa fa-check-square-o"></i> HK Board
+                </a>
+                @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+                {
+                    <form asp-controller="Housekeeping" asp-action="CreateTask" method="post" class="sh-room-board-inline-form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="roomId" value="@item.ID" />
+                        <input type="hidden" name="taskType" value="Maintenance" />
+                        <input type="hidden" name="priority" value="High" />
+                        <input type="hidden" name="notes" value="Room issue reported from Operational Room Board." />
+                        <button type="submit" class="sh-btn-action sh-btn-action-warn">
+                            <i class="fa fa-wrench"></i> Report Issue
+                        </button>
+                    </form>
+                }
+            </div>
+        </article>
+    }
+</div>
+
+<!-- 5. DENSE INVENTORY TABLE CONTAINER -->
+<div class="sh-inv-table-card">
+    <div class="sh-inv-table-scroller">
+        <table class="sh-inv-table" id="shInventoryTable">
+            <thead>
+                <tr>
+                    <th>Room / Suite</th>
+                    <th>Floor</th>
+                    <th>Category</th>
+                    <th>Bed &amp; Occupancy</th>
+                    <th class="numeric">Nightly Rate</th>
+                    <th class="numeric">Ext.</th>
+                    <th>Status</th>
+                    <th>Photography</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    var photoCount = 0;
+                    if (!string.IsNullOrEmpty(item.RoomImage1)) photoCount++;
+                    if (!string.IsNullOrEmpty(item.RoomImage2)) photoCount++;
+                    if (!string.IsNullOrEmpty(item.RoomImage3)) photoCount++;
+                    if (!string.IsNullOrEmpty(item.RoomImage4)) photoCount++;
+                    if (photoCount == 0) photoCount = 1; // Fallback to suite master
+
+                    var primaryImg = string.IsNullOrEmpty(item.RoomImage1) ? "/uploads/palace/suite.jpg"
+                        : (item.RoomImage1.StartsWith("/") ? item.RoomImage1 : $"/uploads/rooms/{item.RoomImage1}");
+                    roomOps.TryGetValue(item.ID, out var tableOp);
+                    activeStays.TryGetValue(item.ID, out var tableStay);
+                    var tableCleanStatus = tableOp?.CleaningStatus ?? "Clean";
+                    var tableBoardState = tableStay != null ? "Occupied" :
+                        (tableCleanStatus == "Maintenance" || tableCleanStatus == "OutOfService") ? "Maintenance" :
+                        tableCleanStatus == "Dirty" ? "Dirty" :
+                        tableCleanStatus == "Cleaning" ? "Cleaning" :
+                        tableCleanStatus == "Inspected" ? "Inspection" :
+                        "Ready";
+
+                    <tr class="sh-room-row" 
+                        data-room-name="@item.Name" 
+                        data-room-floor="Floor @item.Floor" 
+                        data-room-type="@item.RoomType"
+                        data-room-bed="@item.BedType"
+                        data-room-status="@tableBoardState">
+                        
+                        <!-- Room Identifier -->
+                        <td>
+                            <div class="sh-room-ident sh-nums">@item.Name</div>
+                            <span class="text-muted font-11">ID: #<span class="sh-nums">@item.ID</span></span>
+                        </td>
+
+                        <!-- Floor -->
+                        <td>
+                            <span class="font-weight-600">Level <span class="sh-nums">@item.Floor</span></span>
+                        </td>
+
+                        <!-- Category -->
+                        <td>
+                            <span class="sh-room-cat-tag">@item.RoomType</span>
+                        </td>
+
+                        <!-- Bed Configuration & Occupancy -->
+                        <td>
+                            <div>@item.BedType</div>
+                            <div class="sh-room-bed-meta">
+                                <i class="fa fa-user text-muted font-11"></i> Max <span class="sh-nums">@item.Occupancy</span> Guests
+                            </div>
+                        </td>
+
+                        <!-- Nightly Rate -->
+                        <td class="numeric">
+                            <strong style="color:var(--sh-brand-burgundy);">
+                                ₹<span class="sh-nums">@((item.Price ?? 0).ToString("N0"))</span>
+                            </strong>
+                        </td>
+
+                        <!-- Extension -->
+                        <td class="numeric">
+                            <span class="sh-nums text-muted">@item.Extension</span>
+                        </td>
+
+                        <!-- Status & Operational Cleanliness -->
+                        <td>
+                            @{
+                                roomOps.TryGetValue(item.ID, out var rop);
+                                activeStays.TryGetValue(item.ID, out var activeStay);
+                                var cleanStatus = rop?.CleaningStatus ?? "Clean";
+                            }
+                            @if (activeStay != null)
+                            {
+                                <span class="sh-fo-badge sh-fo-badge-confirmed" style="margin-bottom:3px;display:inline-block;">
+                                    <i class="fa fa-user-circle"></i> In-House
+                                </span>
+                                <div class="font-11 text-muted" style="max-width:140px;overflow:visible;overflow-wrap:anywhere;white-space:normal;">
+                                    @activeStay.GuestName
+                                </div>
+                            }
+                            else if (Dotnetdashboard.Domain.Operations.CleaningStatus.IsReadyForGuest(cleanStatus))
+                            {
+                                <span class="sh-fo-badge sh-fo-badge-ready">
+                                    <i class="fa fa-check"></i> @cleanStatus
+                                </span>
+                            }
+                            else if (cleanStatus == "Inspected")
+                            {
+                                <span class="sh-fo-badge sh-fo-badge-attention">Awaiting inspection</span>
+                            }
+                            else if (cleanStatus == "Cleaning")
+                            {
+                                <span class="sh-fo-badge sh-fo-badge-attention">
+                                    <i class="fa fa-hourglass-half"></i> Cleaning
+                                </span>
+                            }
+                            else if (cleanStatus == "Dirty")
+                            {
+                                <span class="sh-fo-badge sh-fo-badge-dirty">
+                                    <i class="fa fa-exclamation"></i> Dirty
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="sh-fo-badge sh-fo-badge-muted">
+                                    @cleanStatus
+                                </span>
+                            }
+                        </td>
+
+                        <!-- Photography -->
+                        <td>
+                            <a asp-action="View" asp-route-id="@item.ID" class="sh-inv-thumb-wrap" title="View 4-Photo Architecture for Room @item.Name">
+                                <img src="@primaryImg" alt="Room @item.Name" class="sh-inv-thumb-img" />
+                                <span class="sh-inv-photo-count">
+                                    <i class="fa fa-camera font-9"></i> <span class="sh-nums">@photoCount</span>
+                                </span>
+                            </a>
+                        </td>
+
+                        <!-- Actions -->
+                        <td>
+                            <div class="sh-action-cluster">
+                                <a class="sh-btn-action sh-btn-action-view" asp-action="View" asp-route-id="@item.ID" title="View Room Dossier">
+                                    <i class="fa fa-eye"></i> View
+                                </a>
+                                @if (activeStay != null)
+                                {
+                                    <button type="button" class="sh-fo-btn sh-fo-btn-secondary" style="font-size:0.75rem;padding:4px 8px;"
+                                            onclick='window.shOpenGuestStayDrawer({
+                                                stayId: @activeStay.Id,
+                                                guestName: "@Html.Raw(activeStay.GuestName.Replace("\"", "\\\""))",
+                                                mobile: "@Html.Raw(activeStay.MobileNo)",
+                                                roomName: "@item.Name",
+                                                category: "@item.RoomType",
+                                                floor: "@(item.Floor?.ToString() ?? "1")",
+                                                checkIn: "@activeStay.CheckInDate.ToString("yyyy-MM-dd")",
+                                                checkOut: "@activeStay.CheckOutDate.ToString("yyyy-MM-dd")",
+                                                nights: @Math.Max(1, (activeStay.CheckOutDate - activeStay.CheckInDate).Days),
+                                                boardPlan: "@(activeStay.BoardPlan ?? "EP")",
+                                                adults: @activeStay.Adults,
+                                                children: @activeStay.Children,
+                                                roomCleaningStatus: "Occupied",
+                                                folioBalance: @(Math.Max(0, activeStay.TotalAmount - activeStay.AdvancePaid))
+                                            })'>
+                                        <i class="fa fa-id-card-o"></i> Stay
+                                    </button>
+                                }
+                                @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+                                {
+                                    <a class="sh-btn-action sh-btn-action-edit" asp-action="Edit" asp-route-id="@item.ID" title="Edit Specifications">
+                                        <i class="fa fa-pencil"></i> Edit
+                                    </a>
+                                }
+                                
+                                <div class="sh-action-dropdown">
+                                    <button type="button" class="sh-action-kebab-btn" aria-label="More actions" onclick="toggleActionMenu(this, event)">
+                                        <i class="fa fa-ellipsis-v" aria-hidden="true"></i>
+                                    </button>
+                                    <div class="sh-action-menu-popover">
+                                        <a href="/Guest/Room/@item.ID" target="_blank" class="sh-menu-item">
+                                            <i class="fa fa-mobile text-muted"></i> Guest Portal
+                                        </a>
+                                        <a href="/Guest/Qr/@item.ID" target="_blank" class="sh-menu-item">
+                                            <i class="fa fa-qrcode text-muted"></i> Digital QR Key
+                                        </a>
+                                        <div style="height:1px;background:var(--sh-bg-subtle);margin:4px 0;"></div>
+                                        @if (item.Status != 3)
+                                        {
+                                            <button type="button" class="sh-menu-item text-danger" onclick="deleteRoom(@item.ID)">
+                                                <i class="fa fa-trash"></i> Remove Room
+                                            </button>
+                                        }
+                                        @if (item.Status == 3)
+                                        {
+                                            <button type="button" class="sh-menu-item" style="color:var(--sh-state-available);" onclick="restoreRoom(@item.ID)">
+                                                <i class="fa fa-reply"></i> Restore Room
+                                            </button>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 5. DENSE MOBILE INVENTORY RECORDS (SHOWN AT <768PX) -->
+<div class="sh-inv-mobile-list">
+    @foreach (var item in Model)
+    {
+        var photoCount = 0;
+        if (!string.IsNullOrEmpty(item.RoomImage1)) photoCount++;
+        if (!string.IsNullOrEmpty(item.RoomImage2)) photoCount++;
+        if (!string.IsNullOrEmpty(item.RoomImage3)) photoCount++;
+        if (!string.IsNullOrEmpty(item.RoomImage4)) photoCount++;
+        if (photoCount == 0) photoCount = 1;
+
+        var primaryImg = string.IsNullOrEmpty(item.RoomImage1) ? "/uploads/palace/suite.jpg"
+            : (item.RoomImage1.StartsWith("/") ? item.RoomImage1 : $"/uploads/rooms/{item.RoomImage1}");
+        roomOps.TryGetValue(item.ID, out var mobileOp);
+        activeStays.TryGetValue(item.ID, out var mobileStay);
+        var mobileCleanStatus = mobileOp?.CleaningStatus ?? "Clean";
+        var mobileBoardState = mobileStay != null ? "Occupied" :
+            (mobileCleanStatus == "Maintenance" || mobileCleanStatus == "OutOfService") ? "Maintenance" :
+            mobileCleanStatus == "Dirty" ? "Dirty" :
+            mobileCleanStatus == "Cleaning" ? "Cleaning" :
+            mobileCleanStatus == "Inspected" ? "Inspection" :
+            "Ready";
+
+        <div class="sh-inv-mobile-card sh-room-record"
+             data-room-name="@item.Name" 
+             data-room-floor="Floor @item.Floor" 
+             data-room-type="@item.RoomType"
+             data-room-bed="@item.BedType"
+             data-room-status="@mobileBoardState">
+            
+            <!-- Top: Room Identifier, Category & Status -->
+            <div class="sh-mob-card-top">
+                <div class="sh-mob-title-cluster">
+                    <div class="sh-mob-title-row">
+                        <span class="sh-room-ident sh-nums">@item.Name</span>
+                        <span class="sh-room-cat-tag">@item.RoomType</span>
+                    </div>
+                    <span class="text-muted font-11">Level <span class="sh-nums">@item.Floor</span> &bull; ID: #<span class="sh-nums">@item.ID</span></span>
+                </div>
+                <div>
+                    @if (item.Status == 1)
+                    {
+                        <span class="sh-badge-status" style="background:var(--sh-state-available-bg);color:var(--sh-state-available);border:1px solid var(--sh-state-available-border);font-size:0.75rem;padding:2px 8px;">
+                            Active
+                        </span>
+                    }
+                    else if (item.Status == 2)
+                    {
+                        <span class="sh-badge-status" style="background:var(--sh-state-dirty-bg);color:var(--sh-state-dirty);border:1px solid var(--sh-state-dirty-border);font-size:0.75rem;padding:2px 8px;">
+                            Inactive
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="sh-badge-status" style="background:var(--sh-state-maintenance-bg);color:var(--sh-state-maintenance);border:1px solid var(--sh-state-maintenance-border);font-size:0.75rem;padding:2px 8px;">
+                            Deleted
+                        </span>
+                    }
+                </div>
+            </div>
+
+            <!-- Body: Primary Thumbnail + Operational Metrics -->
+            <div class="sh-mob-card-body">
+                <a asp-action="View" asp-route-id="@item.ID" class="sh-inv-thumb-wrap sh-mob-card-thumb" title="View Room @item.Name">
+                    <img src="@primaryImg" alt="Room @item.Name" class="sh-inv-thumb-img" />
+                    <span class="sh-inv-photo-count">
+                        <i class="fa fa-camera font-9"></i> <span class="sh-nums">@photoCount</span>
+                    </span>
+                </a>
+
+                <div class="sh-mob-card-metrics">
+                    <div class="sh-mob-metric-row">
+                        <span class="text-muted font-11">Bedding:</span>
+                        <strong style="color:var(--sh-text-primary);">@item.BedType</strong>
+                    </div>
+                    <div class="sh-mob-metric-row">
+                        <span class="text-muted font-11">Capacity:</span>
+                        <span><i class="fa fa-user text-muted font-10"></i> Max <span class="sh-nums">@item.Occupancy</span> Guests</span>
+                    </div>
+                    <div class="sh-mob-metric-row">
+                        <span class="text-muted font-11">Nightly Rate:</span>
+                        <strong style="color:var(--sh-brand-burgundy);font-size:0.95rem;">₹<span class="sh-nums">@((item.Price ?? 0).ToString("N0"))</span></strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom: Extension & Compact Actions -->
+            <div class="sh-mob-card-bottom">
+                <span class="text-muted font-11">
+                    <i class="fa fa-phone"></i> Ext: <span class="sh-nums">@item.Extension</span>
+                </span>
+
+                <div class="sh-action-cluster">
+                    <a class="sh-btn-action sh-btn-action-view" asp-action="View" asp-route-id="@item.ID" title="View Dossier">
+                        <i class="fa fa-eye"></i> View
+                    </a>
+                    <a class="sh-btn-action sh-btn-action-edit" asp-action="Edit" asp-route-id="@item.ID" title="Edit Specifications">
+                        <i class="fa fa-pencil"></i> Edit
+                    </a>
+                    
+                    <div class="sh-action-dropdown">
+                        <button type="button" class="sh-action-kebab-btn" aria-label="More actions" onclick="toggleActionMenu(this, event)">
+                            <i class="fa fa-ellipsis-v" aria-hidden="true"></i>
+                        </button>
+                        <div class="sh-action-menu-popover">
+                            <a href="/Guest/Room/@item.ID" target="_blank" class="sh-menu-item">
+                                <i class="fa fa-mobile text-muted"></i> Guest Portal
+                            </a>
+                            <a href="/Guest/Qr/@item.ID" target="_blank" class="sh-menu-item">
+                                <i class="fa fa-qrcode text-muted"></i> Digital QR Key
+                            </a>
+                            <div style="height:1px;background:var(--sh-bg-subtle);margin:4px 0;"></div>
+                            @if (item.Status != 3)
+                            {
+                                <button type="button" class="sh-menu-item text-danger" onclick="deleteRoom(@item.ID)">
+                                    <i class="fa fa-trash"></i> Remove Room
+                                </button>
+                            }
+                            @if (item.Status == 3)
+                            {
+                                <button type="button" class="sh-menu-item" style="color:var(--sh-state-available);" onclick="restoreRoom(@item.ID)">
+                                    <i class="fa fa-reply"></i> Restore Room
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    }
+</div>
+
+<!-- 5. SCALABLE INVENTORY PAGINATION BAR -->
+<div class="sh-inv-pagination-bar" id="shRoomPaginationBar" style="display:flex;justify-content:space-between;align-items:center;padding:12px 18px;background:#FAF8F5;border:1px solid var(--sh-border-light,#E8E2D9);border-radius:8px;margin-top:14px;font-size:0.85rem;color:var(--sh-text-muted,#78716C);flex-wrap:wrap;gap:10px;">
+    <div id="shRoomPaginationInfo" style="font-weight:500;">Showing 1 to 25 of @totalRooms rooms</div>
+    <div style="display:flex;gap:8px;align-items:center;">
+        <button type="button" class="sh-btn-ghost btn-sm" id="btnPrevPage" style="padding:4px 12px;font-size:0.8rem;border-radius:4px;" disabled>
+            <i class="fa fa-chevron-left"></i> Previous
+        </button>
+        <span id="shRoomCurrentPageNum" style="font-weight:700;color:var(--sh-brand-burgundy,#590817);padding:0 6px;">Page 1</span>
+        <button type="button" class="sh-btn-ghost btn-sm" id="btnNextPage" style="padding:4px 12px;font-size:0.8rem;border-radius:4px;">
+            Next <i class="fa fa-chevron-right"></i>
+        </button>
+    </div>
+</div>
+
+@Html.AntiForgeryToken()
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    // 1. Instant Scalable Client-Side Table, Filter & Pagination Engine (20, 50, 100, 300, 500, 1000+ Rooms)
+    (function () {
+        const searchInput = document.getElementById('shRoomFilterSearch');
+        const floorSelect = document.getElementById('shRoomFilterFloor');
+        const typeSelect = document.getElementById('shRoomFilterType');
+        const statusSelect = document.getElementById('shRoomFilterStatus');
+        const pageSizeSelect = document.getElementById('shRoomPageSize');
+        const resetBtn = document.getElementById('shRoomFilterReset');
+
+        const prevBtn = document.getElementById('btnPrevPage');
+        const nextBtn = document.getElementById('btnNextPage');
+        const paginationInfo = document.getElementById('shRoomPaginationInfo');
+        const currentPageNum = document.getElementById('shRoomCurrentPageNum');
+
+        const desktopRows = Array.from(document.querySelectorAll('.sh-room-row'));
+        const mobileCards = Array.from(document.querySelectorAll('.sh-room-record'));
+        const boardCards = Array.from(document.querySelectorAll('.sh-room-board-record'));
+
+        let currentPage = 1;
+
+        function getPageSize() {
+            const val = pageSizeSelect?.value || '25';
+            return val === 'all' ? 999999 : parseInt(val, 10);
+        }
+
+        function filterItem(el) {
+            const query = (searchInput?.value || '').toLowerCase().trim();
+            const floor = (floorSelect?.value || '').trim();
+            const type = (typeSelect?.value || '').trim();
+            const status = (statusSelect?.value || '').trim();
+
+            const name = (el.getAttribute('data-room-name') || '').toLowerCase();
+            const rFloor = el.getAttribute('data-room-floor') || '';
+            const rType = el.getAttribute('data-room-type') || '';
+            const rBed = (el.getAttribute('data-room-bed') || '').toLowerCase();
+            const rStatus = el.getAttribute('data-room-status') || '';
+
+            const matchesSearch = !query || name.includes(query) || rType.toLowerCase().includes(query) || rBed.includes(query);
+            const matchesFloor = !floor || rFloor === floor;
+            const matchesType = !type || rType === type;
+            const matchesStatus = !status || rStatus === status;
+
+            return matchesSearch && matchesFloor && matchesType && matchesStatus;
+        }
+
+        function updatePagination() {
+            const pageSize = getPageSize();
+
+            const matchingRows = desktopRows.filter(filterItem);
+            const matchingCards = mobileCards.filter(filterItem);
+            const matchingBoardCards = boardCards.filter(filterItem);
+            const totalCount = matchingRows.length;
+
+            const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = startIndex + pageSize;
+
+            // Apply visibility on desktop rows
+            desktopRows.forEach(row => {
+                const matchIndex = matchingRows.indexOf(row);
+                if (matchIndex >= 0 && matchIndex >= startIndex && matchIndex < endIndex) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+
+            // Apply visibility on mobile cards
+            mobileCards.forEach(card => {
+                const matchIndex = matchingCards.indexOf(card);
+                if (matchIndex >= 0 && matchIndex >= startIndex && matchIndex < endIndex) {
+                    card.style.display = '';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+
+            // Apply visibility on operational room board cards
+            boardCards.forEach(card => {
+                const matchIndex = matchingBoardCards.indexOf(card);
+                if (matchIndex >= 0 && matchIndex >= startIndex && matchIndex < endIndex) {
+                    card.style.display = '';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+
+            // Update Pagination UI
+            const displayedStart = totalCount === 0 ? 0 : startIndex + 1;
+            const displayedEnd = Math.min(endIndex, totalCount);
+            if (paginationInfo) {
+                paginationInfo.textContent = `Showing ${displayedStart}–${displayedEnd} of ${totalCount} rooms`;
+            }
+            if (currentPageNum) {
+                currentPageNum.textContent = `Page ${currentPage} of ${totalPages}`;
+            }
+            if (prevBtn) prevBtn.disabled = (currentPage <= 1);
+            if (nextBtn) nextBtn.disabled = (currentPage >= totalPages);
+        }
+
+        function onFilterChange() {
+            currentPage = 1;
+            updatePagination();
+        }
+
+        searchInput?.addEventListener('input', onFilterChange);
+        floorSelect?.addEventListener('change', onFilterChange);
+        typeSelect?.addEventListener('change', onFilterChange);
+        statusSelect?.addEventListener('change', onFilterChange);
+        pageSizeSelect?.addEventListener('change', onFilterChange);
+
+        prevBtn?.addEventListener('click', () => {
+            if (currentPage > 1) {
+                currentPage--;
+                updatePagination();
+            }
+        });
+
+        nextBtn?.addEventListener('click', () => {
+            currentPage++;
+            updatePagination();
+        });
+
+        resetBtn?.addEventListener('click', () => {
+            if (searchInput) searchInput.value = '';
+            if (floorSelect) floorSelect.value = '';
+            if (typeSelect) typeSelect.value = '';
+            if (statusSelect) statusSelect.value = '';
+            if (pageSizeSelect) pageSizeSelect.value = '25';
+            onFilterChange();
+        });
+
+        updatePagination();
+    })();
+
+    // 2. Kebab Dropdown Toggle Handler
+    function toggleActionMenu(btn, e) {
+        e.stopPropagation();
+        const menu = btn.nextElementSibling;
+        const isOpen = menu.classList.contains('show');
+        document.querySelectorAll('.sh-action-menu-popover.show').forEach(m => m.classList.remove('show'));
+        if (!isOpen) {
+            menu.classList.add('show');
+        }
+    }
+
+    document.addEventListener('click', () => {
+        document.querySelectorAll('.sh-action-menu-popover.show').forEach(m => m.classList.remove('show'));
+    });
+
+    // 3. Delete Confirmation
+    function deleteRoom(id) {
+        Swal.fire({
+            title: "Remove room from active inventory?",
+            text: "This room will no longer be available for reservation assignment.",
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#590817",
+            cancelButtonColor: "#6c757d",
+            confirmButtonText: "Yes, remove room"
+        }).then((result) => {
+            if (result.isConfirmed) {
+                var token = $('input[name="__RequestVerificationToken"]').val();
+                $.ajax({
+                    url: '/ManageRoom/DeleteConfirmed',
+                    type: 'POST',
+                    data: { id: id, __RequestVerificationToken: token },
+                    success: function () {
+                        Swal.fire("Removed", "Room removed from inventory.", "success").then(() => location.reload());
+                    },
+                    error: function () {
+                        Swal.fire("Error", "Unable to remove room.", "error");
+                    }
+                });
+            }
+        });
+    }
+
+    // 4. Restore Confirmation
+    function restoreRoom(id) {
+        Swal.fire({
+            title: "Restore this room?",
+            icon: "question",
+            showCancelButton: true,
+            confirmButtonColor: "#590817",
+            cancelButtonColor: "#6c757d",
+            confirmButtonText: "Yes, restore room"
+        }).then((result) => {
+            if (result.isConfirmed) {
+                var token = $('input[name="__RequestVerificationToken"]').val();
+                $.ajax({
+                    url: '/ManageRoom/Restore',
+                    type: 'POST',
+                    data: { id: id, __RequestVerificationToken: token },
+                    success: function () {
+                        Swal.fire("Restored", "Room restored to active inventory.", "success").then(() => location.reload());
+                    },
+                    error: function () {
+                        Swal.fire("Error", "Restore failed.", "error");
+                    }
+                });
+            }
+        });
+    }
+</script>

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fef8f0"/>
+      <stop offset="1" stop-color="#d8c088"/>
+    </linearGradient>
+    <radialGradient id="plate" cx="50%" cy="44%" r="50%">
+      <stop offset="0" stop-color="#fffef8"/>
+      <stop offset=".65" stop-color="#fef8e8"/>
+      <stop offset="1" stop-color="#d8cc8a"/>
+    </radialGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="20" stdDeviation="26" flood-color="#1a1804" flood-opacity=".20"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 622 C300 578 680 648 1200 604 L1200 750 L0 750 Z" fill="#1a1402" opacity=".09"/>
+  <circle cx="600" cy="345" r="228" fill="url(#plate)" stroke="#fdfaf2" stroke-width="16" filter="url(#shadow)"/>
+  <!-- kulfi mold shape — conical -->
+  <polygon points="600,218 660,400 540,400" fill="#d0b880"/>
+  <polygon points="600,226 654,396 546,396" fill="#e8d090"/>
+  <polygon points="600,234 648,392 552,392" fill="#f8e8a8"/>
+  <polygon points="600,244 640,386 560,386" fill="#fffae8"/>
+  <!-- condensed milk texture vertical lines -->
+  <path d="M600 234 L600 390" stroke="#d8c070" stroke-width="3" opacity=".4"/>
+  <path d="M586 236 L556 390" stroke="#d8c070" stroke-width="2.5" opacity=".35"/>
+  <path d="M614 236 L644 390" stroke="#d8c070" stroke-width="2.5" opacity=".35"/>
+  <!-- pistachio pieces -->
+  <ellipse cx="580" cy="270" rx="9" ry="5" fill="#4a7820" opacity=".85" transform="rotate(-15 580 270)"/>
+  <ellipse cx="618" cy="274" rx="9" ry="5" fill="#4a7820" opacity=".85" transform="rotate(12 618 274)"/>
+  <ellipse cx="598" cy="286" rx="8" ry="5" fill="#4a7820" opacity=".8"/>
+  <ellipse cx="566" cy="298" rx="8" ry="5" fill="#4a7820" opacity=".75" transform="rotate(-8 566 298)"/>
+  <ellipse cx="634" cy="296" rx="8" ry="5" fill="#4a7820" opacity=".75" transform="rotate(10 634 296)"/>
+  <!-- saffron dust -->
+  <path d="M582 256 C588 250 612 250 618 256" fill="none" stroke="#e8a010" stroke-width="3" opacity=".8" stroke-linecap="round"/>
+  <path d="M574 268 C578 262 584 262 590 266" fill="none" stroke="#e8a010" stroke-width="2" opacity=".7" stroke-linecap="round"/>
+  <!-- stick / skewer -->
+  <rect x="594" y="392" width="12" height="60" rx="4" fill="#c8a040"/>
+  <!-- scattered pistachio dust -->
+  <circle cx="556" cy="398" r="4" fill="#4a7820" opacity=".7"/>
+  <circle cx="644" cy="400" r="4" fill="#4a7820" opacity=".7"/>
+  <circle cx="580" cy="404" r="3" fill="#4a7820" opacity=".6"/>
+  <circle cx="622" cy="402" r="3" fill="#4a7820" opacity=".6"/>
+  <text x="600" y="636" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="52" fill="#3a2808">Malai Kulfi</text>
+  <text x="600" y="688" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#7a5828">PASTRY ATELIER</text>
+</svg>

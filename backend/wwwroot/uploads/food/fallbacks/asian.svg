@@ -1,0 +1,27 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eef6ef"/>
+      <stop offset="1" stop-color="#b8cdbb"/>
+    </linearGradient>
+    <radialGradient id="plate" cx="50%" cy="42%" r="52%">
+      <stop offset="0" stop-color="#fffdf8"/>
+      <stop offset=".64" stop-color="#fbf0df"/>
+      <stop offset="1" stop-color="#d7b77c"/>
+    </radialGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#24170c" flood-opacity=".24"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 612 C210 560 337 643 520 604 C725 560 859 492 1200 560 L1200 750 L0 750 Z" fill="#20120c" opacity=".12"/>
+  <circle cx="600" cy="342" r="226" fill="url(#plate)" stroke="#fff7e7" stroke-width="18" filter="url(#shadow)"/>
+  <circle cx="600" cy="342" r="154" fill="#176a41" opacity=".11"/>
+  <path d="M424 390 C518 454 682 454 776 390" fill="none" stroke="#176a41" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M470 302 C560 342 650 342 730 302" fill="none" stroke="#b8863b" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" opacity=".78"/>
+  <circle cx="488" cy="306" r="18" fill="#b8863b" opacity=".78"/>
+  <circle cx="710" cy="378" r="14" fill="#176a41" opacity=".65"/>
+  <circle cx="662" cy="254" r="11" fill="#ffffff" opacity=".82"/>
+  <text x="600" y="642" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="52" fill="#3a2114">Asian Kitchen</text>
+  <text x="600" y="694" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="23" font-weight="800" letter-spacing="5" fill="#7a684f">WOK &amp; CURRY</text>
+</svg>

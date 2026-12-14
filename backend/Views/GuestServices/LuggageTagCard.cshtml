@@ -1,0 +1,72 @@
+@model Dotnetdashboard.Domain.Operations.LuggageRecord
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>Luggage Tag - @Model.TagReference</title>
+    <link rel="stylesheet" href="~/css/sharannos-guest-services.css" />
+    <style>
+        body {
+            background-color: #FAF8F5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            font-family: 'Outfit', sans-serif;
+        }
+    </style>
+</head>
+<body>
+    <div class="sh-luggage-tag-printable">
+        <div class="sh-luggage-tag-header">
+            <h2 class="sh-luggage-tag-title">SHARANNOS PALACE</h2>
+            <div style="font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: #5C4336;">Bell Desk Luggage Claim Tag</div>
+        </div>
+
+        <div style="text-align: center; margin: 1.25rem 0;">
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: #5C4336; letter-spacing: 0.05em;">Tag Reference</div>
+            <div class="sh-luggage-tag-code">@Model.TagReference</div>
+            <div style="font-size: 0.85rem; font-weight: 600; color: #590817;">
+                @Model.BagCount @(Model.BagCount == 1 ? "Piece" : "Pieces") &bull; @Model.OperationType
+            </div>
+        </div>
+
+        <div style="border-top: 1px dashed #D8CEBE; padding-top: 0.85rem; font-size: 0.85rem;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.4rem;">
+                <span style="color: #5C4336;">Guest:</span>
+                <strong style="color: #2A1810;">@Model.GuestName</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.4rem;">
+                <span style="color: #5C4336;">Room:</span>
+                <strong style="color: #2A1810;">@(string.IsNullOrWhiteSpace(Model.RoomName) ? "Pending Assignment" : Model.RoomName)</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.4rem;">
+                <span style="color: #5C4336;">Storage:</span>
+                <span style="color: #2A1810;">@Model.StorageLocation</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.4rem;">
+                <span style="color: #5C4336;">Intake Time:</span>
+                <span style="color: #2A1810;">@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</span>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(Model.AssignedStaff))
+            {
+                <div style="display: flex; justify-content: space-between; margin-bottom: 0.4rem;">
+                    <span style="color: #5C4336;">Attendant/Porter:</span>
+                    <span style="color: #2A1810;">@Model.AssignedStaff</span>
+                </div>
+            }
+        </div>
+
+        <div style="margin-top: 1.25rem; text-align: center;">
+            <button onclick="window.print()" class="sh-btn-brass" style="width: 100%; justify-content: center;">
+                <i class="fa fa-print"></i> Print Tag
+            </button>
+        </div>
+    </div>
+</body>
+</html>

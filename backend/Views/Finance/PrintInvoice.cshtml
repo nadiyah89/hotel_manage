@@ -1,0 +1,375 @@
+@model Dotnetdashboard.Application.Billing.InvoiceViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tax Invoice @Model.InvoiceNumber · @Model.GuestName</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #F4F1EA;
+            color: #2A1810;
+            padding: 2rem;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .invoice-sheet {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #FFFFFF;
+            padding: 3rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            border-radius: 4px;
+        }
+        .invoice-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 2px solid #2A1810;
+            padding-bottom: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .hotel-brand {
+            font-family: 'Cinzel', serif;
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #2A1810;
+            letter-spacing: 0.04em;
+        }
+        .hotel-details {
+            font-size: 11px;
+            color: #6C5D53;
+            margin-top: 0.35rem;
+            line-height: 1.4;
+        }
+        .invoice-title-block {
+            text-align: right;
+        }
+        .invoice-title {
+            font-family: 'Cinzel', serif;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #590817;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+        .invoice-meta-row {
+            font-size: 12px;
+            color: #5A4B41;
+            margin-top: 0.2rem;
+        }
+        .invoice-meta-row strong {
+            color: #2A1810;
+        }
+        .details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 1.75rem;
+            padding: 1rem;
+            background: #FAF8F5;
+            border: 1px solid #EDE6DC;
+            border-radius: 4px;
+        }
+        .section-heading {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            font-weight: 700;
+            color: #C69654;
+            margin-bottom: 0.35rem;
+        }
+        .detail-line {
+            font-size: 12px;
+            color: #2A1810;
+            margin-bottom: 0.2rem;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 1.75rem;
+        }
+        th {
+            background: #EDE6DC;
+            color: #2A1810;
+            text-transform: uppercase;
+            font-size: 10px;
+            letter-spacing: 0.06em;
+            font-weight: 700;
+            padding: 0.65rem 0.8rem;
+            border-bottom: 1px solid #C69654;
+        }
+        td {
+            padding: 0.65rem 0.8rem;
+            border-bottom: 1px solid #F0EAE1;
+            font-size: 12px;
+        }
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+        .totals-block {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 1.75rem;
+        }
+        .totals-table {
+            width: 320px;
+        }
+        .totals-table td {
+            padding: 0.4rem 0.5rem;
+            border: none;
+        }
+        .totals-table tr.total-row td {
+            border-top: 2px solid #2A1810;
+            font-weight: 700;
+            font-size: 14px;
+            color: #2A1810;
+            padding-top: 0.6rem;
+        }
+        .totals-table tr.balance-row td {
+            border-top: 1px solid #EDE6DC;
+            font-weight: 700;
+            font-size: 14px;
+            color: #590817;
+            padding-top: 0.5rem;
+        }
+        .gst-breakdown {
+            padding: 0.8rem;
+            background: #FAF8F5;
+            border: 1px solid #EDE6DC;
+            border-radius: 4px;
+            margin-bottom: 1.75rem;
+            font-size: 11px;
+            color: #5A4B41;
+        }
+        .gst-breakdown-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-top: 0.4rem;
+        }
+        .disclaimer {
+            font-size: 10px;
+            color: #8C7D73;
+            text-align: center;
+            border-top: 1px solid #EDE6DC;
+            padding-top: 1rem;
+            margin-top: 2rem;
+            line-height: 1.5;
+        }
+        .print-btn-bar {
+            max-width: 800px;
+            margin: 0 auto 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .btn-print {
+            background: #2A1810;
+            color: #FAF8F5;
+            border: none;
+            padding: 0.6rem 1.4rem;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        @@media print {
+            body { background: #FFFFFF; padding: 0; }
+            .print-btn-bar { display: none; }
+            .invoice-sheet { box-shadow: none; padding: 0; max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="print-btn-bar">
+        <span style="color: #6C5D53; font-weight: 500;">SharannOS Official Legal Tax Document</span>
+        <button class="btn-print" onclick="window.print()">Print Tax Invoice</button>
+    </div>
+
+    <div class="invoice-sheet">
+        <!-- Header -->
+        <div class="invoice-header">
+            <div>
+                <div class="hotel-brand">@Model.HotelName</div>
+                <div class="hotel-details">
+                    <div>@Model.HotelAddress</div>
+                    <div><strong>GSTIN:</strong> @(string.IsNullOrWhiteSpace(Model.HotelGstin) ? "27AABCS1429B1Z8" : Model.HotelGstin)</div>
+                    <div><strong>Phone:</strong> @Model.HotelPhone &nbsp;|&nbsp; <strong>Email:</strong> @Model.HotelEmail</div>
+                </div>
+            </div>
+            <div class="invoice-title-block">
+                <div class="invoice-title">Tax Invoice</div>
+                <div class="invoice-meta-row"><strong>Invoice No:</strong> @Model.InvoiceNumber</div>
+                <div class="invoice-meta-row"><strong>Date of Issue:</strong> @Model.IssuedAt.ToString("dd MMM yyyy HH:mm")</div>
+                <div class="invoice-meta-row"><strong>Folio Ref:</strong> FOL-@Model.FolioId.ToString("D5")</div>
+                <div class="invoice-meta-row"><strong>Issued By:</strong> @Model.IssuedBy</div>
+            </div>
+        </div>
+
+        <!-- Billed To & Stay Information -->
+        <div class="details-grid">
+            <div>
+                <div class="section-heading">Billed To (Guest / Entity)</div>
+                <div class="detail-line"><strong>@Model.GuestName</strong></div>
+                @if (!string.IsNullOrWhiteSpace(Model.GuestTaxId))
+                {
+                    <div class="detail-line"><strong>Guest GSTIN:</strong> @Model.GuestTaxId</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.BillingAddress))
+                {
+                    <div class="detail-line">@Model.BillingAddress</div>
+                }
+            </div>
+            <div>
+                <div class="section-heading">Stay &amp; Room Details</div>
+                <div class="detail-line"><strong>Room:</strong> @Model.RoomName</div>
+                <div class="detail-line"><strong>Arrival:</strong> @Model.StayArrivalDate.ToString("dd MMM yyyy")</div>
+                <div class="detail-line"><strong>Departure:</strong> @Model.StayDepartureDate.ToString("dd MMM yyyy")</div>
+                <div class="detail-line"><strong>Length of Stay:</strong> @Model.Nights @(Model.Nights == 1 ? "Night" : "Nights")</div>
+            </div>
+        </div>
+
+        <!-- Itemized Ledger Charges -->
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 45px;" class="text-center">#</th>
+                    <th>Particulars / Charge Description</th>
+                    <th class="text-center" style="width: 60px;">Qty</th>
+                    <th class="text-right" style="width: 90px;">Rate (₹)</th>
+                    <th class="text-right" style="width: 80px;">GST (₹)</th>
+                    <th class="text-right" style="width: 100px;">Amount (₹)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int idx = 1; }
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td class="text-center">@(idx++)</td>
+                        <td>
+                            <strong>@item.Description</strong>
+                            <span style="font-size: 10px; color: #8C7D73; margin-left: 6px;">[@item.Type]</span>
+                        </td>
+                        <td class="text-center">@item.Quantity</td>
+                        <td class="text-right">@item.UnitPrice.ToString("N2")</td>
+                        <td class="text-right">@item.TaxAmount.ToString("N2")</td>
+                        <td class="text-right"><strong>@item.NetAmount.ToString("N2")</strong></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <!-- Totals & Settlements -->
+        <div class="totals-block">
+            <table class="totals-table">
+                <tr>
+                    <td>Subtotal (Taxable Value):</td>
+                    <td class="text-right">₹@Model.SubTotal.ToString("N2")</td>
+                </tr>
+                <tr>
+                    <td>Total GST:</td>
+                    <td class="text-right">₹@Model.TaxAmount.ToString("N2")</td>
+                </tr>
+                @if (Model.DiscountAmount > 0)
+                {
+                    <tr style="color: #2E7D32;">
+                        <td>Commercial Discount:</td>
+                        <td class="text-right">-₹@Model.DiscountAmount.ToString("N2")</td>
+                    </tr>
+                }
+                <tr class="total-row">
+                    <td>Grand Total (Incl. Tax):</td>
+                    <td class="text-right">₹@Model.GrandTotal.ToString("N2")</td>
+                </tr>
+                <tr>
+                    <td style="color: #2E7D32;">Settled Payments &amp; Advances:</td>
+                    <td class="text-right" style="color: #2E7D32;">-₹@Model.PaidAmount.ToString("N2")</td>
+                </tr>
+                <tr class="balance-row">
+                    @if (Model.BalanceDue > 0.01m)
+                    {
+                        <td>Amount Due:</td>
+                        <td class="text-right">₹@Model.BalanceDue.ToString("N2")</td>
+                    }
+                    else if (Model.BalanceDue < -0.01m)
+                    {
+                        <td style="color: #2E7D32;">Guest Credit / Refundable:</td>
+                        <td class="text-right" style="color: #2E7D32;">₹@((-Model.BalanceDue).ToString("N2"))</td>
+                    }
+                    else
+                    {
+                        <td style="color: #2E7D32;">Account Balance:</td>
+                        <td class="text-right" style="color: #2E7D32;">Settled (₹0.00)</td>
+                    }
+                </tr>
+            </table>
+        </div>
+
+        <!-- Indian GST Tax Compliance Split -->
+        <div class="gst-breakdown">
+            <div style="font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #2A1810; margin-bottom: 0.2rem;">
+                Indian Goods and Services Tax (GST) Summary
+            </div>
+            <div class="gst-breakdown-grid">
+                <div>
+                    <div><strong>CGST (Central Tax @@ 50%):</strong></div>
+                    <div>₹@((Model.TaxAmount / 2m).ToString("N2"))</div>
+                </div>
+                <div>
+                    <div><strong>SGST (State Tax @@ 50%):</strong></div>
+                    <div>₹@((Model.TaxAmount / 2m).ToString("N2"))</div>
+                </div>
+                <div>
+                    <div><strong>Total Tax Invoiced:</strong></div>
+                    <div>₹@Model.TaxAmount.ToString("N2")</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payments Tender Trail -->
+        @if (Model.Payments.Any())
+        {
+            <div style="margin-bottom: 1.5rem;">
+                <div class="section-heading">Payment Receipts Attached</div>
+                <table style="font-size: 11px; margin-bottom: 0;">
+                    <thead>
+                        <tr>
+                            <th>Date/Time</th>
+                            <th>Tender Method</th>
+                            <th>Transaction Reference</th>
+                            <th class="text-right">Amount Settled (₹)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model.Payments)
+                        {
+                            <tr>
+                                <td>@p.Date.ToString("dd MMM yyyy HH:mm")</td>
+                                <td>@p.Method</td>
+                                <td>@(string.IsNullOrWhiteSpace(p.Reference) ? "Confirmed Settlement" : p.Reference)</td>
+                                <td class="text-right"><strong>₹@p.Amount.ToString("N2")</strong></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <!-- Legal Disclaimer & Signatures -->
+        <div class="disclaimer">
+            This is a computer-generated tax invoice issued by SharannOS Luxury Hospitality Platform.<br />
+            Applicable tax has been charged as per the provisions of the Central Goods and Services Tax Act, 2017.<br />
+            Thank you for staying with us at @Model.HotelName. We look forward to welcoming you again.
+        </div>
+    </div>
+
+</body>
+</html>

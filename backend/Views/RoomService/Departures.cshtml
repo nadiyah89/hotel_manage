@@ -1,0 +1,335 @@
+@model List<Dotnetdashboard.Controllers.DepartureDeskItemViewModel>
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Departures Command Desk";
+
+    var totalExpected = Model.Count;
+    var businessDate = (DateTime)(ViewBag.BusinessDate ?? DateTime.Today);
+    var readyCount = Model.Count(m => m.IsReadyForCheckout);
+    var unsettledCount = Model.Count(m => !m.IsSettled);
+    var departedTodayCount = (int)(ViewBag.DepartedTodayCount ?? 0);
+    var stayovers = ViewBag.Stayovers as List<Dotnetdashboard.Models.CheckIn> ?? new List<Dotnetdashboard.Models.CheckIn>();
+    var rooms = ViewBag.Rooms as Dictionary<int, Dotnetdashboard.Models.Room.Room> ?? new Dictionary<int, Dotnetdashboard.Models.Room.Room>();
+}
+
+<link rel="stylesheet" href="~/css/sharannos-arrivals.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/sharannos-frontoffice.css" asp-append-version="true" />
+
+<div class="sh-fo-workspace">
+    <!-- 1. COMPACT PAGE MASTHEAD -->
+    <div class="sh-fo-masthead">
+        <div class="sh-fo-masthead-left">
+            <h1><i class="fa fa-sign-out" style="color:var(--sh-fo-brass);"></i> Departures Command Desk</h1>
+            <p class="sh-fo-masthead-sub">Sharann Luxury Palace &amp; Resorts &mdash; Departure Triage, Settlement Verification &amp; Room Turnover Dispatch</p>
+        </div>
+        <div class="sh-fo-masthead-badges">
+            <span class="sh-fo-badge-pill active">
+                <i class="fa fa-clock-o"></i> Business Date: @businessDate.ToString("dd-MMM-yyyy")
+            </span>
+            <span class="sh-fo-badge-pill">
+                <i class="fa fa-bed"></i> In-House Stayovers: @stayovers.Count
+            </span>
+        </div>
+    </div>
+
+    <!-- Alert Messaging -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="sh-alert-success" style="margin-bottom:1.25rem;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:rgba(46,125,50,0.08);border:1px solid rgba(46,125,50,0.25);border-radius:8px;color:#1e4620;font-size:0.86rem;">
+            <div style="display:flex;align-items:center;gap:8px;">
+                <i class="fa fa-check-circle" style="color:#2e7d32;font-size:1.1rem;"></i>
+                <div>
+                    <strong>@TempData["SuccessMessage"]</strong>
+                    @if (TempData["CheckedOutRoomId"] != null)
+                    {
+                        <div style="font-size:0.78rem;color:#2e7d32;margin-top:2px;">
+                            Room #@TempData["CheckedOutRoomName"] marked Dirty &bull; High-Priority Housekeeping turnaround task automatically queued.
+                        </div>
+                    }
+                </div>
+            </div>
+            <div style="display:flex;gap:8px;">
+                <a href="/Housekeeping/Index" class="sh-fo-btn sh-fo-btn-secondary" style="font-size:0.78rem;padding:4px 10px;">
+                    <i class="fa fa-broom"></i> Housekeeping Board
+                </a>
+                <a href="/Dashboard/Index" class="sh-fo-btn sh-fo-btn-secondary" style="font-size:0.78rem;padding:4px 10px;">
+                    <i class="fa fa-th-large"></i> Command Center
+                </a>
+            </div>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="sh-alert-danger" style="margin-bottom:1.25rem;display:flex;align-items:center;gap:0.75rem;padding:12px 18px;background:rgba(220,38,38,0.08);border:1px solid rgba(220,38,38,0.25);border-radius:8px;color:#991B1B;font-size:0.86rem;">
+            <i class="fa fa-exclamation-triangle" style="color:#DC2626;font-size:1.1rem;"></i>
+            <div>
+                <strong>Checkout Blocker:</strong> @TempData["ErrorMessage"]
+            </div>
+        </div>
+    }
+
+    <!-- 2. SUMMARY METRICS STRIP -->
+    <div class="sh-fo-summary-strip" style="grid-template-columns:repeat(4, 1fr);margin-bottom:20px;">
+        <div class="sh-fo-summary-card">
+            <div class="sh-fo-card-top">
+                <span>Departures Today</span>
+                <i class="fa fa-sign-out" style="color:var(--sh-fo-burgundy);"></i>
+            </div>
+            <div class="sh-fo-card-val">@totalExpected</div>
+            <div class="sh-fo-card-sub">Scheduled checkouts</div>
+        </div>
+
+        <div class="sh-fo-summary-card">
+            <div class="sh-fo-card-top">
+                <span>Ready for Checkout</span>
+                <i class="fa fa-check-circle" style="color:var(--sh-fo-emerald);"></i>
+            </div>
+            <div class="sh-fo-card-val" style="color:var(--sh-fo-emerald);">@readyCount</div>
+            <div class="sh-fo-card-sub">Folios settled &bull; 0 open orders</div>
+        </div>
+
+        <div class="sh-fo-summary-card">
+            <div class="sh-fo-card-top">
+                <span>Settlement Required</span>
+                <i class="fa fa-exclamation-triangle" style="color:var(--sh-fo-amber);"></i>
+            </div>
+            <div class="sh-fo-card-val" style="color:var(--sh-fo-amber);">@unsettledCount</div>
+            <div class="sh-fo-card-sub">Outstanding balance to resolve</div>
+        </div>
+
+        <div class="sh-fo-summary-card">
+            <div class="sh-fo-card-top">
+                <span>Completed Departures</span>
+                <i class="fa fa-door-open" style="color:var(--sh-fo-brass);"></i>
+            </div>
+            <div class="sh-fo-card-val" style="color:var(--sh-fo-brass);">@departedTodayCount</div>
+            <div class="sh-fo-card-sub">Checked out today</div>
+        </div>
+    </div>
+
+    <!-- 3. DEPARTURES TABLE / CARDS -->
+    <div class="sh-ledger-card" style="background:#FFF;border:1px solid var(--sh-fo-border);border-radius:6px;overflow:hidden;box-shadow:var(--sh-fo-shadow-sm);">
+        <div class="sh-ledger-header" style="padding:14px 18px;background:var(--sh-fo-bg-ivory);border-bottom:1px solid var(--sh-fo-border);display:flex;justify-content:space-between;align-items:center;">
+            <h2 style="font-family:var(--sh-font-serif);font-size:1.1rem;margin:0;color:var(--sh-fo-burgundy);">
+                <i class="fa fa-list-alt" style="color:var(--sh-fo-brass);"></i> Today's Expected Departures
+            </h2>
+            <span style="font-size:0.78rem;color:var(--sh-fo-text-secondary);">@totalExpected departure record(s)</span>
+        </div>
+
+        @if (!Model.Any())
+        {
+            <div class="sh-fo-empty-state">
+                <i class="fa fa-check-circle sh-fo-empty-icon" style="color:var(--sh-fo-emerald);"></i>
+                <div class="sh-fo-empty-title">All Departures Completed</div>
+                <div class="sh-fo-empty-desc">There are no remaining scheduled departures for today's business date. All departing guests have checked out or have been extended.</div>
+                <a href="/Dashboard/Index" class="sh-fo-btn sh-fo-btn-secondary">Return to Command Center</a>
+            </div>
+        }
+        else
+        {
+            <!-- Desktop Table View -->
+            <div class="sh-res-table-scroller d-none d-md-block">
+                <table class="sh-res-table" style="width:100%;border-collapse:collapse;">
+                    <thead>
+                        <tr style="background:#FAF8F5;border-bottom:1px solid var(--sh-fo-border);font-size:0.76rem;text-transform:uppercase;color:var(--sh-fo-text-muted);">
+                            <th style="padding:10px 14px;">Room &amp; Category</th>
+                            <th style="padding:10px 14px;">Resident Guest</th>
+                            <th style="padding:10px 14px;">Stay Duration</th>
+                            <th style="padding:10px 14px;">Folio &amp; Financial Position</th>
+                            <th style="padding:10px 14px;">Checkout Readiness</th>
+                            <th style="padding:10px 14px;text-align:right;">Operational Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr style="border-bottom:1px solid var(--sh-fo-border-subtle);transition:background 0.15s ease;" onmouseover="this.style.background='var(--sh-fo-bg-ivory)'" onmouseout="this.style.background='transparent'">
+                                <td style="padding:12px 14px;">
+                                    <strong style="font-size:1.05rem;color:var(--sh-fo-burgundy);font-family:var(--sh-font-serif);">Room #@item.RoomName</strong>
+                                    <div style="font-size:0.74rem;color:var(--sh-fo-text-muted);">@item.RoomType</div>
+                                </td>
+                                <td style="padding:12px 14px;">
+                                    <strong style="font-size:0.88rem;color:var(--sh-fo-text-primary);display:block;">@item.GuestName</strong>
+                                    <span style="font-size:0.75rem;color:var(--sh-fo-text-muted);"><i class="fa fa-phone"></i> @item.MobileNo &bull; Stay #@item.StayId</span>
+                                </td>
+                                <td style="padding:12px 14px;font-size:0.82rem;">
+                                    <strong>@item.CheckInDate.ToString("dd-MMM") &rarr; @item.CheckOutDate.ToString("dd-MMM")</strong>
+                                    <div style="font-size:0.74rem;color:var(--sh-fo-text-secondary);margin-top:2px;">
+                                        @item.Nights @(item.Nights == 1 ? "night" : "nights")
+                                    </div>
+                                </td>
+                                <td style="padding:12px 14px;">
+                                    @if (item.IsSettled)
+                                    {
+                                        <span class="sh-fo-badge settled" style="font-size:0.75rem;">
+                                            <i class="fa fa-check"></i> Zero Balance / Settled
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <div style="font-size:0.95rem;font-weight:800;color:var(--sh-fo-ruby);font-feature-settings:'tnum';">
+                                            ₹@item.OutstandingBalance.ToString("N2")
+                                        </div>
+                                        <span class="sh-fo-badge blocked" style="font-size:0.68rem;margin-top:2px;">
+                                            Balance Outstanding
+                                        </span>
+                                    }
+                                </td>
+                                <td style="padding:12px 14px;">
+                                    @if (item.IsReadyForCheckout)
+                                    {
+                                        <span class="sh-fo-badge ready" style="padding:5px 10px;">
+                                            <i class="fa fa-check-circle"></i> Ready for Checkout
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <div style="display:flex;flex-direction:column;gap:3px;">
+                                            @if (!item.IsSettled)
+                                            {
+                                                <span class="sh-fo-badge blocked" style="font-size:0.7rem;">
+                                                    <i class="fa fa-ban"></i> Settle Balance
+                                                </span>
+                                            }
+                                            @if (item.HasUnpaidDiningOrders)
+                                            {
+                                                <span class="sh-fo-badge attention" style="font-size:0.7rem;">
+                                                    <i class="fa fa-cutlery"></i> Open Dining Orders
+                                                </span>
+                                            }
+                                            @if (item.HasLaundryInCustody)
+                                            {
+                                                <span class="sh-fo-badge attention" style="font-size:0.7rem;background:rgba(217,119,6,0.12);color:#92400e;border:1px solid #f59e0b;">
+                                                    <i class="fa fa-tshirt"></i> Laundry in Custody (@item.ActiveLaundryOrdersCount)
+                                                </span>
+                                            }
+                                        </div>
+                                    }
+                                </td>
+                                <td style="padding:12px 14px;text-align:right;">
+                                    <div style="display:inline-flex;gap:6px;align-items:center;">
+                                        <button type="button" class="sh-fo-btn sh-fo-btn-secondary" style="padding:5px 10px;font-size:0.76rem;" onclick='openStayDossier(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(item, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))))'>
+                                            <i class="fa fa-id-card-o"></i> Stay Dossier
+                                        </button>
+                                        <a href="/Finance/Index?tab=ledger&stayId=@item.StayId" class="sh-fo-btn sh-fo-btn-secondary" style="padding:5px 10px;font-size:0.76rem;">
+                                            <i class="fa fa-file-text-o"></i> Folio
+                                        </a>
+                                        <form method="post" asp-action="ExecuteCheckOut" style="display:inline;">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="stayId" value="@item.StayId" />
+                                            @if (item.IsReadyForCheckout)
+                                            {
+                                                <button type="submit" class="sh-fo-btn sh-fo-btn-success" style="padding:5px 12px;font-size:0.76rem;" onclick="return confirm('Confirm checkout for @item.GuestName (Room #@item.RoomName)? Room will transition to Dirty and housekeeping turnaround task will be queued.');">
+                                                    <i class="fa fa-sign-out"></i> Complete Checkout
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button type="button" class="sh-fo-btn sh-fo-btn-secondary" style="padding:5px 12px;font-size:0.76rem;opacity:0.65;cursor:not-allowed;" title="Cannot checkout with outstanding folio balance or open dining orders. Settle folio first.">
+                                                    <i class="fa fa-lock"></i> Settle to Checkout
+                                                </button>
+                                            }
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Mobile Cards View -->
+            <div class="d-md-none" style="padding:12px;display:flex;flex-direction:column;gap:12px;">
+                @foreach (var item in Model)
+                {
+                    <div style="background:var(--sh-fo-bg-ivory);border:1px solid var(--sh-fo-border);border-radius:6px;padding:14px;">
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+                            <div>
+                                <strong style="font-size:1.05rem;color:var(--sh-fo-burgundy);font-family:var(--sh-font-serif);">Room #@item.RoomName</strong>
+                                <div style="font-size:0.86rem;font-weight:600;color:var(--sh-fo-text-primary);margin-top:2px;">@item.GuestName</div>
+                                <div style="font-size:0.75rem;color:var(--sh-fo-text-muted);">Stay #@item.StayId &bull; @item.MobileNo</div>
+                            </div>
+                            @if (item.IsReadyForCheckout)
+                            {
+                                <span class="sh-fo-badge ready">Ready</span>
+                            }
+                            else
+                            {
+                                <span class="sh-fo-badge blocked">Unsettled</span>
+                            }
+                        </div>
+
+                        <div style="font-size:0.8rem;color:var(--sh-fo-text-secondary);margin-bottom:8px;">
+                            Stay: @item.CheckInDate.ToString("dd-MMM") &rarr; @item.CheckOutDate.ToString("dd-MMM") (@item.Nights night(s))
+                        </div>
+
+                        <div style="padding:8px;background:#FFF;border-radius:4px;border:1px solid var(--sh-fo-border-subtle);margin-bottom:10px;">
+                            <div style="display:flex;justify-content:space-between;font-size:0.8rem;">
+                                <span>Folio Balance:</span>
+                                <strong style="color:@(item.IsSettled ? "var(--sh-fo-emerald)" : "var(--sh-fo-ruby)");">
+                                    ₹@item.OutstandingBalance.ToString("N2")
+                                </strong>
+                            </div>
+                        </div>
+
+                        <div style="display:flex;gap:6px;justify-content:flex-end;">
+                            <a href="/Finance/Index?tab=ledger&stayId=@item.StayId" class="sh-fo-btn sh-fo-btn-secondary" style="font-size:0.76rem;padding:5px 8px;">
+                                Folio
+                            </a>
+                            <form method="post" asp-action="ExecuteCheckOut" style="display:inline;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="stayId" value="@item.StayId" />
+                                @if (item.IsReadyForCheckout)
+                                {
+                                    <button type="submit" class="sh-fo-btn sh-fo-btn-success" style="font-size:0.76rem;padding:5px 10px;" onclick="return confirm('Confirm checkout for @item.GuestName?');">
+                                        Checkout
+                                    </button>
+                                }
+                                else
+                                {
+                                    <a href="/Finance/Index?tab=ledger&stayId=@item.StayId" class="sh-fo-btn sh-fo-btn-primary" style="font-size:0.76rem;padding:5px 10px;">
+                                        Settle
+                                    </a>
+                                }
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <!-- 4. IN-HOUSE STAYOVERS SECTION -->
+    <div class="sh-ops-card" style="margin-top:24px;background:#FFF;border:1px solid var(--sh-fo-border);border-radius:6px;overflow:hidden;">
+        <div style="padding:14px 18px;background:var(--sh-fo-bg-ivory);border-bottom:1px solid var(--sh-fo-border);display:flex;justify-content:space-between;align-items:center;">
+            <h3 style="font-family:var(--sh-font-serif);font-size:1rem;margin:0;color:var(--sh-fo-burgundy);">
+                <i class="fa fa-bed" style="color:var(--sh-fo-brass);"></i> In-House Stayovers Remaining
+            </h3>
+            <span style="font-size:0.76rem;color:var(--sh-fo-text-secondary);">@stayovers.Count resident(s)</span>
+        </div>
+        <div style="padding:14px 18px;">
+            <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(240px, 1fr));gap:10px;">
+                @foreach (var s in stayovers.Take(12))
+                {
+                    rooms.TryGetValue(s.RoomId, out var rm);
+                    <div style="background:var(--sh-fo-bg-ivory);border:1px solid var(--sh-fo-border);border-radius:4px;padding:10px;">
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                            <strong style="color:var(--sh-fo-burgundy);">Room #@(rm?.Name ?? s.RoomId.ToString())</strong>
+                            <span class="sh-fo-badge inhouse" style="font-size:0.68rem;">Stayover</span>
+                        </div>
+                        <div style="font-size:0.84rem;font-weight:600;margin-top:2px;">@s.GuestName</div>
+                        <small style="color:var(--sh-fo-text-muted);display:block;margin-top:2px;">Departing: @s.CheckOutDate.ToString("dd-MMM-yyyy")</small>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openStayDossier(stay) {
+        if (window.shOpenGuestStayDrawer) {
+            window.shOpenGuestStayDrawer(stay);
+        }
+    }
+</script>

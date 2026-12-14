@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff6e4"/>
+      <stop offset="1" stop-color="#c8984a"/>
+    </linearGradient>
+    <radialGradient id="plate" cx="50%" cy="44%" r="50%">
+      <stop offset="0" stop-color="#fffef8"/>
+      <stop offset=".65" stop-color="#fef5e8"/>
+      <stop offset="1" stop-color="#d8c080"/>
+    </radialGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="20" stdDeviation="26" flood-color="#2a1004" flood-opacity=".22"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 622 C300 578 680 648 1200 604 L1200 750 L0 750 Z" fill="#1a0e02" opacity=".10"/>
+  <circle cx="600" cy="345" r="228" fill="url(#plate)" stroke="#fdfaf2" stroke-width="16" filter="url(#shadow)"/>
+  <!-- naan teardrop shape -->
+  <ellipse cx="598" cy="360" rx="136" ry="102" fill="#c88040"/>
+  <ellipse cx="598" cy="350" rx="128" ry="94" fill="#daa050"/>
+  <ellipse cx="600" cy="340" rx="116" ry="84" fill="#ecb860"/>
+  <ellipse cx="602" cy="330" rx="98" ry="70" fill="#f8cc70"/>
+  <!-- char/tandoor blistering marks -->
+  <ellipse cx="568" cy="324" rx="22" ry="14" fill="#6a3010" opacity=".45" transform="rotate(-15 568 324)"/>
+  <ellipse cx="636" cy="318" rx="18" ry="12" fill="#6a3010" opacity=".4" transform="rotate(10 636 318)"/>
+  <ellipse cx="590" cy="356" rx="16" ry="10" fill="#6a3010" opacity=".35" transform="rotate(-8 590 356)"/>
+  <ellipse cx="614" cy="344" rx="14" ry="10" fill="#6a3010" opacity=".3" transform="rotate(5 614 344)"/>
+  <!-- garlic chunks -->
+  <ellipse cx="560" cy="308" rx="12" ry="8" fill="#e8e0c8" opacity=".9" transform="rotate(-20 560 308)"/>
+  <ellipse cx="598" cy="298" rx="12" ry="8" fill="#e8e0c8" opacity=".9" transform="rotate(5 598 298)"/>
+  <ellipse cx="636" cy="306" rx="11" ry="8" fill="#e8e0c8" opacity=".85" transform="rotate(18 636 306)"/>
+  <ellipse cx="574" cy="340" rx="10" ry="7" fill="#e8e0c8" opacity=".8" transform="rotate(-10 574 340)"/>
+  <ellipse cx="624" cy="338" rx="10" ry="7" fill="#e8e0c8" opacity=".8" transform="rotate(12 624 338)"/>
+  <!-- butter sheen on top -->
+  <ellipse cx="600" cy="320" rx="70" ry="40" fill="#f0d840" opacity=".18"/>
+  <!-- coriander -->
+  <circle cx="552" cy="298" r="5" fill="#2a5a18" opacity=".85"/>
+  <circle cx="648" cy="296" r="4.5" fill="#3a7222" opacity=".8"/>
+  <circle cx="598" cy="290" r="5" fill="#2a5a18" opacity=".85"/>
+  <text x="600" y="636" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="52" fill="#3a2008">Garlic Naan</text>
+  <text x="600" y="688" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#7a5020">CLAY OVEN</text>
+</svg>

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eef6ef"/>
+      <stop offset="1" stop-color="#b4cc9c"/>
+    </linearGradient>
+    <radialGradient id="plate" cx="50%" cy="44%" r="50%">
+      <stop offset="0" stop-color="#fffef8"/>
+      <stop offset=".65" stop-color="#f4f8f2"/>
+      <stop offset="1" stop-color="#c8d8b8"/>
+    </radialGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="20" stdDeviation="26" flood-color="#0a1a08" flood-opacity=".22"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 622 C300 578 680 648 1200 604 L1200 750 L0 750 Z" fill="#081a04" opacity=".10"/>
+  <circle cx="600" cy="345" r="228" fill="url(#plate)" stroke="#fdfef8" stroke-width="16" filter="url(#shadow)"/>
+  <!-- coconut green curry pool -->
+  <ellipse cx="600" cy="368" rx="174" ry="114" fill="#2a5a1a" opacity=".88"/>
+  <ellipse cx="598" cy="354" rx="162" ry="102" fill="#3a7224"/>
+  <ellipse cx="596" cy="342" rx="144" ry="88" fill="#4a8a2e"/>
+  <!-- coconut cream swirl -->
+  <path d="M530 320 C556 304 648 304 672 320 C696 336 696 362 672 374 C648 386 556 386 530 374 C504 362 504 336 530 320" fill="none" stroke="#fffaf2" stroke-width="8" opacity=".6"/>
+  <!-- vegetable pieces -->
+  <ellipse cx="546" cy="340" rx="22" ry="16" fill="#e8c040" opacity=".9"/>
+  <ellipse cx="592" cy="324" rx="18" ry="14" fill="#e04830" opacity=".9"/>
+  <ellipse cx="648" cy="338" rx="22" ry="16" fill="#6a2a8a" opacity=".8"/>
+  <ellipse cx="572" cy="364" rx="20" ry="14" fill="#1a7a1a" opacity=".9"/>
+  <ellipse cx="626" cy="360" rx="18" ry="14" fill="#8a5a10" opacity=".9"/>
+  <!-- Thai basil leaves floating -->
+  <ellipse cx="552" cy="308" rx="7" ry="14" fill="#1a3a08" opacity=".9" transform="rotate(-18 552 308)"/>
+  <ellipse cx="644" cy="306" rx="7" ry="13" fill="#243e10" opacity=".85" transform="rotate(22 644 306)"/>
+  <ellipse cx="596" cy="296" rx="6" ry="12" fill="#1a3a08" opacity=".85"/>
+  <!-- kaffir lime leaves -->
+  <ellipse cx="520" cy="320" rx="8" ry="12" fill="#2a5a14" opacity=".7" transform="rotate(-30 520 320)"/>
+  <!-- galangal slices -->
+  <ellipse cx="672" cy="322" rx="14" ry="8" fill="#c8d8a8" opacity=".7" transform="rotate(15 672 322)"/>
+  <!-- jasmine rice mound -->
+  <ellipse cx="600" cy="250" rx="60" ry="36" fill="#e8e0c8"/>
+  <ellipse cx="600" cy="244" rx="54" ry="30" fill="#f0ead8"/>
+  <ellipse cx="600" cy="238" rx="42" ry="22" fill="#faf6ec"/>
+  <text x="600" y="636" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="48" fill="#1a3a0c">Veg Thai Green Curry</text>
+  <text x="600" y="688" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#4a6a30">ASIAN KITCHEN</text>
+</svg>

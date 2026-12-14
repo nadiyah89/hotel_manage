@@ -1,0 +1,238 @@
+@model Dotnetdashboard.ViewModels.GuestPortal.PrintTentCardViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Room @Model.RoomName &mdash; Guest Services QR Card</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" />
+    <link rel="stylesheet" href="~/css/sharannos-qr.css" asp-append-version="true" />
+    <style>
+        @@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+        :root {
+            --sh-bg-ivory: #FAF8F5;
+            --sh-primary-walnut: #2A1810;
+            --sh-brand-burgundy: #590817;
+            --sh-accent-brass: #C69654;
+            --sh-card-travertine: #EDE6DC;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: #EFECE6;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: var(--sh-primary-walnut);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 30px 15px;
+            min-height: 100vh;
+        }
+
+        .print-actions {
+            margin-bottom: 24px;
+            display: flex;
+            gap: 12px;
+        }
+
+        .print-btn {
+            background: var(--sh-brand-burgundy);
+            color: #FFF;
+            border: 1px solid var(--sh-accent-brass);
+            padding: 10px 24px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border-radius: 4px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(89, 8, 23, 0.2);
+            transition: all 0.2s ease;
+        }
+
+        .print-btn:hover {
+            background: #420611;
+            transform: translateY(-1px);
+        }
+
+        /* Luxury Physical Tent Card Specification */
+        .sh-qr-tent-sheet {
+            width: 4.2in;
+            min-height: 6in;
+            background: #FFFFFF;
+            border: 1px solid #D8C29A;
+            border-radius: 8px;
+            padding: 0.35in 0.3in;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 16px 36px rgba(42, 24, 16, 0.12);
+            position: relative;
+        }
+
+        .sh-qr-tent-logo {
+            max-height: 48px;
+            width: auto;
+            object-fit: contain;
+            margin-bottom: 8px;
+        }
+
+        .sh-qr-tent-hotel {
+            font-size: 0.72rem;
+            font-weight: 800;
+            color: var(--sh-accent-brass);
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            margin-bottom: 12px;
+        }
+
+        .sh-qr-tent-divider {
+            width: 40px;
+            height: 1px;
+            background: #D8C29A;
+            margin: 0 auto 12px auto;
+        }
+
+        .sh-qr-tent-title {
+            font-size: 1.15in;
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--sh-brand-burgundy);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin-bottom: 6px;
+        }
+
+        .sh-qr-tent-context-badge {
+            display: inline-block;
+            background: #FAF8F5;
+            border: 1px solid #D8C29A;
+            color: #2A1810;
+            font-weight: 800;
+            font-size: 0.88rem;
+            padding: 4px 14px;
+            border-radius: 20px;
+            margin-bottom: 16px;
+            letter-spacing: 0.04em;
+        }
+
+        .sh-qr-tent-qr-box {
+            width: 2.3in;
+            height: 2.3in;
+            background: #FFFFFF;
+            border: 1px solid rgba(94, 76, 55, 0.16);
+            border-radius: 6px;
+            padding: 10px;
+            display: grid;
+            place-items: center;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+        }
+
+        .sh-qr-tent-qr-box svg {
+            width: 100% !important;
+            height: 100% !important;
+            display: block;
+        }
+
+        .sh-qr-tent-instruction {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: #2A1810;
+            margin-bottom: 4px;
+        }
+
+        .sh-qr-tent-helper {
+            font-size: 0.74rem;
+            color: #6B6560;
+            max-width: 2.8in;
+            line-height: 1.4;
+            margin-bottom: 14px;
+        }
+
+        .sh-qr-tent-footer {
+            border-top: 1px solid #EDE6DC;
+            width: 100%;
+            padding-top: 10px;
+            display: flex;
+            justify-content: space-around;
+            font-size: 0.68rem;
+            color: #8E8478;
+        }
+
+        @@media print {
+            body {
+                background: #FFF !important;
+                padding: 0 !important;
+            }
+
+            .print-actions {
+                display: none !important;
+            }
+
+            .sh-qr-tent-sheet {
+                box-shadow: none !important;
+                border: 1px solid #000 !important;
+                width: 4.2in !important;
+                min-height: 6in !important;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="print-actions">
+        <button class="print-btn" onclick="window.print();">
+            <i class="fa fa-print"></i> Print Room QR Card
+        </button>
+        <button class="print-btn" style="background:#FFF;color:#2A1810;border-color:#C69654;" onclick="window.close();">
+            Close
+        </button>
+    </div>
+
+    <div class="sh-qr-tent-sheet">
+        <div>
+            <!-- Sharann Brand Header -->
+            <img src="/uploads/brand/sharannos-logo-transparent.png" alt="@Model.HotelName" class="sh-qr-tent-logo" onerror="this.style.display='none';" />
+            <div class="sh-qr-tent-hotel">@Model.HotelName</div>
+            <div class="sh-qr-tent-divider"></div>
+
+            <!-- Service Title & Context -->
+            <h1 class="sh-qr-tent-title">ROOM @Model.RoomName</h1>
+            <div class="sh-qr-tent-context-badge">Room @Model.RoomName</div>
+        </div>
+
+        <!-- 220-250px Clean QR Display -->
+        <div class="sh-qr-tent-qr-box" aria-label="@Model.ServiceTitle QR code">
+            @Html.Raw(Model.QrSvg)
+        </div>
+
+        <div>
+            <!-- Clean Guest Guidance -->
+            <p class="sh-qr-tent-instruction">
+                Scan for available hotel services, dining and stay assistance.
+            </p>
+            <p class="sh-qr-tent-helper">
+                Your stay, at your fingertips.
+            </p>
+
+            <div class="sh-qr-tent-footer">
+                <span>Room QR</span>
+                <span>Key v@Model.QrKeyVersion</span>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

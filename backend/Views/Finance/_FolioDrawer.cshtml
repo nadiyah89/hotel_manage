@@ -1,0 +1,269 @@
+@model Dotnetdashboard.ViewModels.Finance.FolioDrawerViewModel
+
+<div class="sh-drawer-header">
+    <div>
+        <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--sh-fin-brass);">In-House Guest Folio</div>
+        <h3 class="sh-drawer-title">@Model.GuestName · @Model.RoomName</h3>
+    </div>
+    <button type="button" class="sh-drawer-close-btn" onclick="closeFolioDrawer()" title="Close Drawer">
+        <i class="fa fa-times" aria-hidden="true"></i>
+    </button>
+</div>
+
+<div class="sh-drawer-body">
+    <!-- Guest & Stay Metadata Banner -->
+    <div class="sh-drawer-guest-banner">
+        <div class="sh-drawer-meta-item">
+            <span class="sh-drawer-meta-label">Folio Identifier</span>
+            <span class="sh-drawer-meta-val">FOL-@Model.FolioId.ToString("D5")</span>
+        </div>
+        <div class="sh-drawer-meta-item">
+            <span class="sh-drawer-meta-label">Folio Status</span>
+            <span class="sh-drawer-meta-val">
+                <span class="sh-fin-status-pill @(Model.Status.ToLower())">@Model.Status</span>
+            </span>
+        </div>
+        <div class="sh-drawer-meta-item">
+            <span class="sh-drawer-meta-label">Stay Duration</span>
+            <span class="sh-drawer-meta-val">@Model.CheckInDate.ToString("dd MMM yyyy") – @Model.CheckOutDate.ToString("dd MMM yyyy") (@Model.Nights @(Model.Nights == 1 ? "night" : "nights"))</span>
+        </div>
+        <div class="sh-drawer-meta-item">
+            <span class="sh-drawer-meta-label">Guest Contact</span>
+            <span class="sh-drawer-meta-val">@(string.IsNullOrWhiteSpace(Model.MobileNo) ? "No phone" : Model.MobileNo)</span>
+        </div>
+    </div>
+
+    <!-- Charges / Postings Ledger Table -->
+    <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem;">
+            <h4 style="font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; color: var(--sh-fin-walnut); margin: 0;">
+                Itemized Charges &amp; Postings (@Model.Items.Count(i => !i.IsVoided) active)
+            </h4>
+        </div>
+
+        <div style="border: 1px solid var(--sh-fin-border); border-radius: 6px; overflow: hidden;">
+            <table class="sh-fin-table" style="font-size: 0.8rem;">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                        <th style="text-align: right;">Amount</th>
+                        <th style="text-align: right;">Tax</th>
+                        <th style="text-align: right;">Net (₹)</th>
+                        @if (Model.CanVoidOrDiscount)
+                        {
+                            <th style="text-align: center;">Action</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Items.Any())
+                    {
+                        <tr>
+                            <td colspan="@(Model.CanVoidOrDiscount ? 7 : 6)" style="text-align: center; color: #8C7D73; padding: 1.5rem;">
+                                No line items posted to this folio yet.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr style="@(item.IsVoided ? "background-color: #FFF5F5; opacity: 0.7;" : "")">
+                                <td style="white-space: nowrap;">@item.PostedAt.ToString("dd MMM HH:mm")</td>
+                                <td>
+                                    <span style="font-size: 0.7rem; font-weight: 700; padding: 0.15rem 0.4rem; border-radius: 3px; background: var(--sh-fin-travertine); color: var(--sh-fin-walnut);">
+                                        @item.Type
+                                    </span>
+                                </td>
+                                <td>
+                                    <div style="@(item.IsVoided ? "text-decoration: line-through; color: #C62828;" : "font-weight: 500;")">
+                                        @item.Description
+                                    </div>
+                                    @if (item.IsVoided)
+                                    {
+                                        <div style="font-size: 0.7rem; color: #C62828; margin-top: 2px;">
+                                            <i class="fa fa-ban"></i> VOIDED by @item.VoidedBy: @item.VoidReason
+                                        </div>
+                                    }
+                                </td>
+                                <td style="text-align: right; @(item.IsVoided ? "text-decoration: line-through;" : "")">
+                                    ₹@((item.Quantity * item.UnitPrice).ToString("N2"))
+                                </td>
+                                <td style="text-align: right; @(item.IsVoided ? "text-decoration: line-through;" : "")">
+                                    ₹@item.TaxAmount.ToString("N2")
+                                </td>
+                                <td style="text-align: right; font-weight: 700; @(item.IsVoided ? "text-decoration: line-through; color: #C62828;" : "color: var(--sh-fin-walnut);")">
+                                    ₹@item.NetAmount.ToString("N2")
+                                </td>
+                                @if (Model.CanVoidOrDiscount)
+                                {
+                                    <td style="text-align: center;">
+                                        @if (!item.IsVoided && Model.Status == "Open")
+                                        {
+                                            <button type="button" class="sh-fin-btn sh-fin-btn-outline" 
+                                                    style="padding: 0.2rem 0.45rem; font-size: 0.72rem; color: #C62828; border-color: #FFCDD2;"
+                                                    onclick="openVoidModal(@item.Id, '@item.Description')"
+                                                    title="Void this charge">
+                                                <i class="fa fa-ban"></i> Void
+                                            </button>
+                                        }
+                                        else if (item.IsVoided)
+                                        {
+                                            <span style="font-size: 0.72rem; color: #C62828; font-weight: 700;">Voided</span>
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Payments & Credits Ledger -->
+    <div>
+        <h4 style="font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; color: var(--sh-fin-walnut); margin: 0 0 0.6rem 0;">
+            Settled Payments &amp; Advances
+        </h4>
+
+        <div style="border: 1px solid var(--sh-fin-border); border-radius: 6px; overflow: hidden;">
+            <table class="sh-fin-table" style="font-size: 0.8rem;">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Tender Method</th>
+                        <th>Reference / Txn ID</th>
+                        <th>Cashier</th>
+                        <th style="text-align: right;">Amount (₹)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.AdvancePaid > 0)
+                    {
+                        <tr>
+                            <td>@Model.OpenedAt.ToString("dd MMM HH:mm")</td>
+                            <td><span class="sh-journal-tender-badge sh-tender-cash"><i class="fa fa-money"></i> Advance</span></td>
+                            <td>Check-in Deposit</td>
+                            <td>System</td>
+                            <td style="text-align: right; font-weight: 700; color: var(--sh-fin-green);">₹@Model.AdvancePaid.ToString("N2")</td>
+                        </tr>
+                    }
+                    @if (!Model.Payments.Any() && Model.AdvancePaid <= 0)
+                    {
+                        <tr>
+                            <td colspan="5" style="text-align: center; color: #8C7D73; padding: 1rem;">
+                                No payments recorded against this stay yet.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var payment in Model.Payments)
+                        {
+                            var tenderClass = payment.Method switch
+                            {
+                                "Cash" => "sh-tender-cash",
+                                "Card" => "sh-tender-card",
+                                "UPI" => "sh-tender-upi",
+                                _ => "sh-tender-bank"
+                            };
+                            <tr>
+                                <td>@payment.Timestamp.ToString("dd MMM HH:mm")</td>
+                                <td>
+                                    <span class="sh-journal-tender-badge @tenderClass">
+                                        @payment.Method
+                                    </span>
+                                </td>
+                                <td>@(string.IsNullOrWhiteSpace(payment.Reference) ? "—" : payment.Reference)</td>
+                                <td>@payment.RecordedBy</td>
+                                <td style="text-align: right; font-weight: 700; color: var(--sh-fin-green);">
+                                    ₹@payment.Amount.ToString("N2")
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Financial Reconciliation Card -->
+    <div class="sh-drawer-summary-card">
+        <div class="sh-summary-row">
+            <span>Subtotal Charges (Excl. Tax)</span>
+            <span>₹@Model.SubTotal.ToString("N2")</span>
+        </div>
+        <div class="sh-summary-row">
+            <span>GST / Taxes (CGST + SGST)</span>
+            <span>₹@Model.TaxTotal.ToString("N2")</span>
+        </div>
+        @if (Model.DiscountTotal > 0)
+        {
+            <div class="sh-summary-row" style="color: var(--sh-fin-green);">
+                <span>Commercial Discounts</span>
+                <span>-₹@Model.DiscountTotal.ToString("N2")</span>
+            </div>
+        }
+        <div class="sh-summary-row bold" style="border-top: 1px solid var(--sh-fin-travertine); padding-top: 0.5rem; margin-top: 0.35rem;">
+            <span>Grand Total Charges</span>
+            <span>₹@Model.GrandTotal.ToString("N2")</span>
+        </div>
+        <div class="sh-summary-row" style="color: var(--sh-fin-green);">
+            <span>Total Payments &amp; Advances</span>
+            <span>-₹@Model.TotalPaid.ToString("N2")</span>
+        </div>
+        <div class="sh-summary-row highlight">
+            @if (Model.OutstandingBalance > 0.01m)
+            {
+                <span>Amount Due</span>
+                <span class="sh-balance-due">₹@Model.OutstandingBalance.ToString("N2")</span>
+            }
+            else if (Model.OutstandingBalance < -0.01m)
+            {
+                <span style="color: var(--sh-fin-green);">Guest Credit</span>
+                <span class="sh-balance-credit" style="color: var(--sh-fin-green); font-weight: 700;">₹@((-Model.OutstandingBalance).ToString("N2"))</span>
+            }
+            else
+            {
+                <span style="color: var(--sh-fin-green);">Account Balance</span>
+                <span class="sh-balance-settled"><i class="fa fa-check"></i> Settled</span>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="sh-drawer-footer-actions">
+    @if (Model.CanRecordPayment && Model.Status == "Open" && Model.OutstandingBalance > 0.01m)
+    {
+        <button type="button" class="sh-fin-btn sh-fin-btn-burgundy" 
+                onclick="openPaymentModal(@Model.CheckInId, @Model.FolioId, @Model.OutstandingBalance, '@Model.GuestName', '@Model.RoomName')">
+            <i class="fa fa-credit-card"></i> Record Settlement Payment
+        </button>
+    }
+
+    @if (Model.CanVoidOrDiscount && Model.Status == "Open")
+    {
+        <button type="button" class="sh-fin-btn sh-fin-btn-outline" 
+                onclick="openDiscountModal(@Model.FolioId)">
+            <i class="fa fa-tag"></i> Apply Discount
+        </button>
+    }
+
+    @if (Model.HasInvoice && ViewData["CanReprintInvoice"] is true)
+    {
+        <a asp-controller="Finance" asp-action="PrintInvoice" asp-route-folioId="@Model.FolioId" target="_blank" class="sh-fin-btn sh-fin-btn-primary">
+            <i class="fa fa-print"></i> Print GST Tax Invoice
+        </a>
+    }
+    else if (!Model.HasInvoice && ViewData["CanIssueInvoice"] is true)
+    {
+        <form method="post" asp-controller="Finance" asp-action="PrintInvoice" asp-route-folioId="@Model.FolioId" asp-antiforgery="true" target="_blank" style="display:contents">
+            <button type="submit" class="sh-fin-btn sh-fin-btn-primary">
+                <i class="fa fa-print"></i> Print GST Tax Invoice
+            </button>
+        </form>
+    }
+</div>

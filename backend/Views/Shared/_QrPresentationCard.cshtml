@@ -1,0 +1,79 @@
+@model Dotnetdashboard.ViewModels.GuestPortal.QrPresentationCardViewModel
+@{
+    var qrId = "qr-" + Guid.NewGuid().ToString("N").Substring(0, 8);
+    var hasQr = Model.IsEnabled && !string.IsNullOrWhiteSpace(Model.QrSvg);
+}
+
+<article class="sh-qr-card sh-qr-card--streamlined" data-qr-status="@Model.Status">
+    <div class="sh-qr-card__header">
+        <div class="sh-qr-card__title-wrap">
+            <span class="sh-qr-card__eyebrow">@Model.ContextLabel</span>
+            <strong class="sh-qr-card__purpose">@Model.Purpose</strong>
+        </div>
+        <span class="sh-qr-card__status @(Model.Status == "ACTIVE" ? "sh-qr-card__status--active" : "")">@Model.Status</span>
+    </div>
+
+    @if (hasQr)
+    {
+        <div class="sh-qr-card__body-streamlined">
+            <!-- Small Compact Thumbnail (Clickable to preview) -->
+            <div class="sh-qr-card__thumb-art" 
+                 onclick="window.shOpenQrPreviewModal('@Html.Raw(Model.Purpose.Replace("'", "\\'"))', '@Html.Raw(Model.ContextLabel.Replace("'", "\\'"))', '@Html.Raw(Model.Instruction.Replace("'", "\\'"))', '@qrId', '@Model.AccessUrl', '@Model.PreviewUrl', '@Model.PrintUrl')"
+                 title="Click to preview QR pass in full size"
+                 role="button"
+                 tabindex="0">
+                <div class="sh-qr-card__thumb-svg">
+                    @Html.Raw(Model.QrSvg)
+                </div>
+                <span class="sh-qr-card__thumb-zoom"><i class="fa fa-search-plus"></i></span>
+            </div>
+
+            <!-- Hidden container storing SVG for modal extraction -->
+            <div id="@qrId" style="display:none;">
+                @Html.Raw(Model.QrSvg)
+            </div>
+
+            <p class="sh-qr-card__instruction">@Model.Instruction</p>
+        </div>
+
+        <div class="sh-qr-card__actions">
+            <button type="button" class="sh-qr-action sh-qr-preview-trigger" 
+                    onclick="window.shOpenQrPreviewModal('@Html.Raw(Model.Purpose.Replace("'", "\\'"))', '@Html.Raw(Model.ContextLabel.Replace("'", "\\'"))', '@Html.Raw(Model.Instruction.Replace("'", "\\'"))', '@qrId', '@Model.AccessUrl', '@Model.PreviewUrl', '@Model.PrintUrl')">
+                <i class="fa fa-eye"></i> Preview
+            </button>
+
+            @if (!string.IsNullOrWhiteSpace(Model.AccessUrl))
+            {
+                <button type="button" class="sh-qr-action sh-copy-btn" data-url="@Model.AccessUrl">
+                    <i class="fa fa-clone"></i> Copy
+                </button>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Model.PrintUrl))
+            {
+                <a href="@Model.PrintUrl" target="_blank" rel="noopener" class="sh-qr-action sh-qr-action--primary">
+                    <i class="fa fa-print"></i> Print
+                </a>
+            }
+
+            @if (Model.CanRotate && Model.RotateRoomId.HasValue)
+            {
+                <form asp-controller="GuestPortal" asp-action="RotateRoomQr" method="post" class="sh-qr-rotate-form" onsubmit="return confirm('Rotate and invalidate all current QR cards for Room @Model.RotateRoomName?');">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="roomId" value="@Model.RotateRoomId.Value" />
+                    <button type="submit" class="sh-qr-action sh-qr-action--danger" title="Rotate QR Key">
+                        <i class="fa fa-refresh"></i> Rotate
+                    </button>
+                </form>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="sh-qr-card__disabled">
+            <i class="fa fa-exclamation-triangle" style="font-size:1.5rem;color:var(--sh-text-muted);opacity:0.6;"></i>
+            <strong>Configuration Required</strong>
+            <span>@(string.IsNullOrWhiteSpace(Model.DisabledReason) ? "This QR is not available for the current property configuration." : Model.DisabledReason)</span>
+        </div>
+    }
+</article>

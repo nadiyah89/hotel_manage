@@ -1,0 +1,99 @@
+@{
+    Layout = "~/Views/Shared/_PalaceLayout.cshtml";
+    ViewData["Title"] = "Photographic Gallery — Sharann, Udaipur";
+    ViewData["Description"] = "Explore photography and architectural concept imagery of Sharann, Udaipur: exterior views, courtyards, rooms, and dining spaces.";
+}
+
+<main class="sp-page" data-public-site>
+    <section class="sp-hero-cinematic" style="height: 45vh; min-height: 380px;">
+        <div class="sp-hero-cinematic__media">
+            <img src="/uploads/palace/public/sharann-exteriors-contact-sheet.png" alt="Sharann visual gallery" class="is-active" />
+        </div>
+        <div class="sp-hero-cinematic__overlay"></div>
+        <div class="sp-hero-cinematic__content sp-reveal">
+            <div class="sp-hero-cinematic__badge">
+                <span>Visual Gallery</span> &bull; <span>Concept &amp; Photography</span>
+            </div>
+            <h1 class="sp-hero-cinematic__title" style="font-size: clamp(34px, 5vw, 68px);">Gallery</h1>
+            <p class="sp-hero-cinematic__lead">
+                An overview of architectural spaces, interior atmospheres, and property grounds.
+            </p>
+        </div>
+    </section>
+
+    <section class="sp-section" aria-label="Gallery">
+        <div style="max-width: 1280px; margin: 0 auto;">
+            <div class="sp-gallery-nav sp-reveal">
+                <button type="button" class="sp-gallery-filter-btn is-active" data-gallery-filter="all">All Images</button>
+                <button type="button" class="sp-gallery-filter-btn" data-gallery-filter="architecture">Architecture &amp; Grounds</button>
+                <button type="button" class="sp-gallery-filter-btn" data-gallery-filter="rooms">Rooms &amp; Suites</button>
+                <button type="button" class="sp-gallery-filter-btn" data-gallery-filter="dining">Dining &amp; Lounges</button>
+                <button type="button" class="sp-gallery-filter-btn" data-gallery-filter="wellness">Wellness</button>
+            </div>
+
+            <div class="sp-gallery-grid">
+                <div class="sp-gallery-item sp-reveal" data-gallery-item data-category="architecture">
+                    <img src="/uploads/palace/public/sharann-exterior-hero.png" alt="Exterior facade at twilight" loading="lazy" />
+                    <div class="sp-gallery-item__caption">Exterior Facade &bull; Twilight Concept</div>
+                </div>
+
+                <div class="sp-gallery-item sp-reveal" data-gallery-item data-category="rooms">
+                    <img src="/uploads/palace/public/sharann-suite-bedroom.png" alt="Suite bedroom area" loading="lazy" />
+                    <div class="sp-gallery-item__caption">Guest Room Interior &bull; Bedroom Area</div>
+                </div>
+
+                <div class="sp-gallery-item sp-reveal" data-gallery-item data-category="dining">
+                    <img src="/uploads/palace/public/sharann-restaurant-interior.png" alt="Dining venue interior" loading="lazy" />
+                    <div class="sp-gallery-item__caption">The Verandah &bull; Evening Dining Ambience</div>
+                </div>
+
+                <div class="sp-gallery-item sp-reveal" data-gallery-item data-category="architecture">
+                    <img src="/uploads/palace/public/sharann-courtyard-fountain.png" alt="Courtyard fountain" loading="lazy" />
+                    <div class="sp-gallery-item__caption">Central Courtyard &bull; Garden Fountain</div>
+                </div>
+
+                <div class="sp-gallery-item sp-reveal" data-gallery-item data-category="wellness">
+                    <img src="/uploads/palace/public/sharann-spa-ritual.png" alt="Wellness treatment suite" loading="lazy" />
+                    <div class="sp-gallery-item__caption">Sanctuary Spa &bull; Treatment Area</div>
+                </div>
+
+                <div class="sp-gallery-item sp-reveal" data-gallery-item data-category="rooms">
+                    <img src="/uploads/palace/public/sharann-suite-lounge.png" alt="Suite living area" loading="lazy" />
+                    <div class="sp-gallery-item__caption">Suite Interior &bull; Living Area</div>
+                </div>
+
+                <div class="sp-gallery-item sp-reveal" data-gallery-item data-category="architecture">
+                    <img src="/uploads/palace/public/sharann-pool-pavilion.png" alt="Outdoor pool pavilion" loading="lazy" />
+                    <div class="sp-gallery-item__caption">Pool Pavilion &bull; Relaxation Deck</div>
+                </div>
+
+                <div class="sp-gallery-item sp-reveal" data-gallery-item data-category="rooms">
+                    <img src="/uploads/palace/public/sharann-marble-bath.png" alt="Bathroom layout" loading="lazy" />
+                    <div class="sp-gallery-item__caption">Stone Bathroom &bull; Vanity &amp; Soaking Tub</div>
+                </div>
+
+                <div class="sp-gallery-item sp-reveal" data-gallery-item data-category="dining">
+                    <img src="/uploads/palace/public/sharann-bar-lounge.png" alt="Lounge area" loading="lazy" />
+                    <div class="sp-gallery-item__caption">Royal Café &bull; Lounge Setting</div>
+                </div>
+
+                <div class="sp-gallery-item sp-reveal" data-gallery-item data-category="wellness">
+                    <img src="/uploads/palace/public/sharann-yoga-deck.png" alt="Yoga deck" loading="lazy" />
+                    <div class="sp-gallery-item__caption">Outdoor Deck &bull; Morning Yoga Space</div>
+                </div>
+
+                <div class="sp-gallery-item sp-reveal" data-gallery-item data-category="dining">
+                    <img src="/uploads/palace/public/sharann-terrace-breakfast-dining.png" alt="Verandah dining" loading="lazy" />
+                    <div class="sp-gallery-item__caption">Outdoor Terrace &bull; Morning Breakfast</div>
+                </div>
+
+                <div class="sp-gallery-item sp-reveal" data-gallery-item data-category="architecture">
+                    <img src="/uploads/palace/public/sharann-arrival-porch.png" alt="Arrival portal" loading="lazy" />
+                    <div class="sp-gallery-item__caption">Arrival Porch &bull; Architectural Threshold</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <partial name="_PalaceFooter" />
+</main>

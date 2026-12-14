@@ -1,0 +1,56 @@
+# Frozen reference copies and local workspace state
+/original/
+**/SharannOS.V1/
+**/.vs/
+**/.idea/
+**/.dart_tool/
+**/.pub-cache/
+**/.gradle/
+**/bin/
+**/obj/
+**/build/
+**/coverage/
+**/publish/
+**/App_Data/
+**/DataProtection-Keys/
+**/DataProtectionKeys/
+**/logs/
+*.log
+*.cache
+*.tmp
+*.user
+*.suo
+*.iml
+
+# Machine-specific settings and credentials
+**/.env
+**/.env.*
+!**/.env.example
+**/secrets.json
+*.pfx
+*.p12
+*.pem
+*.key
+*.jks
+*.keystore
+**/google-services.json
+**/GoogleService-Info.plist
+**/key.properties
+**/local.properties
+/backend/appsettings.Development.json
+
+# Local databases and backups
+*.db
+*.sqlite
+*.sqlite3
+*.db-shm
+*.db-wal
+*.db-journal
+*.mdf
+*.ldf
+*.ndf
+*.bak
+
+# Runtime uploads; curated brand, palace, food and venue assets stay tracked
+/backend/wwwroot/uploads/company/
+/backend/wwwroot/uploads/rooms/

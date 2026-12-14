@@ -1,0 +1,254 @@
+@model Dotnetdashboard.ViewModels.Booking.BookingReviewViewModel
+@{
+    Layout = "_PalaceLayout";
+    ViewData["Title"] = $"Review & Guarantee · {Model.PropertyName}";
+}
+
+<section class="booking-journey-container">
+    <div class="booking-stepper-header">
+        <div class="booking-stepper-brand">
+            <span class="booking-property-badge">@Model.PropertyName · Step 5 of 5</span>
+            <h1 class="booking-stepper-title">Review &amp; Guarantee Reservation</h1>
+            <p class="booking-stepper-subtitle">Verify your suite, selected enhancements, and complete reservation guarantee.</p>
+        </div>
+
+        <div class="booking-stepper-nav" aria-label="Booking Progress">
+            <div class="step-item completed">
+                <span class="step-num">✓</span>
+                <span class="step-label">Stay</span>
+            </div>
+            <div class="step-line active"></div>
+            <div class="step-item completed">
+                <span class="step-num">✓</span>
+                <span class="step-label">Suites</span>
+            </div>
+            <div class="step-line active"></div>
+            <div class="step-item completed">
+                <span class="step-num">✓</span>
+                <span class="step-label">Add-Ons</span>
+            </div>
+            <div class="step-line active"></div>
+            <div class="step-item completed">
+                <span class="step-num">✓</span>
+                <span class="step-label">Details</span>
+            </div>
+            <div class="step-line active"></div>
+            <div class="step-item active">
+                <span class="step-num">5</span>
+                <span class="step-label">Review</span>
+            </div>
+        </div>
+    </div>
+
+    <form asp-action="CreateBooking" method="post" id="createBookingForm">
+        @Html.AntiForgeryToken()
+
+        <div class="booking-review-layout">
+            <div class="review-main-col">
+                <!-- Stay & Suite Summary -->
+                <div class="review-block">
+                    <h3 class="review-block__title">Accommodation &amp; Schedule</h3>
+                    <div class="review-grid-2">
+                        <div>
+                            <span class="review-label">Selected Suite</span>
+                            <div class="review-val font-semibold">@Model.CategoryName</div>
+                            <span class="text-sm text-muted">@Model.Adults Adult(s)@(Model.Children > 0 ? $", {Model.Children} Child(ren)" : "")</span>
+                        </div>
+                        <div>
+                            <span class="review-label">Dates of Stay</span>
+                            <div class="review-val">@Model.CheckInDate.ToString("ddd, dd MMM yyyy") — @Model.CheckOutDate.ToString("ddd, dd MMM yyyy")</div>
+                            <span class="text-sm text-muted">@Model.Nights Night(s) Stay</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Primary Guest Particulars -->
+                <div class="review-block">
+                    <h3 class="review-block__title">Guest Details &amp; Requests</h3>
+                    <div class="review-grid-2">
+                        <div>
+                            <span class="review-label">Primary Guest</span>
+                            <div class="review-val">@Model.GuestName</div>
+                            <span class="text-sm text-muted">Mobile: @Model.MobileNo</span><br />
+                            <span class="text-sm text-muted">Email: @Model.Email</span>
+                        </div>
+                        <div>
+                            <span class="review-label">Stay Preferences &amp; Requests</span>
+                            <div class="review-val text-sm">
+                                @(string.IsNullOrWhiteSpace(Model.PreferencesSummary) ? "Standard setup" : Model.PreferencesSummary)
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(Model.SpecialRequest))
+                            {
+                                <div class="review-special-note">
+                                    <strong>Special Note:</strong> @Model.SpecialRequest
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Add-Ons: Confirmed vs Requested Distinction -->
+                <div class="review-block">
+                    <h3 class="review-block__title">Curated Add-Ons &amp; Enhancements</h3>
+
+                    @if (Model.ConfirmedEnhancements.Count == 0 && Model.RequestedEnhancements.Count == 0)
+                    {
+                        <p class="text-sm text-muted">No additional enhancements selected.</p>
+                    }
+                    else
+                    {
+                        @if (Model.ConfirmedEnhancements.Count > 0)
+                        {
+                            <div class="enhancement-review-group">
+                                <h4 class="enhancement-review-group__title text-success">
+                                    <span>✓ Confirmed / Included Enhancements</span>
+                                </h4>
+                                <table class="review-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Item</th>
+                                            <th>Type</th>
+                                            <th>Qty</th>
+                                            <th class="text-right">Price</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var item in Model.ConfirmedEnhancements)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <strong>@item.DisplayName</strong>
+                                                    <span class="d-block text-xs text-muted">@item.Category</span>
+                                                </td>
+                                                <td class="text-sm">@item.PricingType</td>
+                                                <td>@item.Quantity</td>
+                                                <td class="text-right font-semibold">₹@item.BasePrice.ToString("N0")</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+
+                        @if (Model.RequestedEnhancements.Count > 0)
+                        {
+                            <div class="enhancement-review-group" style="margin-top: 20px;">
+                                <h4 class="enhancement-review-group__title text-warning">
+                                    <span>⏳ Requested Enhancements (Subject to Hotel Confirmation)</span>
+                                </h4>
+                                <table class="review-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Item</th>
+                                            <th>Status</th>
+                                            <th>Qty</th>
+                                            <th class="text-right">Estimated Tariff (not included)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var item in Model.RequestedEnhancements)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <strong>@item.DisplayName</strong>
+                                                    <span class="d-block text-xs text-muted">Request noted for pre-arrival coordination</span>
+                                                </td>
+                                                <td><span class="badge-request">Subject to Slot</span></td>
+                                                <td>@item.Quantity</td>
+                                                <td class="text-right font-semibold">
+                                                    @(item.BasePrice > 0 ? $"₹{item.BasePrice:N0}" : "Complimentary")
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                                <p class="text-xs text-muted" style="margin-top: 8px;">Requested items are not part of your booking total. The hotel will confirm availability and any charge with you first.</p>
+                            </div>
+                        }
+                    }
+                </div>
+
+                <!-- Payment & Guarantee Options -->
+                <div class="review-block">
+                    <h3 class="review-block__title">Payment &amp; Stay Guarantee</h3>
+                    <p class="form-section-desc">Choose how you would like to secure your stay.</p>
+
+                    <div class="payment-options-grid">
+                        <label class="payment-option-card">
+                            <input type="radio" name="paymentMode" value="PayAtHotel" checked />
+                            <div class="payment-option-card__inner">
+                                <span class="payment-title">Pay At Hotel on Arrival</span>
+                                <span class="payment-desc">Settle your room and incidentals at check-in via Card, UPI, or Cash. No upfront card required.</span>
+                            </div>
+                        </label>
+
+                        @if (ViewBag.OnlinePaymentAvailable == true)
+                        {
+                            <label class="payment-option-card">
+                                <input type="radio" name="paymentMode" value="CashfreePayNow" />
+                                <div class="payment-option-card__inner">
+                                    <span class="payment-title">Pay Online Now</span>
+                                    <span class="payment-desc">Pay the full quoted amount through Cashfree. Your reservation is confirmed after the payment is verified.</span>
+                                </div>
+                            </label>
+                        }
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sticky Comprehensive Price Summary -->
+            <div class="review-sidebar-col">
+                <div class="sidebar-card">
+                    <h3 class="sidebar-title">Price Breakdown</h3>
+
+                    <div class="summary-line">
+                        <span class="summary-key">Suite Base Tariff (@Model.Nights night@(Model.Nights > 1 ? "s" : ""))</span>
+                        <span class="summary-val">₹@Model.RoomSubTotal.ToString("N0")</span>
+                    </div>
+
+                    <div class="summary-line">
+                        <span class="summary-key">Room GST</span>
+                        <span class="summary-val">₹@Model.RoomTaxAmount.ToString("N0")</span>
+                    </div>
+
+                    @if (Model.EnhancementsSubTotal > 0 || Model.EnhancementsTaxAmount > 0)
+                    {
+                        <div class="summary-line">
+                            <span class="summary-key">Enhancements Subtotal</span>
+                            <span class="summary-val">₹@Model.EnhancementsSubTotal.ToString("N0")</span>
+                        </div>
+                        <div class="summary-line">
+                            <span class="summary-key">Enhancements GST</span>
+                            <span class="summary-val">₹@Model.EnhancementsTaxAmount.ToString("N0")</span>
+                        </div>
+                    }
+
+                    <hr class="summary-divider" />
+
+                    <div class="summary-line total-line">
+                        <span class="summary-key">Grand Total (incl. GST)</span>
+                        <span class="summary-val total-amount">₹@Model.GrandTotal.ToString("N0")</span>
+                    </div>
+
+                    <div class="cancellation-policy-box">
+                        <strong>Cancellation Policy:</strong> @Model.CancellationTerms
+                    </div>
+
+                    <p class="text-sm text-muted" style="margin-top: 12px;">Your selected room is held for 10 minutes while you confirm this booking.</p>
+
+                    <div class="sidebar-actions" style="margin-top: 24px;">
+                        <button type="submit" class="booking-primary-btn w-full" id="confirmAndBookBtn">
+                            <span>Continue with Selected Option</span>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                        </button>
+                    </div>
+
+                    <div class="text-center text-xs text-muted" style="margin-top: 12px;">
+                        By confirming, you agree to SharannOS terms of service and property stay policies.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</section>

@@ -1,0 +1,488 @@
+@model Dotnetdashboard.Controllers.LaundryDeskViewModel
+@{
+    ViewData["Title"] = "Laundry & Valet Garment Care — SharannOS";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+
+    var isOpsTab = Model.ActiveTab == "operations" || string.IsNullOrWhiteSpace(Model.ActiveTab);
+    var isPricingTab = Model.ActiveTab == "pricing" || Model.ActiveTab == "catalog";
+    var totalActive = Model.CollectionLane.Count + Model.ProcessingLane.Count + Model.ReadyLane.Count + Model.DeliveryLane.Count;
+}
+
+<div class="sh-laundry-container" style="padding:20px;max-width:1600px;margin:0 auto;">
+    @if (!Model.IsLaundryModuleEnabled)
+    {
+        <div style="background:#FFF5F5;border:1px solid #FEB2B2;border-radius:8px;padding:24px;text-align:center;margin-bottom:20px;">
+            <i class="fa fa-ban" style="font-size:3rem;color:#E53E3E;margin-bottom:12px;"></i>
+            <h2 style="font-family:var(--sh-font-serif);color:#9B2C2C;margin-bottom:8px;">Laundry Care Module Disabled</h2>
+            <p style="color:#742A2A;max-width:600px;margin:0 auto 16px;">The laundry and valet pressing operations module is currently disabled for this property in Property Feature Settings. Guest portal ordering and operational workflows are paused.</p>
+            @if (User.IsInRole("Admin") || User.IsInRole("ClientAdmin") || User.IsInRole("SharannOSSuperAdmin"))
+            {
+                <a href="/PropertySetup/Index" class="btn btn-outline-danger btn-sm">Configure Property Features</a>
+            }
+        </div>
+    }
+
+    <!-- HEADER -->
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
+        <div>
+            <h1 style="font-family:var(--sh-font-serif);color:#590817;font-size:1.8rem;margin:0 0 4px;">
+                <i class="fa fa-tshirt" style="color:#C5A059;"></i> Laundry &amp; Garment Care
+            </h1>
+            <p style="color:#666;font-size:0.88rem;margin:0;">
+                Department Operational Lanes &bull; Turnaround Tracking &bull; Automated Folio Billing
+            </p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+            @if (Model.IsLaundryModuleEnabled)
+            {
+                <button type="button" class="btn btn-primary" style="background:#590817;border-color:#590817;" data-bs-toggle="modal" data-bs-target="#newOrderModal">
+                    <i class="fa fa-plus"></i> New Laundry Order
+                </button>
+            }
+        </div>
+    </div>
+
+    <!-- ALERTS -->
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fa fa-exclamation-circle"></i> @Model.ErrorMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.SuccessMessage))
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fa fa-check-circle"></i> @Model.SuccessMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- METRIC CARDS -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:12px;margin-bottom:20px;">
+        <div style="background:#FFF;border:1px solid #E2E8F0;border-radius:6px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,0.05);">
+            <div style="font-size:0.75rem;color:#718096;text-transform:uppercase;font-weight:600;">Active In Custody</div>
+            <div style="font-size:1.6rem;font-weight:700;color:#590817;margin-top:4px;">@totalActive</div>
+            <div style="font-size:0.72rem;color:#A0AEC0;">Pending delivery to guests</div>
+        </div>
+        <div style="background:#FFF;border:1px solid #E2E8F0;border-radius:6px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,0.05);">
+            <div style="font-size:0.75rem;color:#718096;text-transform:uppercase;font-weight:600;">Collection Required</div>
+            <div style="font-size:1.6rem;font-weight:700;color:#D97706;margin-top:4px;">@Model.CollectionLane.Count</div>
+            <div style="font-size:0.72rem;color:#A0AEC0;">Guest pickup requests</div>
+        </div>
+        <div style="background:#FFF;border:1px solid #E2E8F0;border-radius:6px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,0.05);">
+            <div style="font-size:0.75rem;color:#718096;text-transform:uppercase;font-weight:600;">In Processing</div>
+            <div style="font-size:1.6rem;font-weight:700;color:#2563EB;margin-top:4px;">@Model.ProcessingLane.Count</div>
+            <div style="font-size:0.72rem;color:#A0AEC0;">Washing, dry-cleaning &amp; pressing</div>
+        </div>
+        <div style="background:#FFF;border:1px solid #E2E8F0;border-radius:6px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,0.05);">
+            <div style="font-size:0.75rem;color:#718096;text-transform:uppercase;font-weight:600;">Ready for Delivery</div>
+            <div style="font-size:1.6rem;font-weight:700;color:#059669;margin-top:4px;">@(Model.ReadyLane.Count + Model.DeliveryLane.Count)</div>
+            <div style="font-size:0.72rem;color:#A0AEC0;">Awaiting room drop-off</div>
+        </div>
+        <div style="background:#FFF;border:1px solid #E2E8F0;border-radius:6px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,0.05);">
+            <div style="font-size:0.75rem;color:#718096;text-transform:uppercase;font-weight:600;">Catalog Items</div>
+            <div style="font-size:1.6rem;font-weight:700;color:#4B5563;margin-top:4px;">@Model.CatalogItems.Count</div>
+            <div style="font-size:0.72rem;color:#A0AEC0;">Configured garments / services</div>
+        </div>
+    </div>
+
+    <!-- TABS -->
+    <ul class="nav nav-tabs" style="margin-bottom:20px;border-bottom:2px solid #E2E8F0;">
+        <li class="nav-item">
+            <a class="nav-link @(isOpsTab ? "active" : "")" href="@Url.Action("Index", new { tab = "operations" })" style="color:@(isOpsTab ? "#590817" : "#4A5568");font-weight:600;">
+                <i class="fa fa-th-large"></i> Operations Board
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link @(isPricingTab ? "active" : "")" href="@Url.Action("Index", new { tab = "pricing" })" style="color:@(isPricingTab ? "#590817" : "#4A5568");font-weight:600;">
+                <i class="fa fa-tag"></i> Price List &amp; Catalog (@Model.CatalogItems.Count)
+            </a>
+        </li>
+    </ul>
+
+    @if (isOpsTab)
+    {
+        <!-- OPERATIONS BOARD LANES -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:16px;align-items:start;">
+            
+            <!-- LANE 1: COLLECTION -->
+            <div style="background:#FAF8F5;border:1px solid #E2E8F0;border-radius:8px;overflow:hidden;">
+                <div style="background:#FFF;padding:12px 16px;border-bottom:2px solid #D97706;display:flex;justify-content:space-between;align-items:center;">
+                    <strong style="color:#92400E;font-size:0.9rem;"><i class="fa fa-hand-holding"></i> Collection Required</strong>
+                    <span class="badge bg-warning text-dark">@Model.CollectionLane.Count</span>
+                </div>
+                <div style="padding:12px;display:flex;flex-direction:column;gap:10px;min-height:300px;">
+                    @if (Model.CollectionLane.Count == 0)
+                    {
+                        <div style="text-align:center;padding:40px 10px;color:#A0AEC0;font-size:0.85rem;">No pickups pending</div>
+                    }
+                    @foreach (var o in Model.CollectionLane)
+                    {
+                        <div style="background:#FFF;border:1px solid #E2E8F0;border-radius:6px;padding:12px;box-shadow:0 1px 2px rgba(0,0,0,0.04);">
+                            <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                                <strong style="color:#590817;font-size:1rem;">Room #@o.RoomName</strong>
+                                <span style="font-size:0.75rem;background:#FEF3C7;color:#92400E;padding:2px 6px;border-radius:4px;">#@o.Id</span>
+                            </div>
+                            <div style="font-size:0.82rem;color:#4A5568;margin-top:4px;"><strong>@o.GuestName</strong></div>
+                            <div style="font-size:0.78rem;color:#718096;margin-top:2px;">@o.ItemCount item(s) &bull; @o.ServiceType</div>
+                            @if (!string.IsNullOrWhiteSpace(o.ItemDetails))
+                            {
+                                <div style="font-size:0.74rem;color:#4B5563;background:#F8FAFC;padding:4px 6px;border-radius:4px;margin-top:6px;">@o.ItemDetails</div>
+                            }
+                            <div style="margin-top:10px;display:flex;gap:6px;">
+                                <form method="post" asp-action="TransitionStatus" style="flex:1;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@o.Id" />
+                                    <input type="hidden" name="targetStatus" value="Collected" />
+                                    <button type="submit" class="btn btn-sm btn-outline-primary w-100" style="font-size:0.75rem;">
+                                        <i class="fa fa-check"></i> Collect
+                                    </button>
+                                </form>
+                                <form method="post" asp-action="TransitionStatus">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@o.Id" />
+                                    <input type="hidden" name="targetStatus" value="Cancelled" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" style="font-size:0.75rem;" title="Cancel Order" onclick="return confirm('Cancel this laundry request?');">
+                                        <i class="fa fa-times"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- LANE 2: PROCESSING -->
+            <div style="background:#FAF8F5;border:1px solid #E2E8F0;border-radius:8px;overflow:hidden;">
+                <div style="background:#FFF;padding:12px 16px;border-bottom:2px solid #2563EB;display:flex;justify-content:space-between;align-items:center;">
+                    <strong style="color:#1E40AF;font-size:0.9rem;"><i class="fa fa-cog fa-spin"></i> Processing / Care</strong>
+                    <span class="badge bg-primary">@Model.ProcessingLane.Count</span>
+                </div>
+                <div style="padding:12px;display:flex;flex-direction:column;gap:10px;min-height:300px;">
+                    @if (Model.ProcessingLane.Count == 0)
+                    {
+                        <div style="text-align:center;padding:40px 10px;color:#A0AEC0;font-size:0.85rem;">No items currently in laundry bay</div>
+                    }
+                    @foreach (var o in Model.ProcessingLane)
+                    {
+                        <div style="background:#FFF;border:1px solid #E2E8F0;border-radius:6px;padding:12px;box-shadow:0 1px 2px rgba(0,0,0,0.04);">
+                            <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                                <strong style="color:#590817;font-size:1rem;">Room #@o.RoomName</strong>
+                                <span style="font-size:0.75rem;background:#DBEAFE;color:#1E40AF;padding:2px 6px;border-radius:4px;">@o.Status</span>
+                            </div>
+                            <div style="font-size:0.82rem;color:#4A5568;margin-top:4px;"><strong>@o.GuestName</strong></div>
+                            <div style="font-size:0.78rem;color:#718096;margin-top:2px;">@o.ItemCount item(s) &bull; @o.ServiceType</div>
+                            @if (!string.IsNullOrWhiteSpace(o.ItemDetails))
+                            {
+                                <div style="font-size:0.74rem;color:#4B5563;background:#F8FAFC;padding:4px 6px;border-radius:4px;margin-top:6px;">@o.ItemDetails</div>
+                            }
+                            <div style="margin-top:10px;display:flex;gap:6px;">
+                                @if (o.Status == "Collected")
+                                {
+                                    <form method="post" asp-action="TransitionStatus" style="flex:1;">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@o.Id" />
+                                        <input type="hidden" name="targetStatus" value="Processing" />
+                                        <button type="submit" class="btn btn-sm btn-outline-info w-100" style="font-size:0.75rem;">
+                                            <i class="fa fa-play"></i> Start Wash / Press
+                                        </button>
+                                    </form>
+                                }
+                                <form method="post" asp-action="TransitionStatus" style="flex:1;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@o.Id" />
+                                    <input type="hidden" name="targetStatus" value="Ready" />
+                                    <button type="submit" class="btn btn-sm btn-success w-100" style="font-size:0.75rem;">
+                                        <i class="fa fa-check-circle"></i> Mark Ready
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- LANE 3: READY & DELIVERY -->
+            <div style="background:#FAF8F5;border:1px solid #E2E8F0;border-radius:8px;overflow:hidden;">
+                <div style="background:#FFF;padding:12px 16px;border-bottom:2px solid #059669;display:flex;justify-content:space-between;align-items:center;">
+                    <strong style="color:#065F46;font-size:0.9rem;"><i class="fa fa-truck"></i> Ready / Out for Delivery</strong>
+                    <span class="badge bg-success">@(Model.ReadyLane.Count + Model.DeliveryLane.Count)</span>
+                </div>
+                <div style="padding:12px;display:flex;flex-direction:column;gap:10px;min-height:300px;">
+                    @if (Model.ReadyLane.Count == 0 && Model.DeliveryLane.Count == 0)
+                    {
+                        <div style="text-align:center;padding:40px 10px;color:#A0AEC0;font-size:0.85rem;">No items awaiting delivery</div>
+                    }
+                    @foreach (var o in Model.ReadyLane.Concat(Model.DeliveryLane))
+                    {
+                        <div style="background:#FFF;border:1px solid #E2E8F0;border-radius:6px;padding:12px;box-shadow:0 1px 2px rgba(0,0,0,0.04);">
+                            <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                                <strong style="color:#590817;font-size:1rem;">Room #@o.RoomName</strong>
+                                <span style="font-size:0.75rem;background:#D1FAE5;color:#065F46;padding:2px 6px;border-radius:4px;">@o.Status</span>
+                            </div>
+                            <div style="font-size:0.82rem;color:#4A5568;margin-top:4px;"><strong>@o.GuestName</strong></div>
+                            <div style="font-size:0.78rem;color:#718096;margin-top:2px;">
+                                ₹@o.TotalAmount.ToString("N2") &bull; @o.ItemCount item(s)
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(o.ItemDetails))
+                            {
+                                <div style="font-size:0.74rem;color:#4B5563;background:#F8FAFC;padding:4px 6px;border-radius:4px;margin-top:6px;">@o.ItemDetails</div>
+                            }
+                            <div style="margin-top:10px;display:flex;gap:6px;">
+                                @if (o.Status == "Ready")
+                                {
+                                    <form method="post" asp-action="TransitionStatus" style="flex:1;">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@o.Id" />
+                                        <input type="hidden" name="targetStatus" value="DeliveryRequired" />
+                                        <button type="submit" class="btn btn-sm btn-outline-success w-100" style="font-size:0.75rem;">
+                                            <i class="fa fa-truck"></i> Dispatch Delivery
+                                        </button>
+                                    </form>
+                                }
+                                <form method="post" asp-action="TransitionStatus" style="flex:1;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@o.Id" />
+                                    <input type="hidden" name="targetStatus" value="Delivered" />
+                                    <button type="submit" class="btn btn-sm btn-primary w-100" style="background:#590817;border-color:#590817;font-size:0.75rem;" onclick="return confirm('Confirm delivery of laundry garments to Room #@o.RoomName? This will post ₹@o.TotalAmount.ToString("N2") to Guest Folio.');">
+                                        <i class="fa fa-door-open"></i> Delivered &amp; Bill
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- LANE 4: COMPLETED / RECENT -->
+            <div style="background:#FAF8F5;border:1px solid #E2E8F0;border-radius:8px;overflow:hidden;">
+                <div style="background:#FFF;padding:12px 16px;border-bottom:2px solid #64748B;display:flex;justify-content:space-between;align-items:center;">
+                    <strong style="color:#334155;font-size:0.9rem;"><i class="fa fa-archive"></i> Recent Completed</strong>
+                    <span class="badge bg-secondary">@Model.CompletedLane.Count</span>
+                </div>
+                <div style="padding:12px;display:flex;flex-direction:column;gap:10px;max-height:600px;overflow-y:auto;">
+                    @if (Model.CompletedLane.Count == 0)
+                    {
+                        <div style="text-align:center;padding:40px 10px;color:#A0AEC0;font-size:0.85rem;">No completed records</div>
+                    }
+                    @foreach (var o in Model.CompletedLane)
+                    {
+                        <div style="background:#FFF;border:1px solid #E2E8F0;border-radius:6px;padding:10px;opacity:0.9;">
+                            <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                                <span style="font-weight:600;font-size:0.88rem;color:#334155;">Room #@o.RoomName &bull; @o.GuestName</span>
+                                <span style="font-size:0.7rem;background:@(o.Status == "Delivered" ? "#D1FAE5" : "#FEE2E2");color:@(o.Status == "Delivered" ? "#065F46" : "#991B1B");padding:1px 5px;border-radius:4px;">@o.Status</span>
+                            </div>
+                            <div style="font-size:0.75rem;color:#64748B;margin-top:2px;">
+                                ₹@o.TotalAmount.ToString("N2") &bull; @(o.DeliveredAt?.ToString("dd-MMM HH:mm") ?? o.CreatedAt.ToString("dd-MMM HH:mm"))
+                                @if (o.IsBilledToFolio)
+                                {
+                                    <span class="text-success" style="font-size:0.72rem;margin-left:4px;"><i class="fa fa-check"></i> Folio #@o.FolioItemId</span>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+        </div>
+    }
+    else if (isPricingTab)
+    {
+        <!-- PRICING & CATALOG TAB -->
+        <div style="background:#FFF;border:1px solid #E2E8F0;border-radius:8px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,0.05);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                <div>
+                    <h3 style="font-family:var(--sh-font-serif);color:#590817;font-size:1.2rem;margin:0 0 4px;">Configured Laundry &amp; Dry Cleaning Price List</h3>
+                    <p style="color:#666;font-size:0.82rem;margin:0;">These items and rates are presented to guests on the Room QR Guest Portal.</p>
+                </div>
+                @if (User.IsInRole("Admin") || User.IsInRole("ClientAdmin") || User.IsInRole("SharannOSSuperAdmin"))
+                {
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editItemModal" onclick="clearItemForm()">
+                        <i class="fa fa-plus"></i> Add Catalog Item
+                    </button>
+                }
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle" style="font-size:0.88rem;">
+                    <thead style="background:#F8FAFC;">
+                        <tr>
+                            <th>Item Code</th>
+                            <th>Garment / Service Description</th>
+                            <th>Service Category</th>
+                            <th class="text-end">Base Price</th>
+                            <th class="text-end">Est. Turnaround</th>
+                            <th>Status</th>
+                            @if (User.IsInRole("Admin") || User.IsInRole("ClientAdmin") || User.IsInRole("SharannOSSuperAdmin"))
+                            {
+                                <th class="text-end">Actions</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.CatalogItems)
+                        {
+                            <tr>
+                                <td><code>@item.ItemCode</code></td>
+                                <td style="font-weight:600;color:#2D3748;">@item.DisplayName</td>
+                                <td>
+                                    <span class="badge @(item.ServiceType == "DryCleaning" ? "bg-info text-dark" : item.ServiceType == "Pressing" ? "bg-warning text-dark" : "bg-primary")">
+                                        @item.ServiceType
+                                    </span>
+                                </td>
+                                <td class="text-end" style="font-weight:700;color:#590817;">₹@item.Price.ToString("N2")</td>
+                                <td class="text-end">@item.EstimatedTurnaroundHours hrs</td>
+                                <td>
+                                    @if (item.IsActive)
+                                    {
+                                        <span class="badge bg-success">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Inactive</span>
+                                    }
+                                </td>
+                                @if (User.IsInRole("Admin") || User.IsInRole("ClientAdmin") || User.IsInRole("SharannOSSuperAdmin"))
+                                {
+                                    <td class="text-end">
+                                        <form method="post" asp-action="ToggleItem" style="display:inline;">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <button type="submit" class="btn btn-sm @(item.IsActive ? "btn-outline-secondary" : "btn-outline-success")" style="font-size:0.75rem;">
+                                                @(item.IsActive ? "Deactivate" : "Activate")
+                                            </button>
+                                        </form>
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- NEW ORDER MODAL -->
+<div class="modal fade" id="newOrderModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-action="CreateOrder">
+                @Html.AntiForgeryToken()
+                <div class="modal-header" style="background:#FAF8F5;">
+                    <h5 class="modal-title" style="color:#590817;font-family:var(--sh-font-serif);">
+                        <i class="fa fa-tshirt"></i> Create Laundry Request
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" style="display:flex;flex-direction:column;gap:12px;">
+                    <div>
+                        <label class="form-label font-bold" style="font-size:0.82rem;">Select In-House Resident Stay</label>
+                        <select name="CheckInId" class="form-select" required>
+                            <option value="">-- Choose Resident Room --</option>
+                            @foreach (var s in Model.InHouseStays)
+                            {
+                                <option value="@s.CheckInId">Room #@s.RoomName — @s.GuestName</option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label font-bold" style="font-size:0.82rem;">Service Type</label>
+                        <select name="ServiceType" class="form-select">
+                            <option value="Laundry">Regular Laundry (Wash &amp; Fold)</option>
+                            <option value="DryCleaning">Dry Cleaning</option>
+                            <option value="Pressing">Steam Pressing Only</option>
+                            <option value="Express">Express Same-Day Valet</option>
+                        </select>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                        <div>
+                            <label class="form-label font-bold" style="font-size:0.82rem;">Item Count</label>
+                            <input type="number" name="ItemCount" class="form-control" value="1" min="1" required />
+                        </div>
+                        <div>
+                            <label class="form-label font-bold" style="font-size:0.82rem;">Estimated Amount (₹)</label>
+                            <input type="number" name="Amount" class="form-control" value="250.00" step="0.01" min="0" required />
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label font-bold" style="font-size:0.82rem;">Garment Details / Notes</label>
+                        <textarea name="ItemDetails" class="form-control" rows="2" placeholder="e.g. 2x Shirts, 1x Trousers, starch collar"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer" style="background:#FAF8F5;">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm" style="background:#590817;border-color:#590817;">Create Order</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ADD/EDIT ITEM MODAL -->
+<div class="modal fade" id="editItemModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-action="SaveItem">
+                @Html.AntiForgeryToken()
+                <div class="modal-header" style="background:#FAF8F5;">
+                    <h5 class="modal-title" style="color:#590817;font-family:var(--sh-font-serif);">
+                        <i class="fa fa-tag"></i> Add Laundry Price Item
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" style="display:flex;flex-direction:column;gap:12px;">
+                    <div>
+                        <label class="form-label font-bold" style="font-size:0.82rem;">Item Code</label>
+                        <input type="text" name="ItemCode" class="form-control" placeholder="e.g. SILK_SAREE" required />
+                    </div>
+                    <div>
+                        <label class="form-label font-bold" style="font-size:0.82rem;">Display Name</label>
+                        <input type="text" name="DisplayName" class="form-control" placeholder="e.g. Silk Saree / Traditional Attire" required />
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                        <div>
+                            <label class="form-label font-bold" style="font-size:0.82rem;">Service Type</label>
+                            <select name="ServiceType" class="form-select">
+                                <option value="Laundry">Laundry</option>
+                                <option value="DryCleaning">Dry Cleaning</option>
+                                <option value="Pressing">Pressing</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label font-bold" style="font-size:0.82rem;">Price (₹)</label>
+                            <input type="number" name="Price" class="form-control" value="200.00" step="0.01" min="0" required />
+                        </div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                        <div>
+                            <label class="form-label font-bold" style="font-size:0.82rem;">Turnaround (Hours)</label>
+                            <input type="number" name="EstimatedTurnaroundHours" class="form-control" value="24" min="1" required />
+                        </div>
+                        <div>
+                            <label class="form-label font-bold" style="font-size:0.82rem;">Sort Order</label>
+                            <input type="number" name="SortOrder" class="form-control" value="10" min="0" />
+                        </div>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="IsActive" value="true" checked id="isActiveCheck">
+                        <label class="form-check-label" for="isActiveCheck" style="font-size:0.82rem;">
+                            Visible &amp; Active for Guest Portal
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer" style="background:#FAF8F5;">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm" style="background:#590817;border-color:#590817;">Save Item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function clearItemForm() {
+    // defaults
+}
+</script>

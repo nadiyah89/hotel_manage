@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eef6ee"/>
+      <stop offset="1" stop-color="#b0cc90"/>
+    </linearGradient>
+    <linearGradient id="juice" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a9a38"/>
+      <stop offset="1" stop-color="#286a20"/>
+    </linearGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#0a1a04" flood-opacity=".20"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 618 C300 572 680 642 1200 598 L1200 750 L0 750 Z" fill="#0a1a04" opacity=".08"/>
+  <!-- juice bottle (cold press style) -->
+  <rect x="548" y="230" width="104" height="200" rx="16" fill="#e8f4e4" opacity=".3"/>
+  <rect x="552" y="234" width="96" height="196" rx="12" fill="url(#juice)" opacity=".9"/>
+  <!-- bottle neck -->
+  <rect x="574" y="206" width="52" height="36" rx="8" fill="#3a7824" opacity=".9"/>
+  <rect x="580" y="200" width="40" height="18" rx="6" fill="#4a9830"/>
+  <!-- cap -->
+  <ellipse cx="600" cy="200" rx="22" ry="9" fill="#2a5a1a"/>
+  <!-- bottle highlight -->
+  <path d="M558 256 L558 410" stroke="#ffffff" stroke-width="5" opacity=".2"/>
+  <!-- label area -->
+  <rect x="556" y="290" width="88" height="80" rx="6" fill="#fffef8" opacity=".85"/>
+  <text x="600" y="322" text-anchor="middle" font-family="Georgia, serif" font-size="13" fill="#2a5a14" font-weight="bold">COLD</text>
+  <text x="600" y="336" text-anchor="middle" font-family="Georgia, serif" font-size="13" fill="#2a5a14" font-weight="bold">PRESSED</text>
+  <text x="600" y="352" text-anchor="middle" font-family="Georgia, serif" font-size="11" fill="#4a7a28">GREEN</text>
+  <!-- cucumber slice beside -->
+  <circle cx="464" cy="370" r="54" fill="#6aaa40" opacity=".9"/>
+  <circle cx="464" cy="370" r="44" fill="#88c250"/>
+  <circle cx="464" cy="370" r="20" fill="#c8e890" opacity=".8"/>
+  <!-- cucumber seeds -->
+  <circle cx="464" cy="358" r="4" fill="#e8f8c8" opacity=".8"/>
+  <circle cx="452" cy="372" r="4" fill="#e8f8c8" opacity=".8"/>
+  <circle cx="476" cy="372" r="4" fill="#e8f8c8" opacity=".8"/>
+  <circle cx="464" cy="382" r="4" fill="#e8f8c8" opacity=".8"/>
+  <!-- apple and ginger beside -->
+  <circle cx="730" cy="360" r="44" fill="#c83020" opacity=".9"/>
+  <circle cx="730" cy="354" r="38" fill="#e03a28"/>
+  <!-- apple stem -->
+  <path d="M730 316 C732 306 738 298 742 292" stroke="#5a2810" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <text x="600" y="628" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="46" fill="#1a3a0c">Cold-Pressed Green Juice</text>
+  <text x="600" y="680" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#3a6020">BAR &amp; BEVERAGE</text>
+</svg>

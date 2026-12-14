@@ -1,0 +1,176 @@
+@model Dotnetdashboard.Models.Room.Room
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Room Dossier — Room " + Model.Name;
+
+    string RoomImg(string? path) => string.IsNullOrWhiteSpace(path)
+        ? "/uploads/palace/suite.jpg"
+        : (path.StartsWith("/") ? path : $"/uploads/rooms/{path}");
+
+    var img1 = RoomImg(Model.RoomImage1);
+    var img2 = RoomImg(Model.RoomImage2);
+    var img3 = RoomImg(Model.RoomImage3);
+    var img4 = RoomImg(Model.RoomImage4);
+}
+
+<!-- Room Inventory Stylesheet -->
+<link rel="stylesheet" href="~/css/sharannos-inventory.css" asp-append-version="true" />
+
+<!-- COMPACT PAGE HEADER -->
+<div class="sh-inv-header">
+    <div class="sh-inv-title-block">
+        <h1>Room Dossier &mdash; Room <span class="sh-nums">@Model.Name</span></h1>
+        <p class="sh-inv-subtitle">Sharann Luxury Palace &amp; Resorts &mdash; Architectural Specifications &amp; Operational Record</p>
+    </div>
+    <div style="display:flex;gap:8px;">
+        <a asp-action="Edit" asp-route-id="@Model.ID" class="sh-btn-primary" style="padding:8px 16px;font-size:0.85rem;">
+            <i class="fa fa-pencil"></i> Edit Specifications
+        </a>
+        <a asp-action="Index" class="sh-btn-action sh-btn-action-view" style="padding:8px 14px;font-size:0.85rem;">
+            <i class="fa fa-arrow-left"></i> Back to Inventory
+        </a>
+    </div>
+</div>
+
+<!-- OPERATIONAL ROOM DOSSIER GRID -->
+<div class="sh-dossier-grid">
+    <!-- LEFT: FOUR-PHOTO OPERATIONAL GALLERY -->
+    <div class="sh-dossier-gallery-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+            <span class="sh-form-section-title" style="margin:0;border:none;padding:0;">
+                <i class="fa fa-camera"></i> Room Photography
+            </span>
+            <span id="shActivePhotoLabel" class="badge" style="background:var(--sh-brand-burgundy);color:#fff;font-size:0.72rem;padding:4px 8px;">
+                1. Master Bedroom
+            </span>
+        </div>
+
+        <img id="shDossierMainImg" src="@img1" alt="Room @Model.Name - Master Bedroom" class="sh-dossier-main-photo" />
+
+        <div class="sh-dossier-thumbs-row">
+            <div style="text-align:center;">
+                <img src="@img1" alt="1. Master Bedroom" class="sh-dossier-thumb active" onclick="switchDossierPhoto(this, '@img1', '1. Master Bedroom')" />
+                <span style="font-size:0.65rem;color:var(--sh-text-secondary);display:block;margin-top:2px;">Master Bed</span>
+            </div>
+            <div style="text-align:center;">
+                <img src="@img2" alt="2. En-Suite Bathroom" class="sh-dossier-thumb" onclick="switchDossierPhoto(this, '@img2', '2. En-Suite Bathroom')" />
+                <span style="font-size:0.65rem;color:var(--sh-text-secondary);display:block;margin-top:2px;">En-Suite</span>
+            </div>
+            <div style="text-align:center;">
+                <img src="@img3" alt="3. Balcony / View" class="sh-dossier-thumb" onclick="switchDossierPhoto(this, '@img3', '3. Balcony / View')" />
+                <span style="font-size:0.65rem;color:var(--sh-text-secondary);display:block;margin-top:2px;">Balcony</span>
+            </div>
+            <div style="text-align:center;">
+                <img src="@img4" alt="4. Suite Living / Layout" class="sh-dossier-thumb" onclick="switchDossierPhoto(this, '@img4', '4. Suite Living / Layout')" />
+                <span style="font-size:0.65rem;color:var(--sh-text-secondary);display:block;margin-top:2px;">Suite Living</span>
+            </div>
+        </div>
+
+        <!-- DIGITAL GUEST KEY CARD & QR CODE -->
+        <div class="sh-dossier-qr-box">
+            <img src="@Url.Action("RoomQr", "GuestPortal", new { roomId = Model.ID })" alt="Guest Digital QR Key" width="100" height="100" style="border-radius:8px;background:#fff;padding:4px;border:1px solid var(--sh-bg-subtle);" />
+            <div>
+                <h4 style="margin:0 0 4px 0;font-family:var(--sh-font-serif);font-size:1.05rem;color:var(--sh-brand-burgundy);">Digital Guest Key &amp; Portal</h4>
+                <p style="margin:0 0 8px 0;font-size:0.78rem;color:var(--sh-text-secondary);">Direct access to in-room dining, smart service requests, and folio billing.</p>
+                <a href="@Url.Action("RoomQr", "GuestPortal", new { roomId = Model.ID })" target="_blank" class="sh-btn-action sh-btn-action-view" style="font-size:0.75rem;padding:4px 10px;">
+                    <i class="fa fa-external-link"></i> Launch Guest Portal QR
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT: ARCHITECTURAL SPECIFICATIONS DOSSIER -->
+    <div class="sh-dossier-spec-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--sh-bg-subtle);padding-bottom:0.75rem;margin-bottom:1rem;">
+            <div>
+                <span style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--sh-text-muted);font-weight:700;">Authoritative Record</span>
+                <h3 style="font-family:var(--sh-font-serif);font-size:1.45rem;color:var(--sh-brand-burgundy);margin:2px 0 0 0;">
+                    Room <span class="sh-nums">@Model.Name</span> &mdash; @Model.RoomType
+                </h3>
+            </div>
+            <div>
+                @if (Model.Status == 1)
+                {
+                    <span class="sh-badge-status" style="background:var(--sh-state-available-bg);color:var(--sh-state-available);border:1px solid var(--sh-state-available-border);font-size:0.8rem;padding:4px 12px;">
+                        <i class="fa fa-check font-11"></i> Active Operational
+                    </span>
+                }
+                else if (Model.Status == 2)
+                {
+                    <span class="sh-badge-status" style="background:var(--sh-state-dirty-bg);color:var(--sh-state-dirty);border:1px solid var(--sh-state-dirty-border);font-size:0.8rem;padding:4px 12px;">
+                        Inactive
+                    </span>
+                }
+                else
+                {
+                    <span class="sh-badge-status" style="background:var(--sh-state-maintenance-bg);color:var(--sh-state-maintenance);border:1px solid var(--sh-state-maintenance-border);font-size:0.8rem;padding:4px 12px;">
+                        Removed
+                    </span>
+                }
+            </div>
+        </div>
+
+        <table class="sh-dossier-spec-table">
+            <tbody>
+                <tr>
+                    <th>Room Identifier</th>
+                    <td><strong class="sh-nums" style="color:var(--sh-brand-burgundy);">Room @Model.Name</strong> (Record ID: #<span class="sh-nums">@Model.ID</span>)</td>
+                </tr>
+                <tr>
+                    <th>Floor Level</th>
+                    <td>Level <span class="sh-nums">@Model.Floor</span> (Palace Wing)</td>
+                </tr>
+                <tr>
+                    <th>Taxonomy / Category</th>
+                    <td>@Model.RoomType</td>
+                </tr>
+                <tr>
+                    <th>Bed Configuration</th>
+                    <td>@Model.BedType</td>
+                </tr>
+                <tr>
+                    <th>Occupancy Limits</th>
+                    <td>Max <span class="sh-nums">@Model.Occupancy</span> Guests (<span class="sh-nums">@Model.Adult</span> Adult(s), <span class="sh-nums">@Model.Children</span> Children, <span class="sh-nums">@Model.ExtraAdult</span> Extra Adult(s))</td>
+                </tr>
+                <tr>
+                    <th>Nightly Rack Rate</th>
+                    <td>
+                        <strong style="color:var(--sh-brand-burgundy);font-size:1.05rem;">
+                            ₹<span class="sh-nums">@((Model.Price ?? 0).ToString("N0"))</span>
+                        </strong>
+                        <span class="text-muted font-12"> / night + applicable taxes</span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>PBX Extension</th>
+                    <td><span class="sh-nums font-weight-600">@Model.Extension</span></td>
+                </tr>
+                <tr>
+                    <th>Amenities &amp; Features</th>
+                    <td>@(string.IsNullOrWhiteSpace(Model.Amenity) ? "Palace standard luxury amenities" : Model.Amenity)</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <!-- ACTIONS BAR -->
+        <div style="display:flex;gap:10px;margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid var(--sh-bg-subtle);">
+            <a asp-action="Edit" asp-route-id="@Model.ID" class="sh-btn-primary" style="padding:9px 20px;font-size:0.85rem;">
+                <i class="fa fa-pencil"></i> Edit Room
+            </a>
+            <a asp-action="Index" class="sh-btn-action sh-btn-action-view" style="padding:9px 18px;font-size:0.85rem;">
+                <i class="fa fa-list"></i> Back to Room List
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+    function switchDossierPhoto(thumb, src, label) {
+        document.querySelectorAll('.sh-dossier-thumb').forEach(t => t.classList.remove('active'));
+        thumb.classList.add('active');
+        const mainImg = document.getElementById('shDossierMainImg');
+        const labelEl = document.getElementById('shActivePhotoLabel');
+        if (mainImg) mainImg.src = src;
+        if (labelEl) labelEl.textContent = label;
+    }
+</script>

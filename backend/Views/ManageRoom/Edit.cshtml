@@ -1,0 +1,225 @@
+@model Dotnetdashboard.Models.Room.Room
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Edit Room / Suite " + Model.Name;
+
+    string RoomImg(string? path) => string.IsNullOrWhiteSpace(path)
+        ? "/uploads/palace/suite.jpg"
+        : (path.StartsWith("/") ? path : $"/uploads/rooms/{path}");
+}
+
+<!-- Room Inventory Stylesheet -->
+<link rel="stylesheet" href="~/css/sharannos-inventory.css" asp-append-version="true" />
+
+<!-- COMPACT PAGE HEADER -->
+<div class="sh-inv-header">
+    <div class="sh-inv-title-block">
+        <h1>Edit Room / Suite @Model.Name</h1>
+        <p class="sh-inv-subtitle">Sharann Luxury Palace &amp; Resorts &mdash; Architectural Inventory &amp; Specification Update</p>
+    </div>
+    <div style="display:flex;gap:8px;">
+        <a asp-action="View" asp-route-id="@Model.ID" class="sh-btn-action sh-btn-action-view" style="padding:8px 14px;font-size:0.85rem;">
+            <i class="fa fa-eye"></i> View Dossier
+        </a>
+        <a asp-action="Index" class="sh-btn-action sh-btn-action-view" style="padding:8px 14px;font-size:0.85rem;">
+            <i class="fa fa-arrow-left"></i> Back to Inventory
+        </a>
+    </div>
+</div>
+
+<!-- TWO-COLUMN OPERATIONAL FORM -->
+<div class="sh-form-card">
+    <div class="sh-form-header">
+        <h2>Room Modification Dossier &mdash; Room <span class="sh-nums">@Model.Name</span></h2>
+        <span class="text-muted font-12"><i class="fa fa-pencil"></i> Configuration Mode</span>
+    </div>
+
+    <div class="sh-form-body">
+        <form asp-action="Edit" method="post" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="ID" />
+
+            <div class="sh-form-sections-grid">
+                <!-- SECTION 1: IDENTITY & CLASSIFICATION -->
+                <div class="sh-form-section-card">
+                    <div class="sh-form-section-title">
+                        <i class="fa fa-building-o"></i> Room Identity &amp; Classification
+                    </div>
+
+                    <div class="sh-form-row">
+                        <div class="sh-form-field">
+                            <label class="sh-form-label">Room Number / Identifier</label>
+                            <input asp-for="Name" class="sh-form-input sh-nums" placeholder="e.g. 101" required />
+                        </div>
+
+                        <div class="sh-form-field">
+                            <label class="sh-form-label">Floor Wing</label>
+                            <select asp-for="Floor" class="sh-form-input">
+                                <option value="">-- Select Level --</option>
+                                <option value="1">Level 1 - Grand Colonnade</option>
+                                <option value="2">Level 2 - Palace Wing</option>
+                                <option value="3">Level 3 - Heritage Terrace</option>
+                                <option value="4">Level 4 - Royal Enclave</option>
+                                <option value="5">Level 5 - Executive Wing</option>
+                                <option value="6">Level 6 - Sky Suites</option>
+                                <option value="7">Level 7 - Imperial Floor</option>
+                                <option value="8">Level 8 - Penthouse Pavilion</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="sh-form-row">
+                        <div class="sh-form-field">
+                            <label class="sh-form-label">Category / Taxonomy</label>
+                            <input asp-for="RoomType" class="sh-form-input" placeholder="e.g. Royal Suite" required />
+                        </div>
+
+                        <div class="sh-form-field">
+                            <label class="sh-form-label">Bedding Configuration</label>
+                            <input asp-for="BedType" class="sh-form-input" placeholder="e.g. King Size" required />
+                        </div>
+                    </div>
+
+                    <div class="sh-form-row">
+                        <div class="sh-form-field">
+                            <label class="sh-form-label">Standard Occupancy</label>
+                            <input asp-for="Occupancy" type="number" min="1" class="sh-form-input sh-nums" />
+                        </div>
+
+                        <div class="sh-form-field">
+                            <label class="sh-form-label">Nightly Rate (₹)</label>
+                            <input asp-for="Price" type="number" min="0" class="sh-form-input sh-nums" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION 2: CAPACITY, EXTENSION & STATUS -->
+                <div class="sh-form-section-card">
+                    <div class="sh-form-section-title">
+                        <i class="fa fa-sliders"></i> Telephony, Capacity &amp; Operational Status
+                    </div>
+
+                    <div class="sh-form-row">
+                        <div class="sh-form-field">
+                            <label class="sh-form-label">PBX Telephone Extension</label>
+                            <input asp-for="Extension" type="number" min="0" class="sh-form-input sh-nums" />
+                        </div>
+
+                        <div class="sh-form-field">
+                            <label class="sh-form-label">Base Adults Capacity</label>
+                            <input asp-for="Adult" type="number" min="0" class="sh-form-input sh-nums" />
+                        </div>
+                    </div>
+
+                    <div class="sh-form-row">
+                        <div class="sh-form-field">
+                            <label class="sh-form-label">Children Capacity</label>
+                            <input asp-for="Children" type="number" min="0" class="sh-form-input sh-nums" />
+                        </div>
+
+                        <div class="sh-form-field">
+                            <label class="sh-form-label">Extra Adults Permitted</label>
+                            <input asp-for="ExtraAdult" type="number" min="0" class="sh-form-input sh-nums" />
+                        </div>
+                    </div>
+
+                    <div class="sh-form-row">
+                        <div class="sh-form-field">
+                            <label class="sh-form-label">Signature Amenities</label>
+                            <input asp-for="Amenity" class="sh-form-input" placeholder="e.g. Wi-Fi, Balcony, Butler Service" />
+                        </div>
+
+                        <div class="sh-form-field">
+                            <label class="sh-form-label">Operational Status</label>
+                            <select asp-for="Status" class="sh-form-input">
+                                <option value="1">1 - Active Operational</option>
+                                <option value="2">2 - Inactive / Suspended</option>
+                                <option value="3">3 - Removed / Soft Deleted</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 3: FOUR-PHOTO MEDIA ARCHITECTURE WITH EXISTING PREVIEWS -->
+            <div class="sh-form-section-card" style="margin-top:1.5rem;">
+                <div class="sh-form-section-title">
+                    <i class="fa fa-camera"></i> Authoritative Four-Photo Room Architecture
+                </div>
+
+                <div class="sh-media-architecture-note">
+                    <i class="fa fa-info-circle" style="color:var(--sh-brass-500);font-size:1.1rem;"></i>
+                    <div>
+                        <strong>Non-Destructive Photo Replacement:</strong> Replacing an individual photo updates only that perspective while preserving all other existing room photos in the inventory registry.
+                    </div>
+                </div>
+
+                <div class="sh-media-slots-container">
+                    <!-- Slot 1: Master Bedroom -->
+                    <div class="sh-media-slot-card">
+                        <div class="sh-media-slot-header">
+                            <span>1. Master Bedroom</span>
+                            <span class="badge" style="background:var(--sh-brand-burgundy);color:#fff;font-size:0.65rem;">Hero</span>
+                        </div>
+                        <img id="editPreview1" src="@RoomImg(Model.RoomImage1)" alt="Master Bedroom" class="sh-media-slot-preview" />
+                        <span class="sh-media-slot-hint">Primary suite view &amp; bedding</span>
+                        <input type="file" asp-for="ImageFile1" class="sh-form-input" style="height:auto;padding:4px 6px;font-size:0.75rem;" accept="image/*" onchange="previewEditImg(this, 'editPreview1')">
+                    </div>
+
+                    <!-- Slot 2: En-Suite Bathroom -->
+                    <div class="sh-media-slot-card">
+                        <div class="sh-media-slot-header">
+                            <span>2. En-Suite Bathroom</span>
+                        </div>
+                        <img id="editPreview2" src="@RoomImg(Model.RoomImage2)" alt="En-Suite Bathroom" class="sh-media-slot-preview" />
+                        <span class="sh-media-slot-hint">Marble bath &amp; luxury amenities</span>
+                        <input type="file" asp-for="ImageFile2" class="sh-form-input" style="height:auto;padding:4px 6px;font-size:0.75rem;" accept="image/*" onchange="previewEditImg(this, 'editPreview2')">
+                    </div>
+
+                    <!-- Slot 3: Balcony / View -->
+                    <div class="sh-media-slot-card">
+                        <div class="sh-media-slot-header">
+                            <span>3. Balcony / View</span>
+                        </div>
+                        <img id="editPreview3" src="@RoomImg(Model.RoomImage3)" alt="Balcony / View" class="sh-media-slot-preview" />
+                        <span class="sh-media-slot-hint">Private terrace or lake panorama</span>
+                        <input type="file" asp-for="ImageFile3" class="sh-form-input" style="height:auto;padding:4px 6px;font-size:0.75rem;" accept="image/*" onchange="previewEditImg(this, 'editPreview3')">
+                    </div>
+
+                    <!-- Slot 4: Suite Living / Layout -->
+                    <div class="sh-media-slot-card">
+                        <div class="sh-media-slot-header">
+                            <span>4. Suite Living / Layout</span>
+                        </div>
+                        <img id="editPreview4" src="@RoomImg(Model.RoomImage4)" alt="Suite Living / Layout" class="sh-media-slot-preview" />
+                        <span class="sh-media-slot-hint">Seating salon &amp; entry foyer</span>
+                        <input type="file" asp-for="ImageFile4" class="sh-form-input" style="height:auto;padding:4px 6px;font-size:0.75rem;" accept="image/*" onchange="previewEditImg(this, 'editPreview4')">
+                    </div>
+                </div>
+            </div>
+
+            <!-- ACTIONS -->
+            <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--sh-bg-subtle);">
+                <a asp-action="Index" class="sh-btn-action sh-btn-action-view" style="padding:10px 22px;font-size:0.88rem;">
+                    Cancel
+                </a>
+                <button type="submit" class="sh-btn-primary" style="padding:10px 24px;font-size:0.88rem;cursor:pointer;">
+                    <i class="fa fa-check-circle"></i> Update Room Specifications
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<script>
+    function previewEditImg(input, targetId) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                document.getElementById(targetId).src = e.target.result;
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+</script>

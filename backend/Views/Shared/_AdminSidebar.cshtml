@@ -1,0 +1,607 @@
+@using Dotnetdashboard.Application.DevelopmentDemo
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.Extensions.DependencyInjection
+@inject Dotnetdashboard.Application.Tenancy.ITenantContext TenantContext
+@{
+    var demoSidebar = Context.RequestServices.GetService<IDemoBookingLifecycle>();
+    var navigation = Dotnetdashboard.Application.Identity.StaffDashboardNavigation.From(User);
+    var currentTenantProperty = navigation.CanUsePropertyContext ? await TenantContext.GetCurrentAsync() : null;
+    var currentPropertyId = currentTenantProperty?.PropertyId ?? 0;
+    var settings = demoSidebar != null
+        ? new Dotnetdashboard.Domain.Configuration.PropertyFeatureSettings { PropertyId = currentPropertyId }
+        : (currentPropertyId > 0
+            ? await Context.RequestServices.GetRequiredService<Dotnetdashboard.Application.Configuration.PropertyConfigurationService>().GetSettingsAsync(currentPropertyId)
+            : new Dotnetdashboard.Domain.Configuration.PropertyFeatureSettings { PropertyId = 0 });
+    var companyProfile = demoSidebar == null && currentPropertyId > 0
+        ? await Context.RequestServices.GetRequiredService<Dotnetdashboard.Data.ApplicationDbContext>().CompanyProfiles.AsNoTracking().FirstOrDefaultAsync(c => c.PropertyId == currentPropertyId)
+        : null;
+    var propertyWebsiteUrl = companyProfile?.Web?.Trim();
+    var hasPropertyWebsite = Dotnetdashboard.Application.Configuration.PropertyWebsiteUrlValidator.IsSafe(propertyWebsiteUrl);
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var currentPath = Context.Request.Path.Value ?? "";
+    var currentQuery = Context.Request.QueryString.Value ?? "";
+
+    var isSuperAdmin = navigation.IsSuperAdmin;
+    var isClientAdmin = navigation.IsClientAdmin;
+    var isAdmin = navigation.IsAdmin;
+    var isManager = navigation.IsManager;
+    var isFrontDesk = User.IsInRole("FrontDesk");
+    var isHousekeeping = User.IsInRole("Housekeeping");
+    var isFnb = User.IsInRole("FnbService");
+    var isKitchen = User.IsInRole("KitchenChef");
+    var isConcierge = User.IsInRole("Concierge");
+    var isMaintenance = User.IsInRole("Maintenance");
+    var isAccounts = navigation.IsAccounts;
+    var isLaundry = User.IsInRole("Laundry");
+    var isSpa = User.IsInRole("Spa");
+    var isTransport = User.IsInRole("Transport");
+    var isValet = User.IsInRole("Valet");
+    var canAccessAutomation = navigation.CanAccessAutomation;
+    var canAccessPurchases = navigation.CanAccessPurchases;
+
+    var canUseOperations = navigation.CanUseOperations;
+    var canUseDashboardQueue = navigation.CanUseDashboardQueue;
+    var primaryRole = Dotnetdashboard.Controllers.AdminAuthController.GetPrimaryRole(
+        User.FindAll(System.Security.Claims.ClaimTypes.Role).Select(c => c.Value));
+    string brandDestination = Dotnetdashboard.Controllers.AdminAuthController.GetRoleRedirectUrl(primaryRole);
+
+    bool IsActive(string controller, string action = "", string queryContains = "")
+    {
+        if (!string.IsNullOrEmpty(queryContains))
+        {
+            return currentController.Equals(controller, StringComparison.OrdinalIgnoreCase) &&
+                   currentQuery.Contains(queryContains, StringComparison.OrdinalIgnoreCase);
+        }
+        if (string.IsNullOrEmpty(action))
+        {
+            return currentController.Equals(controller, StringComparison.OrdinalIgnoreCase);
+        }
+        return currentController.Equals(controller, StringComparison.OrdinalIgnoreCase) &&
+               currentAction.Equals(action, StringComparison.OrdinalIgnoreCase);
+    }
+
+    bool QueryHas(string value) => currentQuery.Contains(value, StringComparison.OrdinalIgnoreCase);
+}
+
+<nav class="sh-sidebar" id="shSidebar" aria-label="SharannOS Navigation">
+    <!-- Brand Header with Role-Adaptive Destination -->
+    <a href="@brandDestination" class="sh-sidebar-brand" title="SharannOS Workspace">
+        <img src="/uploads/brand/sharannos-logo-transparent.png" alt="SharannOS Logo" class="sh-sidebar-logo" />
+        <div class="sh-sidebar-brand-text">
+            <span class="sh-sidebar-title">SharannOS</span>
+        </div>
+    </a>
+
+    <!-- Navigation Menu -->
+    <div class="sh-sidebar-nav">
+        @if (demoSidebar != null)
+        {
+            @if (isManager)
+            {
+                <div class="sh-nav-group">
+                    <div class="sh-nav-group-title">Overview · DEMO</div>
+                    <a asp-controller="Dashboard" asp-action="Index" class="sh-nav-item @(IsActive("Dashboard", "Index") ? "active" : "")">
+                        <i class="fa fa-th-large sh-nav-icon" aria-hidden="true"></i>
+                        <span class="sh-nav-label">Command Center</span>
+                    </a>
+                </div>
+            }
+            @if (isFrontDesk || isManager)
+            {
+                <div class="sh-nav-group">
+                    <div class="sh-nav-group-title">Front Office · DEMO</div>
+                    <a asp-controller="GuestBookings" asp-action="Index" class="sh-nav-item @(IsActive("GuestBookings") ? "active" : "")">
+                        <i class="fa fa-calendar sh-nav-icon" aria-hidden="true"></i>
+                        <span class="sh-nav-label">Reservations</span>
+                    </a>
+                    <a asp-controller="RoomService" asp-action="CheckIn" class="sh-nav-item @(IsActive("RoomService", "CheckIn") ? "active" : "")">
+                        <i class="fa fa-key sh-nav-icon" aria-hidden="true"></i>
+                        <span class="sh-nav-label">Registration &amp; Arrivals</span>
+                    </a>
+                    <a asp-controller="RoomService" asp-action="Departures" class="sh-nav-item @(IsActive("RoomService", "Departures") ? "active" : "")">
+                        <i class="fa fa-sign-out sh-nav-icon" aria-hidden="true"></i>
+                        <span class="sh-nav-label">Departures</span>
+                    </a>
+                </div>
+            }
+            @if (isAccounts || isManager)
+            {
+                <div class="sh-nav-group">
+                    <div class="sh-nav-group-title">Finance · DEMO</div>
+                    <a asp-controller="Finance" asp-action="Index" class="sh-nav-item @(IsActive("Finance") ? "active" : "")">
+                        <i class="fa fa-inr sh-nav-icon" aria-hidden="true"></i>
+                        <span class="sh-nav-label">Finance &amp; Folios</span>
+                    </a>
+                </div>
+            }
+            @if (isClientAdmin)
+            {
+                <div class="sh-nav-group">
+                    <div class="sh-nav-group-title">Organization · DEMO</div>
+                    <a href="/demo/organization" class="sh-nav-item">
+                        <i class="fa fa-building-o sh-nav-icon" aria-hidden="true"></i>
+                        <span class="sh-nav-label">Organization</span>
+                    </a>
+                </div>
+            }
+            @if (isSuperAdmin)
+            {
+                <div class="sh-nav-group">
+                    <div class="sh-nav-group-title">Platform · DEMO</div>
+                    <a href="/demo/platform" class="sh-nav-item">
+                        <i class="fa fa-shield sh-nav-icon" aria-hidden="true"></i>
+                        <span class="sh-nav-label">Platform Admin</span>
+                    </a>
+                </div>
+            }
+        }
+        else
+        {
+        <!-- 1. OVERVIEW (Admin & Manager Command Center, FrontDesk & Concierge QuickOps) -->
+        @if (canUseOperations)
+        {
+            <div class="sh-nav-group">
+                <div class="sh-nav-group-title">Overview</div>
+                @if (isAdmin || isManager)
+                {
+                    <a asp-controller="Dashboard" asp-action="Index" 
+                       class="sh-nav-item @(IsActive("Dashboard", "Index") && !QueryHas("view=owner") && !QueryHas("mode=quickops") ? "active" : "")"
+                       data-tooltip="Front Office Command Center">
+                        <i class="fa fa-th-large sh-nav-icon" aria-hidden="true"></i>
+                        <span class="sh-nav-label">Command Center</span>
+                    </a>
+                }
+                <a href="@(canUseDashboardQueue ? Url.Action("Index", "Dashboard", new { mode = "quickops", dept = isConcierge ? "frontdesk" : "all" }) : Url.Action("Index", "OperationalAttention"))"
+                   class="sh-nav-item @((canUseDashboardQueue ? IsActive("Dashboard") && QueryHas("mode=quickops") : IsActive("OperationalAttention")) ? "active" : "")"
+                   data-tooltip="Shift Quick Operations">
+                    <i class="fa fa-bolt sh-nav-icon" aria-hidden="true"></i>
+                    <span class="sh-nav-label">Daily Work Queue</span>
+                </a>
+                @if (canUseDashboardQueue)
+                {
+                <a asp-controller="OperationalAttention" asp-action="Index"
+                   class="sh-nav-item @(IsActive("OperationalAttention") ? "active" : "")"
+                   data-tooltip="Needs Attention">
+                    <i class="fa fa-exclamation-triangle sh-nav-icon" aria-hidden="true"></i>
+                    <span class="sh-nav-label">Needs Attention</span>
+                </a>
+                }
+                <a asp-controller="Notifications" asp-action="Index"
+                   class="sh-nav-item @(IsActive("Notifications") ? "active" : "")" data-tooltip="Department Notifications">
+                    <i class="fa fa-bell sh-nav-icon" aria-hidden="true"></i>
+                    <span class="sh-nav-label">Notifications</span>
+                </a>
+            </div>
+        }
+
+        <!-- 2. FRONT OFFICE (Admin, Manager, FrontDesk) -->
+        @if (isAdmin || isManager || isFrontDesk)
+        {
+            <div class="sh-nav-group">
+                <div class="sh-nav-group-title">Front Office</div>
+                <a asp-controller="GuestBookings" asp-action="Index" 
+                   class="sh-nav-item @(IsActive("GuestBookings", "Index") && !QueryHas("filter=requests") ? "active" : "")"
+                   data-tooltip="Reservations & Bookings">
+                    <i class="fa fa-calendar sh-nav-icon" aria-hidden="true"></i>
+                    <span class="sh-nav-label">Reservations</span>
+                </a>
+                <a asp-controller="RoomService" asp-action="CheckIn" 
+                   class="sh-nav-item @(IsActive("RoomService", "CheckIn") ? "active" : "")"
+                   data-tooltip="Guest Registration & Arrivals">
+                    <i class="fa fa-key sh-nav-icon" aria-hidden="true"></i>
+                    <span class="sh-nav-label">Registration &amp; Arrivals</span>
+                </a>
+                <a asp-controller="RoomService" asp-action="Departures" 
+                   class="sh-nav-item @(IsActive("RoomService", "Departures") ? "active" : "")"
+                   data-tooltip="Departures Command Desk &amp; Turnaround">
+                    <i class="fa fa-sign-out sh-nav-icon" aria-hidden="true"></i>
+                    <span class="sh-nav-label">Departures</span>
+                </a>
+                <a asp-controller="ManageRoom" asp-action="Index" 
+                   class="sh-nav-item @(IsActive("ManageRoom", "Index") ? "active" : "")"
+                   data-tooltip="Room Inventory &amp; Live Room Board">
+                    <i class="fa fa-bed sh-nav-icon" aria-hidden="true"></i>
+                    <span class="sh-nav-label">Rooms &amp; Live Status</span>
+                </a>
+                <a asp-controller="InventoryCalendar" asp-action="Index"
+                   class="sh-nav-item @(IsActive("InventoryCalendar") ? "active" : "")"
+                   data-tooltip="Nightly room capacity and commitments">
+                    <i class="fa fa-calendar-check-o sh-nav-icon" aria-hidden="true"></i>
+                    <span class="sh-nav-label">Availability Calendar</span>
+                </a>
+                <a asp-controller="RoomCategories" asp-action="Index" 
+                   class="sh-nav-item @(IsActive("RoomCategories") ? "active" : "")"
+                   data-tooltip="Room Categories &amp; Media Gallerias">
+                    <i class="fa fa-picture-o sh-nav-icon" aria-hidden="true"></i>
+                    <span class="sh-nav-label">Room Categories &amp; Media</span>
+                </a>
+                <a asp-controller="GuestPortal" asp-action="QrDirectory" 
+                   class="sh-nav-item @(IsActive("GuestPortal", "QrDirectory") ? "active" : "")"
+                   data-tooltip="Room QR Passes & Digital Concierge Tent Cards">
+                    <i class="fa fa-qrcode sh-nav-icon" aria-hidden="true"></i>
+                    <span class="sh-nav-label">Guest QR Passes</span>
+                </a>
+                @if (hasPropertyWebsite)
+                {
+                    <a href="@propertyWebsiteUrl"
+                       class="sh-nav-item"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       data-tooltip="Hotel Website">
+                        <i class="fa fa-globe sh-nav-icon" aria-hidden="true"></i>
+                        <span class="sh-nav-label">Hotel Website</span>
+                    </a>
+                }
+
+            </div>
+        }
+
+        <!-- 3. HOUSEKEEPING & MAINTENANCE -->
+        @if (((settings.EnableHousekeeping || settings.EnableLaundryService) && (isAdmin || isManager || isHousekeeping)) || (settings.EnableLaundryService && (isFrontDesk || isLaundry)) || isMaintenance)
+        {
+            <div class="sh-nav-group">
+                <div class="sh-nav-group-title">Housekeeping &amp; Rooms</div>
+                @if (isAdmin || isManager || isHousekeeping || isFrontDesk || isLaundry)
+                {
+                    @if (settings.EnableHousekeeping && (isAdmin || isManager || isHousekeeping))
+                    {
+                    <a asp-controller="Housekeeping" asp-action="Index" 
+                       class="sh-nav-item @(IsActive("Housekeeping") && !QueryHas("filterTaskType=Maintenance") ? "active" : "")"
+                       data-tooltip="Housekeeping Kanban & Turndown Operations">
+                        <i class="fa fa-check-square-o sh-nav-icon" aria-hidden="true"></i>
+                        <span class="sh-nav-label">Housekeeping &amp; Turndown</span>
+                    </a>
+                    }
+                    @if (settings.EnableLaundryService)
+                    {
+                        <a asp-controller="Laundry" asp-action="Index" 
+                           class="sh-nav-item @(IsActive("Laundry") ? "active" : "")"
+                           data-tooltip="Laundry &amp; Garment Valet Board">
+                            <i class="fa fa-tshirt sh-nav-icon" aria-hidden="true"></i>
+                            <span class="sh-nav-label">Laundry &amp; Garment Care</span>
+                        </a>
+                    }
+                    else if (isAdmin || isManager)
+                    {
+                        <a asp-controller="Laundry" asp-action="Index" 
+                           class="sh-nav-item @(IsActive("Laundry") ? "active" : "")"
+                           data-tooltip="Laundry &amp; Garment Care (Disabled in Settings)">
+                            <i class="fa fa-tshirt sh-nav-icon sh-nav-muted-icon" aria-hidden="true"></i>
+                            <span class="sh-nav-label sh-nav-muted-label">Laundry &amp; Garment Care <small class="sh-nav-state-note">(Off)</small></span>
+                        </a>
+                    }
+                }
+                @if (isMaintenance || isAdmin || isManager)
+                {
+                    <a asp-controller="Housekeeping" asp-action="Index" asp-route-filterTaskType="Maintenance"
+                       class="sh-nav-item @(IsActive("Housekeeping") && QueryHas("filterTaskType=Maintenance") ? "active" : "")"
+                       data-tooltip="Maintenance & Engineering Tasks">
+                        <i class="fa fa-wrench sh-nav-icon" aria-hidden="true"></i>
+                        <span class="sh-nav-label">Engineering Readiness</span>
+                    </a>
+                }
+            </div>
+        }
+
+        <!-- 4. GUEST SERVICES (FrontDesk, Concierge, Admin, Manager) -->
+        @if (isAdmin || isManager || isFrontDesk || isConcierge)
+        {
+            <div class="sh-nav-group">
+                <div class="sh-nav-group-title">Guest Services</div>
+                <a asp-controller="GuestServices" asp-action="Index"
+                   class="sh-nav-item @(IsActive("GuestServices") ? "active" : "")"
+                   data-tooltip="Concierge &amp; Guest Services Command Desk">
+                    <i class="fa fa-bell-o sh-nav-icon" aria-hidden="true"></i>
+                    <span class="sh-nav-label">Concierge &amp; Guest Services</span>
+                </a>
+
+                @if (settings.EnableMinibar && (isAdmin || isManager || isFrontDesk))
+                {
+                    <a asp-controller="Minibar" asp-action="Index"
+                       class="sh-nav-item @(IsActive("Minibar") ? "active" : "")"
+                       data-tooltip="Post minibar charges to guest folios">
+                        <i class="fa fa-glass sh-nav-icon" aria-hidden="true"></i>
+                        <span class="sh-nav-label">Minibar Charges</span>
+                    </a>
+                }
+
+                @if (settings.EnableTransportService || settings.EnableValetParking)
+                {
+                    <a asp-controller="Transport" asp-action="Index"
+                       class="sh-nav-item @(IsActive("Transport") ? "active" : "")"
+                       data-tooltip="Transport &amp; Parking Valet Command Desk">
+                        <i class="fa fa-car sh-nav-icon" aria-hidden="true"></i>
+                        <span class="sh-nav-label">Transport &amp; Parking Valet</span>
+                    </a>
+                }
+                else if (isAdmin || isManager)
+                {
+                    <a asp-controller="Transport" asp-action="Index"
+                       class="sh-nav-item @(IsActive("Transport") ? "active" : "")"
+                       data-tooltip="Transport &amp; Parking Valet (Disabled in Settings)">
+                        <i class="fa fa-car sh-nav-icon sh-nav-muted-icon" aria-hidden="true"></i>
+                        <span class="sh-nav-label sh-nav-muted-label">Transport &amp; Parking Valet <small class="sh-nav-state-note">(Off)</small></span>
+                    </a>
+                }
+
+                @if (settings.EnableSpaModule)
+                {
+                    <a asp-controller="Spa" asp-action="Index"
+                       class="sh-nav-item @(IsActive("Spa") ? "active" : "")"
+                       data-tooltip="Spa &amp; Wellness">
+                        <svg class="sh-nav-icon sh-nav-svg-icon" aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 3C10.5 6.5 10 11 12 18C14 11 13.5 6.5 12 3Z"/>
+                            <path d="M10.5 12C7.5 10.5 4.5 11.5 3 15C5.5 16 9 15 11 13.5"/>
+                            <path d="M13.5 12C16.5 10.5 19.5 11.5 21 15C18.5 16 15 15 13 13.5"/>
+                            <path d="M8 16C5 16.5 3.5 18.5 2.5 20.5C5.5 21 8.5 20 10.5 18"/>
+                            <path d="M16 16C19 16.5 20.5 18.5 21.5 20.5C18.5 21 15.5 20 13.5 18"/>
+                        </svg>
+                        <span class="sh-nav-label">Spa &amp; Wellness</span>
+                    </a>
+                }
+                else if (isAdmin || isManager)
+                {
+                    <a asp-controller="Spa" asp-action="Index"
+                       class="sh-nav-item @(IsActive("Spa") ? "active" : "")"
+                       data-tooltip="Spa &amp; Wellness (Disabled in Settings)">
+                        <svg class="sh-nav-icon sh-nav-svg-icon" aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 3C10.5 6.5 10 11 12 18C14 11 13.5 6.5 12 3Z"/>
+                            <path d="M10.5 12C7.5 10.5 4.5 11.5 3 15C5.5 16 9 15 11 13.5"/>
+                            <path d="M13.5 12C16.5 10.5 19.5 11.5 21 15C18.5 16 15 15 13 13.5"/>
+                            <path d="M8 16C5 16.5 3.5 18.5 2.5 20.5C5.5 21 8.5 20 10.5 18"/>
+                            <path d="M16 16C19 16.5 20.5 18.5 21.5 20.5C18.5 21 15.5 20 13.5 18"/>
+                        </svg>
+                        <span class="sh-nav-label sh-nav-muted-label">Spa &amp; Wellness <small class="sh-nav-state-note">(Off)</small></span>
+                    </a>
+                }
+            </div>
+        }
+
+        @if (!(isAdmin || isManager || isFrontDesk || isConcierge) &&
+            ((isSpa && settings.EnableSpaModule) || (isTransport && settings.EnableTransportService) || (isValet && settings.EnableValetParking)))
+        {
+            <div class="sh-nav-group">
+                <div class="sh-nav-group-title">My Department</div>
+                @if (isSpa && settings.EnableSpaModule)
+                {
+                    <a asp-controller="Spa" asp-action="Index" class="sh-nav-item @(IsActive("Spa") ? "active" : "")">
+                        <i class="fa fa-leaf sh-nav-icon" aria-hidden="true"></i><span class="sh-nav-label">Spa &amp; Wellness</span>
+                    </a>
+                }
+                @if (isTransport && settings.EnableTransportService)
+                {
+                    <a asp-controller="Transport" asp-action="Index" asp-route-tab="transport" class="sh-nav-item @(IsActive("Transport") && QueryHas("tab=transport") ? "active" : "")">
+                        <i class="fa fa-car sh-nav-icon" aria-hidden="true"></i><span class="sh-nav-label">Transport &amp; Transfers</span>
+                    </a>
+                }
+                @if (isValet && settings.EnableValetParking)
+                {
+                    <a asp-controller="Transport" asp-action="Index" asp-route-tab="valet" class="sh-nav-item @(IsActive("Transport") && QueryHas("tab=valet") ? "active" : "")">
+                        <i class="fa fa-key sh-nav-icon" aria-hidden="true"></i><span class="sh-nav-label">Valet Parking</span>
+                    </a>
+                }
+            </div>
+        }
+
+        <!-- 5. DINING & KITCHEN (FnbService, KitchenChef, FrontDesk for Breakfast) -->
+        @if ((settings.EnableRoomService || settings.EnableRestaurantPos) && (isAdmin || isManager || isFnb || isKitchen || isFrontDesk))
+        {
+            <div class="sh-nav-group">
+                <div class="sh-nav-group-title">Dining &amp; Kitchen</div>
+                @if (isAdmin || isManager || isKitchen || isFnb)
+                {
+                    <a asp-controller="FoodOrders" asp-action="Kds" 
+                       class="sh-nav-item @(IsActive("FoodOrders", "Kds") ? "active" : "")"
+                       data-tooltip="Kitchen Display System (KDS) Command Center">
+                        <i class="fa fa-television sh-nav-icon" aria-hidden="true"></i>
+                        <span class="sh-nav-label">Kitchen Display (KDS)</span>
+                    </a>
+                }
+                @if (settings.EnableRoomService && (isAdmin || isManager || isFnb))
+                {
+                    <a asp-controller="FoodOrders" asp-action="Ird" 
+                       class="sh-nav-item @(IsActive("FoodOrders", "Ird") ? "active" : "")"
+                       data-tooltip="In-Room Dining Operations &amp; Tray Clearance">
+                        <i class="fa fa-cutlery sh-nav-icon" aria-hidden="true"></i>
+                        <span class="sh-nav-label">IRD Operations &amp; Trays</span>
+                    </a>
+                }
+                @if (isAdmin || isManager || isFnb || isFrontDesk)
+                {
+                    <a asp-controller="BreakfastRoster" asp-action="Index" 
+                       class="sh-nav-item @(IsActive("BreakfastRoster", "Index") ? "active" : "")"
+                       data-tooltip="Resident Breakfast Roster &amp; Entitlements">
+                        <i class="fa fa-coffee sh-nav-icon" aria-hidden="true"></i>
+                        <span class="sh-nav-label">Breakfast Roster</span>
+                    </a>
+                }
+                @if (isAdmin || isManager || isFnb)
+                {
+                    <a asp-controller="FoodOrders" asp-action="Index" 
+                       class="sh-nav-item @(IsActive("FoodOrders", "Index") ? "active" : "")"
+                       data-tooltip="All Dining Orders Ledger">
+                        <i class="fa fa-list-alt sh-nav-icon" aria-hidden="true"></i>
+                        <span class="sh-nav-label">All Dining Orders</span>
+                    </a>
+                }
+                @if (isAdmin || isManager)
+                {
+                    <a asp-controller="FoodMenu" asp-action="Index" 
+                       class="sh-nav-item @(IsActive("FoodMenu", "Index") ? "active" : "")"
+                       data-tooltip="Menu Management &amp; Pricing">
+                        <i class="fa fa-book sh-nav-icon" aria-hidden="true"></i>
+                        <span class="sh-nav-label">Menu Management</span>
+                    </a>
+                }
+            </div>
+        }
+
+        <!-- 6. FINANCE & LEDGER (Admin, Manager, FrontDesk, Accounts) -->
+        @if (isAdmin || isManager || isFrontDesk || isAccounts)
+        {
+            <div class="sh-nav-group">
+                <div class="sh-nav-group-title">Finance</div>
+                <a asp-controller="Finance" asp-action="Index" 
+                   class="sh-nav-item @(IsActive("Finance", "Index") ? "active" : "")"
+                   data-tooltip="Guest Ledger & Open Folios">
+                    <i class="fa fa-file-text-o sh-nav-icon" aria-hidden="true"></i>
+                    <span class="sh-nav-label">Guest Ledger &amp; Folios</span>
+                </a>
+                @if (canAccessPurchases)
+                {
+                    <a asp-controller="Accounts" asp-action="Purchase" 
+                       class="sh-nav-item @(IsActive("Accounts", "Purchase") ? "active" : "")"
+                       data-tooltip="Supplier Invoices & Accounts Payable">
+                        <i class="fa fa-money sh-nav-icon" aria-hidden="true"></i>
+                        <span class="sh-nav-label">Supplier Invoices / A/P</span>
+                    </a>
+                }
+            </div>
+
+        }
+
+        @if (canAccessAutomation)
+        {
+            <div class="sh-nav-group">
+                <div class="sh-nav-group-title">Automation</div>
+                <a asp-controller="Automation" asp-action="Index" 
+                   class="sh-nav-item @(IsActive("Automation", "Index") || IsActive("Automation", "Rules") || IsActive("Automation", "Templates") || IsActive("Automation", "MessageDetails") || IsActive("Automation", "ExecutionTimeline") ? "active" : "")"
+                   data-tooltip="Central Automation & Communications">
+                    <i class="fa fa-paper-plane sh-nav-icon" aria-hidden="true"></i>
+                    <span class="sh-nav-label">Automation Center</span>
+                </a>
+                <a asp-controller="Automation" asp-action="Documents" 
+                   class="sh-nav-item @(IsActive("Automation", "Documents") || IsActive("Automation", "ViewDocument") ? "active" : "")"
+                   data-tooltip="Document Center & Invoices Archive">
+                    <i class="fa fa-archive sh-nav-icon" aria-hidden="true"></i>
+                    <span class="sh-nav-label">Document Center</span>
+                </a>
+            </div>
+        }
+
+        <!-- 7. MANAGEMENT & GOVERNANCE (Admin, Manager) -->
+        @if (isAdmin || isManager || isClientAdmin || isSuperAdmin)
+        {
+            <div class="sh-nav-group">
+                <div class="sh-nav-group-title">Management</div>
+                @if (navigation.CanManageProperty)
+                {
+                <a asp-controller="Management" asp-action="Index"
+                   class="sh-nav-item @(IsActive("Management") ? "active" : "")"
+                   data-tooltip="Management Center">
+                    <i class="fa fa-compass sh-nav-icon" aria-hidden="true"></i>
+                    <span class="sh-nav-label">Management Overview</span>
+                </a>
+                <a asp-controller="PropertySetup" asp-action="Index" asp-route-propertyId="@currentPropertyId"
+                   class="sh-nav-item @(IsActive("PropertySetup") ? "active" : "")"
+                   data-tooltip="Property Setup">
+                    <i class="fa fa-magic sh-nav-icon" aria-hidden="true"></i>
+                    <span class="sh-nav-label">Property Setup</span>
+                </a>
+                }
+                @if (navigation.CanManageProperty)
+                {
+                    <a asp-controller="Profile" asp-action="Index" 
+                       class="sh-nav-item @(IsActive("Profile", "Index") ? "active" : "")"
+                       data-tooltip="Property Configuration & Settings">
+                        <i class="fa fa-sliders sh-nav-icon" aria-hidden="true"></i>
+                        <span class="sh-nav-label">Property Settings</span>
+                    </a>
+                }
+                @if (isClientAdmin)
+                {
+                    <a asp-controller="ClientAdmin" asp-action="Index" asp-fragment="staff-directory"
+                       class="sh-nav-item @(IsActive("ClientAdmin") ? "active" : "")"
+                       data-tooltip="Staff and hotel access">
+                        <i class="fa fa-users sh-nav-icon" aria-hidden="true"></i>
+                        <span class="sh-nav-label">Client Admin</span>
+                    </a>
+                }
+                else if (navigation.CanManageProperty)
+                {
+                    <a asp-controller="AdminAuth" asp-action="RegisterView"
+                       class="sh-nav-item @(IsActive("AdminAuth", "RegisterView") ? "active" : "")"
+                       data-tooltip="Hotel staff roster">
+                        <i class="fa fa-users sh-nav-icon" aria-hidden="true"></i>
+                        <span class="sh-nav-label">Staff Directory</span>
+                    </a>
+                }
+                @if (navigation.CanManageProperty)
+                {
+                    <a asp-controller="ServiceCatalog" asp-action="Index"
+                       class="sh-nav-item @(IsActive("ServiceCatalog") ? "active" : "")"
+                       data-tooltip="Hotel Service Catalog & Safe Automation">
+                        <i class="fa fa-list-alt sh-nav-icon" aria-hidden="true"></i>
+                        <span class="sh-nav-label">Service Catalog</span>
+                    </a>
+                    <a asp-controller="PropertyBookingEnhancements" asp-action="Index"
+                       class="sh-nav-item @(IsActive("PropertyBookingEnhancements") ? "active" : "")"
+                       data-tooltip="Booking Enhancements">
+                        <i class="fa fa-plus-square-o sh-nav-icon" aria-hidden="true"></i>
+                        <span class="sh-nav-label">Booking Enhancements</span>
+                    </a>
+                }
+                @if (navigation.CanManageProperty)
+                {
+                    <a asp-controller="Dashboard" asp-action="Index" asp-route-view="owner"
+                       class="sh-nav-item @(IsActive("Dashboard") && QueryHas("view=owner") ? "active" : "")"
+                       data-tooltip="Owner Strategic Intelligence">
+                        <i class="fa fa-line-chart sh-nav-icon" aria-hidden="true"></i>
+                        <span class="sh-nav-label">Owner Intelligence</span>
+                    </a>
+                }
+                @if (isSuperAdmin)
+                {
+                    <a asp-controller="SharannOSSuperAdmin" asp-action="Index"
+                       class="sh-nav-item @(IsActive("SharannOSSuperAdmin") ? "active" : "")"
+                       data-tooltip="SharannOS Platform Administration">
+                        <i class="fa fa-shield sh-nav-icon" aria-hidden="true"></i>
+                        <span class="sh-nav-label">Platform Admin</span>
+                    </a>
+                }
+            </div>
+        }
+        }
+    </div>
+
+    <!-- Sidebar Footer -->
+    <div class="sh-sidebar-footer">
+        @if (demoSidebar != null)
+        {
+            <form method="post" action="/demo/front-desk/logout" style="margin:0;">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="sh-sidebar-logout-btn" title="Sign Out of Workspace" style="border:0;width:100%;text-align:left;font:inherit;">
+                    <i class="fa fa-power-off sh-nav-icon" aria-hidden="true"></i>
+                    <span>Sign Out</span>
+                </button>
+            </form>
+        }
+        else
+        {
+        <a asp-controller="AdminAuth" asp-action="Logout" class="sh-sidebar-logout-btn" title="Sign Out of Workspace">
+            <i class="fa fa-power-off sh-nav-icon" aria-hidden="true"></i>
+            <span>Sign Out</span>
+        </a>
+        }
+    </div>
+</nav>
+
+<!-- Immediate Zero-Flicker Sidebar Scroll State Restoration -->
+<script>
+    (function () {
+        try {
+            var nav = document.querySelector('.sh-sidebar-nav');
+            if (!nav) return;
+            var isCollapsed = localStorage.getItem('sharannos_sidebar_collapsed') === 'true';
+            var key = isCollapsed ? 'sharannos_sidebar_nav_scroll_collapsed' : 'sharannos_sidebar_nav_scroll';
+            var saved = sessionStorage.getItem(key);
+            if (saved !== null) {
+                var pos = parseInt(saved, 10);
+                if (!isNaN(pos) && pos > 0) {
+                    nav.scrollTop = pos;
+                }
+            }
+        } catch (e) {}
+    })();
+</script>

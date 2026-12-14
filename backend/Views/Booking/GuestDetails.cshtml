@@ -1,0 +1,169 @@
+@model Dotnetdashboard.ViewModels.Booking.BookingGuestDetailsViewModel
+@{
+    Layout = "_PalaceLayout";
+    ViewData["Title"] = $"Guest Details · {Model.Search.PropertyName}";
+    var selectedJson = System.Text.Json.JsonSerializer.Serialize(Model.SelectedEnhancements);
+}
+
+<section class="booking-journey-container">
+    <div class="booking-stepper-header">
+        <div class="booking-stepper-brand">
+            <span class="booking-property-badge">@Model.Search.PropertyName · Step 4 of 5</span>
+            <h1 class="booking-stepper-title">Primary Guest Information</h1>
+            <p class="booking-stepper-subtitle">Please provide your contact particulars and personal preferences for your stay.</p>
+        </div>
+
+        <div class="booking-stepper-nav" aria-label="Booking Progress">
+            <a asp-action="Index" asp-route-propertyId="@Model.Search.PropertyId" class="step-item completed">
+                <span class="step-num">✓</span>
+                <span class="step-label">Stay</span>
+            </a>
+            <div class="step-line active"></div>
+            <a asp-action="Rooms"
+               asp-route-propertyId="@Model.Search.PropertyId"
+               asp-route-checkIn="@Model.Search.CheckInDate.ToString("yyyy-MM-dd")"
+               asp-route-checkOut="@Model.Search.CheckOutDate.ToString("yyyy-MM-dd")"
+               asp-route-adults="@Model.Search.Adults"
+               asp-route-children="@Model.Search.Children"
+               class="step-item completed">
+                <span class="step-num">✓</span>
+                <span class="step-label">Suites</span>
+            </a>
+            <div class="step-line active"></div>
+            <a asp-action="Enhancements"
+               asp-route-propertyId="@Model.Search.PropertyId"
+               asp-route-categoryId="@Model.RoomCategoryId"
+               asp-route-checkIn="@Model.Search.CheckInDate.ToString("yyyy-MM-dd")"
+               asp-route-checkOut="@Model.Search.CheckOutDate.ToString("yyyy-MM-dd")"
+               asp-route-adults="@Model.Search.Adults"
+               asp-route-children="@Model.Search.Children"
+               class="step-item completed">
+                <span class="step-num">✓</span>
+                <span class="step-label">Add-Ons</span>
+            </a>
+            <div class="step-line active"></div>
+            <div class="step-item active">
+                <span class="step-num">4</span>
+                <span class="step-label">Details</span>
+            </div>
+            <div class="step-line"></div>
+            <div class="step-item">
+                <span class="step-num">5</span>
+                <span class="step-label">Review</span>
+            </div>
+        </div>
+    </div>
+
+    <form asp-action="Review" method="post" class="booking-guest-form" id="guestDetailsForm">
+        <input type="hidden" asp-for="ReviewKey" />
+        <input type="hidden" name="Search.PropertyId" value="@Model.Search.PropertyId" />
+        <input type="hidden" name="RoomCategoryId" value="@Model.RoomCategoryId" />
+        <input type="hidden" name="Search.CheckInDate" value="@Model.Search.CheckInDate.ToString("yyyy-MM-dd")" />
+        <input type="hidden" name="Search.CheckOutDate" value="@Model.Search.CheckOutDate.ToString("yyyy-MM-dd")" />
+        <input type="hidden" name="Search.Adults" value="@Model.Search.Adults" />
+        <input type="hidden" name="Search.Children" value="@Model.Search.Children" />
+        <input type="hidden" name="selectedEnhancementsJson" value="@selectedJson" />
+
+        <div class="booking-card-main">
+            <h3 class="form-section-title">Lead Guest Contact Particulars</h3>
+            <p class="form-section-desc">Reservation updates and confirmation voucher will be sent to these details.</p>
+
+            <div class="booking-form-grid">
+                <div class="booking-field-group">
+                    <label asp-for="GuestName" class="booking-label">Full Name *</label>
+                    <div class="booking-input-wrapper">
+                        <input asp-for="GuestName" class="booking-input" placeholder="e.g. Maharaja Vikramaditya" required id="guestNameInput" />
+                    </div>
+                    <span asp-validation-for="GuestName" class="text-danger"></span>
+                </div>
+
+                <div class="booking-field-group">
+                    <label asp-for="MobileNo" class="booking-label">Mobile Number *</label>
+                    <div class="booking-input-wrapper">
+                        <input asp-for="MobileNo" class="booking-input" placeholder="+91 98765 43210" required id="guestMobileInput" />
+                    </div>
+                    <span asp-validation-for="MobileNo" class="text-danger"></span>
+                    <span class="booking-hint">Used for arrival WhatsApp concierge and updates</span>
+                </div>
+
+                <div class="booking-field-group">
+                    <label asp-for="Email" class="booking-label">Email Address *</label>
+                    <div class="booking-input-wrapper">
+                        <input asp-for="Email" type="email" class="booking-input" placeholder="vikram@example.com" required id="guestEmailInput" />
+                    </div>
+                    <span asp-validation-for="Email" class="text-danger"></span>
+                    <span class="booking-hint">Official booking voucher will be delivered here</span>
+                </div>
+
+                <div class="booking-field-group">
+                    <label asp-for="ArrivalEstimatedTime" class="booking-label">Estimated Arrival Time</label>
+                    <div class="booking-input-wrapper">
+                        <select asp-for="ArrivalEstimatedTime" class="booking-input" id="etaSelect">
+                            <option value="Standard Check-in (14:00 - 16:00)">Standard Check-in (14:00 - 16:00)</option>
+                            <option value="Early Morning (08:00 - 12:00)">Early Morning (08:00 - 12:00)</option>
+                            <option value="Late Afternoon (16:00 - 19:00)">Late Afternoon (16:00 - 19:00)</option>
+                            <option value="Evening / Night (After 19:00)">Evening / Night (After 19:00)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="summary-divider" style="margin: 30px 0;" />
+
+            <h3 class="form-section-title">Stay Requests &amp; Preferences</h3>
+            <p class="form-section-desc">Preferences are recorded for your stay and accommodated subject to availability upon arrival.</p>
+
+            <div class="booking-form-grid">
+                <div class="booking-field-group">
+                    <label asp-for="BedPreference" class="booking-label">Bed Setup Preference</label>
+                    <div class="booking-input-wrapper">
+                        <select asp-for="BedPreference" class="booking-input">
+                            <option value="Royal King Bed">Royal King Bed</option>
+                            <option value="Twin Single Beds">Twin Single Beds</option>
+                            <option value="Extra Rollaway Bed Requested">Extra Rollaway Bed Requested</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="booking-field-group">
+                    <label asp-for="FloorPreference" class="booking-label">Floor &amp; Aspect Preference</label>
+                    <div class="booking-input-wrapper">
+                        <select asp-for="FloorPreference" class="booking-input">
+                            <option value="High Floor / Horizon View">High Floor / Horizon View</option>
+                            <option value="Courtyard / Garden Level">Courtyard / Garden Level</option>
+                            <option value="Quiet Wing / Away from Elevators">Quiet Wing / Away from Elevators</option>
+                            <option value="Accessible Ground Floor">Accessible Ground Floor</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="booking-field-group" style="grid-column: 1 / -1;">
+                    <label asp-for="SpecialRequest" class="booking-label">Special Occasion or Dietary Notes</label>
+                    <div class="booking-input-wrapper">
+                        <textarea asp-for="SpecialRequest" class="booking-input" rows="3"
+                                  placeholder="Mention any anniversary notes, dietary allergies, or tailored preferences for your royal hosts..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="booking-cta-bar" style="margin-top: 30px;">
+                <a asp-action="Enhancements"
+                   asp-route-propertyId="@Model.Search.PropertyId"
+                   asp-route-categoryId="@Model.RoomCategoryId"
+                   asp-route-checkIn="@Model.Search.CheckInDate.ToString("yyyy-MM-dd")"
+                   asp-route-checkOut="@Model.Search.CheckOutDate.ToString("yyyy-MM-dd")"
+                   asp-route-adults="@Model.Search.Adults"
+                   asp-route-children="@Model.Search.Children"
+                   class="booking-back-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                    <span>Back to Add-Ons</span>
+                </a>
+
+                <button type="submit" class="booking-primary-btn" id="proceedToReviewBtn">
+                    <span>Review &amp; Guarantee Stay</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </button>
+            </div>
+        </div>
+    </form>
+</section>

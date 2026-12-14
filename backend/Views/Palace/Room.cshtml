@@ -1,0 +1,108 @@
+@{
+    Layout = "~/Views/Shared/_PalaceLayout.cshtml";
+    ViewData["Title"] = "Room Exploration — Sharann, Udaipur";
+    ViewData["Description"] = "Explore the room experience at Sharann through an illustrative 360 preview and spatial zone exploration.";
+}
+
+<main class="sp-page" data-public-site>
+    <section class="sp-hero-cinematic" style="height: 50vh; min-height: 420px;">
+        <div class="sp-hero-cinematic__media">
+            <img src="/uploads/palace/public/sharann-suite-bedroom.png" alt="Sharann room concept" class="is-active" />
+        </div>
+        <div class="sp-hero-cinematic__overlay"></div>
+        <div class="sp-hero-cinematic__content sp-reveal">
+            <div class="sp-hero-cinematic__badge">
+                <span>Spatial Exploration</span> &bull; <span>Illustrative Preview</span>
+            </div>
+            <h1 class="sp-hero-cinematic__title" style="font-size: clamp(34px, 5vw, 64px);">Room Experience</h1>
+            <p class="sp-hero-cinematic__lead">
+                An illustrative look at the flow between bedroom, living, bath, and verandah spaces before arrival.
+            </p>
+        </div>
+    </section>
+
+    <!-- Illustrative 360 Viewer -->
+    <section class="sp-section sp-dark" aria-label="Room Exploration">
+        <div style="max-width: 1200px; margin: 0 auto;">
+            <div style="text-align: center; margin-bottom: 28px;" class="sp-reveal">
+                <span class="sp-eyebrow sp-gold">Interactive Preview</span>
+                <h2 class="sp-display-title">Panoramic Space Flow</h2>
+                <p style="color: var(--sp-text-on-dark-muted); margin: 0 auto; max-width: 600px; font-size: 14.5px;">
+                    Drag to pan around the room concept &bull; Ready for equirectangular photography when captured
+                </p>
+            </div>
+
+            <div class="sp-360-container" data-360-container aria-label="Interactive room preview">
+                <canvas class="sp-360-canvas" aria-label="360 canvas"></canvas>
+
+                <div class="sp-360-hud">
+                    <div class="sp-360-hud__top">
+                        <div class="sp-360-badge">
+                            <span class="sp-360-badge__pulse"></span>
+                            <span>Illustrative Preview</span>
+                        </div>
+                        <div class="sp-360-tools">
+                            <button type="button" class="sp-360-tool-btn" data-tool="fullscreen" aria-label="Toggle full screen" title="Full screen">&#x26F6;</button>
+                        </div>
+                    </div>
+
+                    <div class="sp-360-hud__bottom">
+                        <div class="sp-360-scenes" role="tablist" aria-label="Viewpoints">
+                            <button type="button" class="sp-360-scene-btn is-active" data-scene="Bedroom">Bedroom</button>
+                            <button type="button" class="sp-360-scene-btn" data-scene="Living">Living</button>
+                            <button type="button" class="sp-360-scene-btn" data-scene="Bath">Bath</button>
+                            <button type="button" class="sp-360-scene-btn" data-scene="View">View</button>
+                        </div>
+                        <span class="sp-360-hint">Drag to explore</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Illustrative 3D Spatial Zone Layout -->
+    <section class="sp-section" aria-label="Spatial Layout">
+        <div style="max-width: 1200px; margin: 0 auto;">
+            <div style="text-align: center; max-width: 720px; margin: 0 auto 36px auto;" class="sp-reveal">
+                <span class="sp-eyebrow">Layout Overview</span>
+                <h2 class="sp-display-title">Spatial Zone Arrangement</h2>
+                <p class="sp-subtitle" style="margin: 0 auto;">
+                    Illustrative representation of room zoning: quiet sleeping quarters, comfortable parlor space, well-appointed bathroom, and private outdoor seating.
+                </p>
+            </div>
+
+            <div class="sp-3d-explorer" data-3d-explorer>
+                <div class="sp-3d-stage">
+                    <canvas class="sp-3d-canvas" aria-label="Illustrative 3D zone layout"></canvas>
+                    <div style="position: absolute; bottom: 12px; left: 14px; color: var(--sp-gold-bright); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;">
+                        &bull; Illustrative Diagram &bull; Click zones to inspect
+                    </div>
+                </div>
+
+                <div class="sp-3d-info-panel">
+                    <span style="font-family: var(--sp-font-display); font-size: 11px; letter-spacing: 0.2em; color: var(--sp-gold-bronze); text-transform: uppercase;">Zone Detail</span>
+                    <h3 id="zoneDetailTitle" style="font-family: var(--sp-font-serif); font-size: 28px; margin: 8px 0 16px 0; color: #FFFFFF;">
+                        Sleeping Chamber
+                    </h3>
+
+                    <div class="sp-3d-zone-pills">
+                        <button type="button" class="sp-3d-zone-btn is-active" data-3d-zone="chamber">Chamber</button>
+                        <button type="button" class="sp-3d-zone-btn" data-3d-zone="salon">Living</button>
+                        <button type="button" class="sp-3d-zone-btn" data-3d-zone="bath">Bath</button>
+                        <button type="button" class="sp-3d-zone-btn" data-3d-zone="terrace">Verandah</button>
+                    </div>
+
+                    <p id="zoneDetailFeatures" style="color: var(--sp-text-on-dark-muted); font-size: 14.5px; line-height: 1.7; margin-bottom: 28px;">
+                        Designed for deep rest with soft linen textures and calm morning daylight.
+                    </p>
+
+                    <a asp-controller="Palace" asp-action="Suites" class="sp-button" style="width: 100%;">
+                        <span>Explore All Room Categories</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <partial name="_PalaceFooter" />
+</main>

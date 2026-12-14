@@ -1,0 +1,235 @@
+@model IReadOnlyList<Dotnetdashboard.Domain.Tenancy.Tenant>
+@using Dotnetdashboard.Domain.Tenancy
+@using Dotnetdashboard.Models
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Platform Client Directory";
+    var properties = ViewBag.Properties as IReadOnlyList<HotelProperty> ?? Array.Empty<HotelProperty>();
+    var clientAdmins = ViewBag.ClientAdmins as IReadOnlyList<ApplicationUsers> ?? Array.Empty<ApplicationUsers>();
+    var activeCount = Model.Count(m => m.Status == TenantStatus.Active);
+    var totalProps = properties.Count;
+    var totalAdmins = clientAdmins.Count;
+}
+
+<div class="sh-mgmt-workspace">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-2" style="font-size: 0.8rem;">
+            <li class="breadcrumb-item"><a asp-controller="Management" asp-action="Index">Management</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Platform Admin</li>
+        </ol>
+    </nav>
+
+    <!-- Header -->
+    <header class="sh-mgmt-header">
+        <div class="sh-mgmt-title-group">
+            <div class="sh-mgmt-crest" aria-hidden="true">
+                <i class="fa fa-shield"></i>
+            </div>
+            <div class="sh-mgmt-title-text">
+                <span class="sh-mgmt-eyebrow">SharannOS SaaS Platform &bull; Multi-Tenant Governance</span>
+                <h1 class="sh-mgmt-title">Client Directory &amp; Multi-Property Governance</h1>
+                <div class="sh-mgmt-meta">
+                    <span>Platform-wide overview of all onboarded hotel groups, independent brands, and property portfolios.</span>
+                </div>
+            </div>
+        </div>
+        <div class="sh-mgmt-header-actions">
+            <a href="#create-client-panel" class="sh-mgmt-btn-primary" id="btn-scroll-add-client">
+                <i class="fa fa-plus me-1" aria-hidden="true"></i>
+                <span>Add New Client</span>
+            </a>
+            <a asp-controller="Management" asp-action="Index" class="sh-mgmt-btn-secondary">
+                <i class="fa fa-arrow-left"></i>
+                <span>Management Overview</span>
+            </a>
+        </div>
+    </header>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="sh-mgmt-alert sh-mgmt-alert-success" role="alert">
+            <i class="fa fa-check-circle" aria-hidden="true"></i>
+            <span>@TempData["SuccessMessage"]</span>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="sh-mgmt-alert sh-mgmt-alert-danger" role="alert">
+            <i class="fa fa-exclamation-triangle" aria-hidden="true"></i>
+            <span>@TempData["ErrorMessage"]</span>
+        </div>
+    }
+
+    <!-- Platform KPI Cards -->
+    <div class="sh-mgmt-stats">
+        <div class="sh-mgmt-stat-card">
+            <div class="sh-mgmt-stat-label">Total Hotel Clients</div>
+            <div class="sh-mgmt-stat-value" id="stat-total-clients">@Model.Count</div>
+            <div class="sh-mgmt-stat-note">@activeCount active tenant(s)</div>
+        </div>
+        <div class="sh-mgmt-stat-card">
+            <div class="sh-mgmt-stat-label">Active Properties</div>
+            <div class="sh-mgmt-stat-value" style="color: var(--sh-state-available, #15803D);" id="stat-total-properties">@totalProps</div>
+            <div class="sh-mgmt-stat-note">Across all onboarded clients</div>
+        </div>
+        <div class="sh-mgmt-stat-card">
+            <div class="sh-mgmt-stat-label">Client Administrators</div>
+            <div class="sh-mgmt-stat-value" style="color: var(--sh-state-occupied, #1E40AF);" id="stat-total-admins">@totalAdmins</div>
+            <div class="sh-mgmt-stat-note">Authoritative tenant admins</div>
+        </div>
+        <div class="sh-mgmt-stat-card">
+            <div class="sh-mgmt-stat-label">Platform Isolation</div>
+            <div class="sh-mgmt-stat-value" style="color: var(--sh-brass-600, #7E633B);">Active</div>
+            <div class="sh-mgmt-stat-note">Multi-tenant boundary enforced</div>
+        </div>
+    </div>
+
+    <!-- Client Directory Table -->
+    <div class="sh-mgmt-panel">
+        <div class="sh-mgmt-panel-header">
+            <h2 class="sh-mgmt-panel-title">
+                <i class="fa fa-building-o text-muted"></i>
+                <span>Registered Clients &amp; Hotel Groups</span>
+            </h2>
+            <span class="sh-mgmt-badge sh-mgmt-badge-neutral">@Model.Count Client(s)</span>
+        </div>
+        <div class="sh-mgmt-table-wrap">
+            <table class="sh-mgmt-table" id="tbl-clients">
+                <thead>
+                    <tr>
+                        <th>Client / Hotel Group</th>
+                        <th>Tenant Code</th>
+                        <th>Legal Name</th>
+                        <th>Status</th>
+                        <th>Properties</th>
+                        <th>Primary Admin</th>
+                        <th>Onboarded</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-muted">
+                            <em>No clients onboarded yet. Create your first client tenant below.</em>
+                        </td>
+                    </tr>
+                }
+                @foreach (var tenant in Model)
+                {
+                    var statusBadgeClass = tenant.Status switch
+                    {
+                        TenantStatus.Active => "sh-mgmt-badge-success",
+                        TenantStatus.Suspended => "sh-mgmt-badge-danger",
+                        TenantStatus.Draft => "sh-mgmt-badge-warning",
+                        _ => "sh-mgmt-badge-neutral"
+                    };
+                    var propCount = properties.Count(p => p.TenantId == tenant.Id);
+                    var primaryAdmin = clientAdmins.FirstOrDefault(u => u.TenantId == tenant.Id);
+                    <tr>
+                        <td>
+                            <strong>
+                                <a asp-action="Details" asp-route-id="@tenant.Id" class="text-decoration-none" style="color: var(--sh-brand-burgundy, #590817);">
+                                    @tenant.Name
+                                </a>
+                            </strong>
+                        </td>
+                        <td>
+                            <code class="px-2 py-1 bg-light border rounded" style="font-size: 0.75rem;">@tenant.TenantCode</code>
+                        </td>
+                        <td>
+                            @(string.IsNullOrWhiteSpace(tenant.LegalName) ? "-" : tenant.LegalName)
+                        </td>
+                        <td>
+                            <span class="sh-mgmt-badge @statusBadgeClass">@tenant.Status</span>
+                        </td>
+                        <td>
+                            <span class="sh-mgmt-badge sh-mgmt-badge-neutral">@propCount property(ies)</span>
+                        </td>
+                        <td>
+                            @if (primaryAdmin != null)
+                            {
+                                <span>@primaryAdmin.UserName</span>
+                                <small class="text-muted d-block" style="font-size: 0.72rem;">@primaryAdmin.Email</small>
+                            }
+                            else
+                            {
+                                <span class="text-muted fst-italic">None Assigned</span>
+                            }
+                        </td>
+                        <td>
+                            <small class="text-muted">@tenant.CreatedAt.ToString("dd MMM yyyy")</small>
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-2">
+                                <a asp-action="Details" asp-route-id="@tenant.Id" class="sh-mgmt-btn-secondary" style="padding: 0.3rem 0.65rem; font-size: 0.75rem;" id="btn-manage-@tenant.TenantCode">
+                                    <i class="fa fa-sliders me-1" aria-hidden="true"></i> Manage
+                                </a>
+                                <form asp-action="SetTenantStatus" method="post" class="d-inline" onsubmit="return confirm('Change tenant status for @tenant.Name?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="tenantId" value="@tenant.Id" />
+                                    <input type="hidden" name="status" value="@(tenant.Status == TenantStatus.Active ? TenantStatus.Suspended : TenantStatus.Active)" />
+                                    <input type="hidden" name="returnUrl" value="/SharannOSSuperAdmin/Index" />
+                                    <button class="@(tenant.Status == TenantStatus.Active ? "sh-mgmt-btn-danger" : "sh-mgmt-btn-primary")"
+                                            style="padding: 0.3rem 0.65rem; font-size: 0.75rem;"
+                                            type="submit" id="btn-toggle-status-@tenant.TenantCode">
+                                        @(tenant.Status == TenantStatus.Active ? "Suspend" : "Activate")
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Create Client Panel -->
+    <div class="sh-mgmt-panel" id="create-client-panel">
+        <div class="sh-mgmt-panel-header">
+            <h2 class="sh-mgmt-panel-title">
+                <i class="fa fa-plus-circle text-muted"></i>
+                <span>Onboard New Client / Tenant</span>
+            </h2>
+        </div>
+        <div class="sh-mgmt-panel-body p-4">
+            <p class="text-muted small mb-3">
+                Register a new client entity in SharannOS. Hotel properties and client administrators can be added immediately after tenant creation.
+            </p>
+            <form asp-action="CreateTenant" method="post" class="row g-3" id="form-create-tenant">
+                @Html.AntiForgeryToken()
+                <div class="col-md-3">
+                    <label class="sh-mgmt-stat-label">Tenant Code <span class="text-danger">*</span></label>
+                    <input name="tenantCode" id="input-tenant-code" class="sh-mgmt-input w-100" placeholder="e.g. ROYAL-HOSP" required />
+                    <small class="text-muted" style="font-size: 0.72rem;">Unique alphanumeric platform key</small>
+                </div>
+                <div class="col-md-4">
+                    <label class="sh-mgmt-stat-label">Hotel / Group Name <span class="text-danger">*</span></label>
+                    <input name="name" id="input-tenant-name" class="sh-mgmt-input w-100" placeholder="e.g. Royal Hospitality Group" required />
+                    <small class="text-muted" style="font-size: 0.72rem;">Customer brand / company name</small>
+                </div>
+                <div class="col-md-3">
+                    <label class="sh-mgmt-stat-label">Legal Entity Name</label>
+                    <input name="legalName" id="input-tenant-legal" class="sh-mgmt-input w-100" placeholder="e.g. Royal Hospitality Pvt Ltd" />
+                    <small class="text-muted" style="font-size: 0.72rem;">Optional corporate entity name</small>
+                </div>
+                <div class="col-md-2">
+                    <label class="sh-mgmt-stat-label">Initial Status</label>
+                    <select name="status" class="sh-mgmt-select w-100">
+                        <option value="@TenantStatus.Active" selected>Active</option>
+                        <option value="@TenantStatus.Draft">Draft</option>
+                    </select>
+                </div>
+                <div class="col-12 text-end pt-2">
+                    <button class="sh-mgmt-btn-primary" type="submit" id="btn-submit-create-tenant">
+                        <i class="fa fa-plus-circle" aria-hidden="true"></i>
+                        <span>Create Client Tenant</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,105 @@
+﻿@model Dotnetdashboard.Models.ApplicationUsers
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container">
+<div class="row mt-5 no-gutters shadow-lg">
+    <div class="col-md-10 mx-auto bg-white p-5">
+        <div id="first_div">
+            <div class="form-style">
+                <form id="admregdForm">
+                    <div class="form-group pb-3 row">
+                        <div class="col-md-6">
+                                <input type="hidden" name="Id" value="@Model.Id" />
+                            <label for="Name">User Name</label>
+                                <input type="text" placeholder="User Name" class="form-control" name="Name" id="Name" value="@Model.Name">
+                                <div class="text text-danger" id="Name_err">@Html.ValidationMessageFor(m => m.Name)</div>
+                                @* <div class="text text-danger" id="UserName_err">@Html.ValidationMessageFor(m => m.Name)</div> *@
+
+                        </div>
+                        <div class="col-md-6">
+                            <label for="Email">Email Id</label>
+                                <input type="email" placeholder="Email Address" class="form-control" name="Email" id="Email" value="@Model.Email">
+                            <div class="text text-danger" id="Email_err"></div>
+                        </div>
+                    </div>
+                    <div class="form-group pb-3 row">
+                        <div class="col-md-6">
+                            <label for="MobileNo">Mobile No</label>
+                                <input type="text" placeholder="Mobile No" class="form-control" name="MobileNo" id="MobileNo" value="@Model.PhoneNumber">
+                            <div class="text text-danger" id="MobileNo_err"></div>
+                        </div>
+                    </div>
+                    <div class="pb-2">
+                        <button type="submit" class="btn btn-warning font-weight-bold mt-2 float-right" id="addBtn">
+                                <i class="fa fa-floppy-o" aria-hidden="true"></i> Update User
+                        </button>
+                          
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+<script>
+
+    $('#admregdForm').on('submit', function (e) {
+        e.preventDefault();
+
+        $('#Name_err').html('');
+        $('#Email_err').html('');
+        $('#MobileNo_err').html('');
+        $('#Password_err').html('');
+        $('#ConfirmPassword_err').html('');
+
+        var url = '/AdminAuth/RegisterUpdate';
+
+        if ($('#Name').val() == '') {
+            $('#Name_err').html('Enter User Name');
+        }
+        else if ($('#Email').val() == '') {
+            $('#Email_err').html('Enter your valid email id');
+        }
+
+        else if ($('#MobileNo').val() == '') {
+            $('#MobileNo_err').html('Enter Mobile number');
+        }
+        else if (!/^\d{10}$/.test($('#MobileNo').val())) {
+            $('#MobileNo_err').html('Mobile number must be exactly 10 digits');
+        }
+       
+        else {
+
+            $.ajax({
+                url: url,
+                method: "POST",
+                data: new FormData(this),
+                contentType: false,
+                cache: false,
+                processData: false,
+                success: function (res) {
+
+                    if (res.status == 200) {
+                        toastr.success(res.message, 'Success!');
+                        window.location.href = '@Url.Action("RegisterView", "AdminAuth")';
+                    }
+
+                    if (res.status == 400) {
+                        toastr.error(res.message, 'Error!');
+
+                    }
+                    if (res.status == 404) {
+                        toastr.error(res.message, 'Error!');
+                    }
+
+
+                }
+
+            });
+        }
+
+    });
+</script>

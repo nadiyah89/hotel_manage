@@ -1,0 +1,360 @@
+@model Dotnetdashboard.ViewModels.Management.ManagementDashboardViewModel
+
+@{
+    ViewData["Title"] = "Management Overview";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var readinessPercent = Model.Readiness.TotalCount == 0
+        ? 0
+        : (int)Math.Round(Model.Readiness.ReadyCount * 100d / Model.Readiness.TotalCount);
+}
+
+<style>
+    .mgmt-page {
+        width: 100%;
+        min-width: 0;
+        padding: clamp(16px, 2vw, 32px);
+        color: #30231f;
+    }
+
+    .mgmt-heading {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+
+    .mgmt-eyebrow {
+        margin: 0 0 6px;
+        color: #936e45;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+    }
+
+    .mgmt-heading h1 {
+        margin: 0;
+        color: #3d1720;
+        font: 700 clamp(25px, 2vw, 34px)/1.2 Georgia, serif;
+    }
+
+    .mgmt-intro {
+        margin: 8px 0 0;
+        color: #746760;
+        font-size: 14px;
+    }
+
+    .mgmt-property {
+        min-width: min(100%, 240px);
+        padding: 12px 16px;
+        border: 1px solid #e8dfd5;
+        border-radius: 10px;
+        background: #fff;
+    }
+
+    .mgmt-property span {
+        display: block;
+        color: #7d7067;
+        font-size: 12px;
+    }
+
+    .mgmt-property strong {
+        display: block;
+        margin-top: 2px;
+        color: #4e1422;
+        font-size: 16px;
+    }
+
+    .mgmt-kpis {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+
+    .mgmt-kpi,
+    .mgmt-readiness,
+    .mgmt-module {
+        border: 1px solid #e8dfd5;
+        border-radius: 10px;
+        background: #fff;
+        box-shadow: 0 2px 10px rgba(43, 24, 16, .025);
+    }
+
+    .mgmt-kpi {
+        padding: 18px 20px;
+    }
+
+    .mgmt-kpi strong {
+        display: block;
+        color: #5e1024;
+        font: 700 30px/1 Georgia, serif;
+    }
+
+    .mgmt-kpi span {
+        display: block;
+        margin-top: 8px;
+        color: #695b53;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .mgmt-readiness {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 20px;
+        padding: 20px 24px;
+        margin-bottom: 30px;
+    }
+
+    .mgmt-readiness h2,
+    .mgmt-section-heading h2 {
+        margin: 0;
+        color: #3d1720;
+        font: 700 20px/1.25 Georgia, serif;
+    }
+
+    .mgmt-readiness p,
+    .mgmt-section-heading p {
+        margin: 5px 0 0;
+        color: #746760;
+        font-size: 13px;
+    }
+
+    .mgmt-progress {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: min(100%, 260px);
+    }
+
+    .mgmt-progress-track {
+        flex: 1;
+        height: 9px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: #eee7df;
+    }
+
+    .mgmt-progress-fill {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: #7b2135;
+    }
+
+    .mgmt-progress strong {
+        white-space: nowrap;
+        color: #5e1024;
+        font-size: 14px;
+    }
+
+    .mgmt-section-heading {
+        margin-bottom: 14px;
+    }
+
+    .mgmt-modules {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    .mgmt-module {
+        display: grid;
+        grid-template-columns: minmax(190px, .8fr) minmax(0, 1.4fr) minmax(160px, .6fr);
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+        padding: 14px 18px;
+    }
+
+    .mgmt-module-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .mgmt-module-step {
+        color: #8a6a4b;
+        font-size: 11px;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+
+    .mgmt-module-icon {
+        display: grid;
+        flex: 0 0 36px;
+        place-items: center;
+        height: 36px;
+        border-radius: 8px;
+        background: #f8eee5;
+        color: #7b2135;
+    }
+
+    .mgmt-module h3 {
+        margin: 0;
+        color: #392522;
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    .mgmt-module p {
+        margin: 0;
+        color: #6e625b;
+        font-size: 13px;
+        line-height: 1.5;
+    }
+
+    .mgmt-module-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    @@media (max-width: 900px) {
+        .mgmt-module { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    }
+
+    .mgmt-module-state {
+        color: #685a51;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .mgmt-module a {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 12px;
+        border-radius: 6px;
+        background: #65162a;
+        color: #fff;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+    .mgmt-module a:hover,
+    .mgmt-module a:focus-visible {
+        background: #45101e;
+        color: #fff;
+    }
+
+    .mgmt-blockers {
+        margin-top: 28px;
+    }
+
+    .mgmt-blocker {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 16px;
+        margin-top: 8px;
+        border: 1px solid #ead9d6;
+        border-radius: 8px;
+        background: #fff9f7;
+    }
+
+    .mgmt-blocker strong { color: #68243a; }
+    .mgmt-blocker p { margin: 3px 0 0; color: #6e625b; font-size: 13px; }
+    .mgmt-blocker a { color: #68243a; font-weight: 700; white-space: nowrap; }
+
+    @@media (max-width: 600px) {
+        .mgmt-heading { align-items: stretch; }
+        .mgmt-property { width: 100%; }
+        .mgmt-readiness { padding: 18px; }
+        .mgmt-progress { width: 100%; }
+        .mgmt-blocker { align-items: flex-start; flex-direction: column; }
+    }
+</style>
+
+<div class="mgmt-page">
+    <header class="mgmt-heading">
+        <div>
+            <p class="mgmt-eyebrow">Management</p>
+            <h1>Management overview</h1>
+            <p class="mgmt-intro">Your hotel setup and management tools in one place.</p>
+        </div>
+        <div class="mgmt-property">
+            <span>@Model.CurrentTenantName</span>
+            <strong>@Model.CurrentPropertyName</strong>
+            <span>@Model.CurrentPropertyCode</span>
+        </div>
+    </header>
+
+    <section class="mgmt-kpis" aria-label="Management summary">
+        <div class="mgmt-kpi"><strong>@Model.AccessiblePropertyCount</strong><span>Hotels you can access</span></div>
+        <div class="mgmt-kpi"><strong>@Model.RoomCount</strong><span>Rooms at this hotel</span></div>
+        <div class="mgmt-kpi"><strong>@Model.EnabledServiceCount</strong><span>Services enabled here</span></div>
+        <div class="mgmt-kpi"><strong>@Model.ActiveStaffCount</strong><span>Users with hotel access</span></div>
+    </section>
+
+    <section class="mgmt-readiness" aria-label="Property setup status">
+        <div>
+            <h2>Setup status</h2>
+            <p>@Model.Readiness.ReadyCount of @Model.Readiness.TotalCount checks complete for @Model.CurrentPropertyName.</p>
+            @if (Model.Readiness.BlockersCount > 0)
+            {
+                <p>@Model.Readiness.BlockersCount item(s) need attention before launch.</p>
+            }
+        </div>
+        <div class="mgmt-progress" role="progressbar" aria-label="Setup complete" aria-valuenow="@readinessPercent" aria-valuemin="0" aria-valuemax="100">
+            <div class="mgmt-progress-track"><span class="mgmt-progress-fill" style="width: @(readinessPercent)%"></span></div>
+            <strong>@readinessPercent%</strong>
+        </div>
+    </section>
+
+    <section aria-label="Management tools">
+        <div class="mgmt-section-heading">
+            <h2>Manage your hotel</h2>
+            <p>Follow these steps in order. Use each area for its own task.</p>
+        </div>
+        <div class="mgmt-modules">
+            @foreach (var item in Model.FlowItems.OrderBy(i => i.Order))
+            {
+                <article class="mgmt-module">
+                    <div class="mgmt-module-header">
+                        <span class="mgmt-module-step">@item.Order.ToString("00")</span>
+                        <span class="mgmt-module-icon"><i class="fa @item.Icon" aria-hidden="true"></i></span>
+                        <h3>@item.Title</h3>
+                    </div>
+                    <p>@item.Description</p>
+                    <div class="mgmt-module-footer">
+                        <span class="mgmt-module-state">@item.StateLabel</span>
+                        @if (item.IsAvailable)
+                        {
+                            <a href="@Url.Action(item.Action, item.Controller, item.RouteValues)" aria-label="Open @item.Title">Open <i class="fa fa-arrow-right" aria-hidden="true"></i></a>
+                        }
+                        else
+                        {
+                            <span class="mgmt-module-state">Restricted</span>
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+    </section>
+
+    @if (Model.Readiness.BlockersCount > 0)
+    {
+        <section class="mgmt-blockers" aria-label="Setup items needing attention">
+            <div class="mgmt-section-heading">
+                <h2>Needs attention</h2>
+                <p>Complete these items in Property Setup.</p>
+            </div>
+            @foreach (var item in Model.Readiness.Items.Where(i => i.IsBlocker))
+            {
+                <div class="mgmt-blocker">
+                    <div><strong>@item.Name</strong><p>@item.Message</p></div>
+                    <a href="@Url.Action("Index", "PropertySetup", new { propertyId = Model.CurrentPropertyId, step = item.ActionStep })">Resolve <i class="fa fa-arrow-right" aria-hidden="true"></i></a>
+                </div>
+            }
+        </section>
+    }
+</div>

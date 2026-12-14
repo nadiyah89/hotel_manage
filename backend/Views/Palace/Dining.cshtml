@@ -1,0 +1,95 @@
+@{
+    Layout = "~/Views/Shared/_PalaceLayout.cshtml";
+    ViewData["Title"] = "Dining Venues — Sharann, Udaipur";
+    ViewData["Description"] = "Discover dining at Sharann, Udaipur: The Verandah Fine Dining, Royal Café & Patisserie, and 24-hour In-Room Dining.";
+}
+
+<main class="sp-page" data-public-site>
+    <section class="sp-hero-cinematic" style="height: 50vh; min-height: 420px;">
+        <div class="sp-hero-cinematic__media">
+            <img src="/uploads/palace/public/sharann-restaurant-interior.png" alt="Sharann dining venue" class="is-active" />
+        </div>
+        <div class="sp-hero-cinematic__overlay"></div>
+        <div class="sp-hero-cinematic__content sp-reveal">
+            <div class="sp-hero-cinematic__badge">
+                <span>Culinary Venues</span> &bull; <span>Configured Dining</span>
+            </div>
+            <h1 class="sp-hero-cinematic__title" style="font-size: clamp(34px, 5vw, 68px);">Dining at Sharann</h1>
+            <p class="sp-hero-cinematic__lead">
+                Authentic flavors, seasonal harvests, and comfortable culinary settings across the property.
+            </p>
+        </div>
+    </section>
+
+    <section class="sp-section" aria-label="Dining Venues">
+        <div style="max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px;">
+            <!-- Venue 1: The Verandah Fine Dining -->
+            <div class="sp-dining-mosaic sp-reveal">
+                <div class="sp-journey-card" style="padding: 0; overflow: hidden;">
+                    <img src="/uploads/palace/public/sharann-dining-atmosphere.png" alt="The Verandah Fine Dining" style="width: 100%; height: 380px; object-fit: cover;" />
+                </div>
+                <div>
+                    <span class="sp-eyebrow">Evening &bull; Awadhi &amp; Indian</span>
+                    <h3 style="font-family: var(--sp-font-serif); font-size: 32px; margin: 8px 0 14px 0;">The Verandah Fine Dining</h3>
+                    <p style="color: var(--sp-text-muted); font-size: 15px; line-height: 1.7; margin-bottom: 20px;">
+                        Open-air courtyard fine dining celebrating Awadhi and royal Indian culinary traditions under the starlit sky.
+                    </p>
+                    <ul style="list-style: none; padding: 0; margin: 0 0 24px 0; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: var(--sp-gold-bronze);">
+                        <li>&bull; Hours: 19:00 &mdash; 23:30</li>
+                        <li>&bull; Dress Code: Formal / Traditional</li>
+                        <li>&bull; Reservation Recommended</li>
+                    </ul>
+                    <div style="display: flex; gap: 12px;">
+                        <a asp-controller="Palace" asp-action="DiningDetail" class="sp-button">
+                            <span>Sample Menu</span>
+                        </a>
+                        <a asp-controller="Palace" asp-action="Contact" class="sp-button-outline">
+                            <span>Table Inquiry</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Venue 2: Royal Café & Patisserie -->
+            <div class="sp-dining-mosaic sp-reveal">
+                <div>
+                    <span class="sp-eyebrow">All-Day &bull; Lounge</span>
+                    <h3 style="font-family: var(--sp-font-serif); font-size: 32px; margin: 8px 0 14px 0;">Royal Café &amp; Patisserie</h3>
+                    <p style="color: var(--sp-text-muted); font-size: 15px; line-height: 1.7; margin-bottom: 20px;">
+                        Artisanal baked delicacies, single-origin coffees, high tea, and light refreshments served in a relaxed lounge atmosphere.
+                    </p>
+                    <ul style="list-style: none; padding: 0; margin: 0 0 24px 0; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: var(--sp-gold-bronze);">
+                        <li>&bull; Hours: 08:00 &mdash; 22:00</li>
+                        <li>&bull; Dress Code: Smart Casual</li>
+                    </ul>
+                    <a asp-controller="Palace" asp-action="Contact" class="sp-button">
+                        <span>Inquire</span>
+                    </a>
+                </div>
+                <div class="sp-journey-card" style="padding: 0; overflow: hidden;">
+                    <img src="/uploads/palace/public/sharann-bar-lounge.png" alt="Royal Café & Patisserie" style="width: 100%; height: 380px; object-fit: cover;" />
+                </div>
+            </div>
+
+            <!-- Venue 3: In-Room Dining -->
+            <div class="sp-dining-mosaic sp-reveal">
+                <div class="sp-journey-card" style="padding: 0; overflow: hidden;">
+                    <img src="/uploads/palace/public/sharann-terrace-breakfast-dining.png" alt="In-Room Dining" style="width: 100%; height: 380px; object-fit: cover;" />
+                </div>
+                <div>
+                    <span class="sp-eyebrow">24-Hour &bull; Private In-Room</span>
+                    <h3 style="font-family: var(--sp-font-serif); font-size: 32px; margin: 8px 0 14px 0;">In-Room Dining</h3>
+                    <p style="color: var(--sp-text-muted); font-size: 15px; line-height: 1.7; margin-bottom: 20px;">
+                        Full breakfast, regional specialties, comfort fare, and late-night offerings served in the comfort of your room or balcony.
+                    </p>
+                    <ul style="list-style: none; padding: 0; margin: 0 0 24px 0; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: var(--sp-gold-bronze);">
+                        <li>&bull; Hours: 24 Hours Daily</li>
+                        <li>&bull; Digital In-Room Ordering Available</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <partial name="_PalaceFooter" />
+</main>

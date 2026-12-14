@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8f4ec"/>
+      <stop offset="1" stop-color="#c8b870"/>
+    </linearGradient>
+    <linearGradient id="whisky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d4890a"/>
+      <stop offset="1" stop-color="#9a5808"/>
+    </linearGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#1a0c04" flood-opacity=".22"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 618 C300 572 680 642 1200 598 L1200 750 L0 750 Z" fill="#1a1002" opacity=".08"/>
+  <!-- crystal whisky glass (rocks glass / old fashioned) -->
+  <!-- glass body -->
+  <path d="M544 286 L554 430 L646 430 L656 286 Z" fill="#e8e8d8" opacity=".2"/>
+  <path d="M548 286 L556 426 L644 426 L652 286 Z" fill="url(#whisky)" opacity=".88"/>
+  <!-- whisky surface with amber glow -->
+  <ellipse cx="600" cy="290" rx="54" ry="12" fill="#e8a010" opacity=".7"/>
+  <ellipse cx="600" cy="286" rx="48" ry="10" fill="#f0b820"/>
+  <!-- ice sphere in glass -->
+  <circle cx="600" cy="356" r="52" fill="#d8f0f8" opacity=".6"/>
+  <circle cx="600" cy="352" r="48" fill="#e8f8fc" opacity=".55"/>
+  <circle cx="600" cy="348" r="42" fill="#f0fcff" opacity=".45"/>
+  <!-- ice reflection -->
+  <ellipse cx="584" cy="336" rx="14" ry="8" fill="#ffffff" opacity=".3" transform="rotate(-20 584 336)"/>
+  <!-- crystal facets on glass -->
+  <path d="M548 310 L656 310" stroke="#ffffff" stroke-width="2" opacity=".15"/>
+  <path d="M548 350 L656 350" stroke="#ffffff" stroke-width="2" opacity=".12"/>
+  <path d="M548 390 L656 390" stroke="#ffffff" stroke-width="1.5" opacity=".1"/>
+  <!-- vertical crystal cut -->
+  <path d="M572 286 L558 426" stroke="#ffffff" stroke-width="2" opacity=".15"/>
+  <path d="M628 286 L642 426" stroke="#ffffff" stroke-width="2" opacity=".15"/>
+  <!-- glass base -->
+  <ellipse cx="600" cy="430" rx="52" ry="12" fill="#c8b870" opacity=".8" filter="url(#shadow)"/>
+  <ellipse cx="600" cy="427" rx="46" ry="9" fill="#d8c880"/>
+  <!-- barrel/bottle beside -->
+  <rect x="426" y="300" width="84" height="130" rx="20" fill="#6a3a10" opacity=".9"/>
+  <rect x="430" y="304" width="76" height="122" rx="16" fill="#7a4a18"/>
+  <!-- barrel rings -->
+  <rect x="424" y="334" width="88" height="8" rx="3" fill="#5a2a08" opacity=".7"/>
+  <rect x="424" y="380" width="88" height="8" rx="3" fill="#5a2a08" opacity=".7"/>
+  <!-- whisky label on barrel -->
+  <rect x="438" y="344" width="60" height="40" rx="4" fill="#f5e8d0" opacity=".85"/>
+  <text x="468" y="360" text-anchor="middle" font-family="Georgia, serif" font-size="10" fill="#5a2808">SINGLE</text>
+  <text x="468" y="372" text-anchor="middle" font-family="Georgia, serif" font-size="10" fill="#5a2808">MALT</text>
+  <text x="600" y="628" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="52" fill="#3a2008">Single Malt Whisky</text>
+  <text x="600" y="680" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#7a5020">BAR &amp; BEVERAGE</text>
+</svg>

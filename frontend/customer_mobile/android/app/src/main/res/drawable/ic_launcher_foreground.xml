@@ -1,0 +1,7 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The transparent 108dp foreground holds a proportional 46dp logo.
+         It remains inside the safe area of circle and rounded-square masks. -->
+    <item>
+        <bitmap android:src="@drawable/brand_launcher" android:gravity="fill" />
+    </item>
+</layer-list>

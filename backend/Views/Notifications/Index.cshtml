@@ -1,0 +1,223 @@
+@model List<Dotnetdashboard.Domain.Realtime.StaffNotification>
+@{
+    ViewData["Title"] = "Notification Center";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+
+    var readIds = ViewBag.ReadNotificationIds as HashSet<int> ?? new HashSet<int>();
+    var selectedDept = (string)ViewBag.SelectedDepartment;
+    var selectedSev = (string)ViewBag.SelectedSeverity;
+    var unreadOnly = (bool)ViewBag.UnreadOnly;
+    var propertyName = (string)ViewBag.CurrentPropertyName;
+    var canManageHotel = Dotnetdashboard.Domain.Security.HotelRoleAccess.CanManageHotel(User);
+    var permittedDepartments = Dotnetdashboard.Domain.Security.HotelRoleAccess.NotificationDepartments(User);
+    var departmentOptions = new[] {
+        (Key: "frontdesk", Label: "Front Desk"), (Key: "housekeeping", Label: "Housekeeping"),
+        (Key: "maintenance", Label: "Maintenance"), (Key: "kitchen", Label: "Kitchen"),
+        (Key: "fnb", Label: "Food & Beverage / In-Room Dining"), (Key: "transport", Label: "Transport"),
+        (Key: "valet", Label: "Valet Parking"), (Key: "laundry", Label: "Laundry"),
+        (Key: "spa", Label: "Spa & Wellness"), (Key: "concierge", Label: "Concierge"),
+        (Key: "accounts", Label: "Accounts"), (Key: "manager", Label: "Management")
+    };
+}
+
+<link rel="stylesheet" href="~/css/sharannos-operations.css" asp-append-version="true" />
+
+<div class="sh-page-header mb-4">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;">
+        <div>
+            <h1 class="sh-page-title" style="margin:0;font-family:var(--sh-font-serif);color:var(--sh-brand-burgundy);font-weight:700;">
+                <i class="fa fa-bell" style="color:var(--sh-brass-500);margin-right:8px;" aria-hidden="true"></i> Notification Center
+            </h1>
+            <p class="sh-page-subtitle" style="margin:4px 0 0 0;color:var(--sh-text-muted);font-size:0.85rem;">
+                Real-time operational alerts, departmental dispatches, and audit alerts for <strong>@propertyName</strong>.
+            </p>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;">
+            <button type="button" class="sh-btn-ghost" id="markAllReadBtn" style="padding:8px 16px;font-size:0.82rem;">
+                <i class="fa fa-check-circle-o" style="color:var(--sh-brass-600);margin-right:6px;" aria-hidden="true"></i> Mark All as Read
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- FILTERS BAR -->
+<div class="card mb-4" style="border:1px solid #e5ded5;border-radius:8px;background:#fcfbf9;box-shadow:0 1px 3px rgba(0,0,0,0.02);">
+    <div class="card-body" style="padding:14px 18px;">
+        <form method="get" asp-action="Index" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+            <div style="display:flex;align-items:center;gap:6px;">
+                <label style="margin:0;font-size:0.8rem;font-weight:600;color:#6b5d52;">Department:</label>
+                <select name="department" class="form-select form-select-sm" onchange="this.form.submit()" style="border-color:#d5ccc0;font-size:0.82rem;min-width:130px;">
+                    <option value="all" selected="@(selectedDept == "all")">@(canManageHotel ? "All Departments" : "My Departments")</option>
+                    @foreach (var option in departmentOptions.Where(d => canManageHotel || permittedDepartments.Contains(d.Key)))
+                    {
+                        <option value="@option.Key" selected="@(selectedDept == option.Key)">@option.Label</option>
+                    }
+                </select>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:6px;">
+                <label style="margin:0;font-size:0.8rem;font-weight:600;color:#6b5d52;">Severity:</label>
+                <select name="severity" class="form-select form-select-sm" onchange="this.form.submit()" style="border-color:#d5ccc0;font-size:0.82rem;min-width:110px;">
+                    <option value="all" selected="@(selectedSev == "all")">All Severities</option>
+                    <option value="Info" selected="@(selectedSev == "Info")">Info</option>
+                    <option value="Success" selected="@(selectedSev == "Success")">Success</option>
+                    <option value="Warning" selected="@(selectedSev == "Warning")">Warning</option>
+                    <option value="Critical" selected="@(selectedSev == "Critical")">Critical</option>
+                </select>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:6px;margin-left:auto;">
+                <label class="form-check-label" style="font-size:0.82rem;color:#4a3f35;cursor:pointer;">
+                    <input type="checkbox" name="unreadOnly" value="true" class="form-check-input" onchange="this.form.submit()" @(unreadOnly ? "checked" : "") style="margin-right:4px;" />
+                    Unread Only
+                </label>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- NOTIFICATION FEED -->
+@if (Model.Count == 0)
+{
+    <div style="background:#fff;border:1px dashed #d5ccc0;border-radius:8px;padding:48px 24px;text-align:center;">
+        <i class="fa fa-bell-slash-o" style="font-size:2.5rem;color:#c0b4a6;margin-bottom:12px;display:block;" aria-hidden="true"></i>
+        <h4 style="font-family:var(--sh-font-serif);color:#6b5d52;font-weight:600;">No Notifications</h4>
+        <p style="color:#9e9083;font-size:0.85rem;margin:0;">There are no operational notifications matching your filter criteria.</p>
+    </div>
+}
+else
+{
+    <div class="notification-list" style="display:flex;flex-direction:column;gap:10px;">
+        @foreach (var n in Model)
+        {
+            var isRead = readIds.Contains(n.Id);
+            var sevColor = n.Severity switch
+            {
+                "Critical" => "#dc2626",
+                "Warning" => "#d97706",
+                "Success" => "#16a34a",
+                _ => "#2563eb"
+            };
+            var sevBg = n.Severity switch
+            {
+                "Critical" => "#fef2f2",
+                "Warning" => "#fffbeb",
+                "Success" => "#f0fdf4",
+                _ => "#eff6ff"
+            };
+            var sevBorder = n.Severity switch
+            {
+                "Critical" => "#fecaca",
+                "Warning" => "#fde68a",
+                "Success" => "#bbf7d0",
+                _ => "#bfdbfe"
+            };
+
+            <div class="notification-card @(isRead ? "notification-read" : "notification-unread")" id="notif-@n.Id"
+                 style="background:@(isRead ? "#ffffff" : "#fdfaf6");border:1px solid @(isRead ? "#e8e1d7" : "#d8cbb8");border-left:4px solid @sevColor;border-radius:6px;padding:14px 18px;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;box-shadow:0 1px 2px rgba(0,0,0,0.02);transition:all 0.15s ease;">
+                <div style="flex:1;">
+                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                        <span style="background:@sevBg;color:@sevColor;border:1px solid @sevBorder;padding:2px 8px;border-radius:4px;font-size:0.7rem;font-weight:700;text-transform:uppercase;">
+                            @n.Severity
+                        </span>
+                        <span style="background:#f3efe9;color:#6b5d52;padding:2px 8px;border-radius:4px;font-size:0.7rem;font-weight:600;text-transform:uppercase;">
+                            @n.Department
+                        </span>
+                        <span style="color:#9e9083;font-size:0.75rem;">
+                            <i class="fa fa-clock-o" aria-hidden="true"></i> @n.CreatedAtUtc.ToString("dd MMM yyyy, HH:mm:ss") UTC
+                        </span>
+                        @if (!isRead)
+                        {
+                            <span class="badge" style="background:var(--sh-brand-burgundy);color:#fff;font-size:0.65rem;">NEW</span>
+                        }
+                    </div>
+
+                    <h5 style="margin:4px 0 6px 0;font-size:0.95rem;font-weight:600;color:#2c241e;">
+                        @n.Title
+                    </h5>
+                    <p style="margin:0;color:#5a4e44;font-size:0.85rem;line-height:1.4;">
+                        @n.Message
+                    </p>
+
+                    @if (!string.IsNullOrWhiteSpace(n.ActionUrl))
+                    {
+                        <div style="margin-top:8px;">
+                            <a href="@n.ActionUrl" class="sh-btn-ghost" style="padding:3px 10px;font-size:0.75rem;text-decoration:none;">
+                                <i class="fa fa-external-link" aria-hidden="true"></i> View Details
+                            </a>
+                        </div>
+                    }
+                </div>
+
+                <div>
+                    @if (!isRead)
+                    {
+                        <button type="button" class="btn btn-sm btn-outline-secondary mark-read-btn" data-id="@n.Id" title="Mark as Read" style="padding:4px 8px;font-size:0.75rem;">
+                            <i class="fa fa-check" aria-hidden="true"></i> Mark Read
+                        </button>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@section Scripts {
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || "";
+
+        // Mark individual read
+        document.querySelectorAll(".mark-read-btn").forEach(btn => {
+            btn.addEventListener("click", function() {
+                const id = this.getAttribute("data-id");
+                const card = document.getElementById("notif-" + id);
+
+                fetch("/Notifications/MarkRead?id=" + id, {
+                    method: "POST",
+                    headers: {
+                        "RequestVerificationToken": token,
+                        "X-Requested-With": "XMLHttpRequest"
+                    }
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        if (card) {
+                            card.style.background = "#ffffff";
+                            card.style.borderColor = "#e8e1d7";
+                            card.querySelector(".badge")?.remove();
+                            btn.remove();
+                        }
+                        if (window.SharannOSRealtime) {
+                            window.SharannOSRealtime.fetchUnreadCount();
+                        }
+                    }
+                })
+                .catch(console.error);
+            });
+        });
+
+        // Mark all read
+        const markAllBtn = document.getElementById("markAllReadBtn");
+        if (markAllBtn) {
+            markAllBtn.addEventListener("click", function() {
+                fetch("/Notifications/MarkAllRead", {
+                    method: "POST",
+                    headers: {
+                        "RequestVerificationToken": token,
+                        "X-Requested-With": "XMLHttpRequest"
+                    }
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        window.location.reload();
+                    }
+                })
+                .catch(console.error);
+            });
+        }
+    });
+</script>
+}

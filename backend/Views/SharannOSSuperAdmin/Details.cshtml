@@ -1,0 +1,303 @@
+@model Dotnetdashboard.ViewModels.Tenancy.TenantDetailsViewModel
+@using Dotnetdashboard.Domain.Tenancy
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = $"{Model.Tenant.Name} — Client Governance";
+    var statusBadge = Model.Tenant.Status switch
+    {
+        TenantStatus.Active => "bg-success text-white",
+        TenantStatus.Suspended => "bg-danger text-white",
+        TenantStatus.Draft => "bg-warning text-dark",
+        _ => "bg-secondary text-white"
+    };
+}
+
+<section class="sh-dashboard-shell">
+    <div class="mb-3">
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary" id="btn-back-directory">
+            <i class="fa fa-arrow-left me-1" aria-hidden="true"></i> Back to Client Directory
+        </a>
+    </div>
+
+    <!-- Client Header -->
+    <div class="sh-page-heading d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="badge @statusBadge fs-6">@Model.Tenant.Status</span>
+                <code class="px-2 py-1 bg-light border rounded fw-bold text-dark">@Model.Tenant.TenantCode</code>
+            </div>
+            <h1 class="h2 mb-1">@Model.Tenant.Name</h1>
+            <p class="text-muted mb-0">
+                Legal Entity: @(string.IsNullOrWhiteSpace(Model.Tenant.LegalName) ? "None specified" : Model.Tenant.LegalName) &bull;
+                Onboarded: @Model.Tenant.CreatedAt.ToString("dd MMM yyyy HH:mm UTC")
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <form asp-action="SetTenantStatus" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="tenantId" value="@Model.Tenant.Id" />
+                <input type="hidden" name="status" value="@(Model.Tenant.Status == TenantStatus.Active ? TenantStatus.Suspended : TenantStatus.Active)" />
+                <input type="hidden" name="returnUrl" value="/SharannOSSuperAdmin/Details/@Model.Tenant.Id" />
+                <button class="btn @(Model.Tenant.Status == TenantStatus.Active ? "btn-outline-danger" : "btn-outline-success")" type="submit" id="btn-details-toggle-status">
+                    @(Model.Tenant.Status == TenantStatus.Active ? "Suspend Client Tenant" : "Activate Client Tenant")
+                </button>
+            </form>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fa fa-check-circle me-1" aria-hidden="true"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fa fa-exclamation-triangle me-1" aria-hidden="true"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Quick Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="sh-panel p-3">
+                <div class="text-muted small text-uppercase fw-semibold">Hotels / Properties</div>
+                <div class="fs-3 fw-bold mt-1 text-primary" id="tenant-prop-count">@Model.Properties.Count</div>
+                <div class="text-muted small mt-1">Multi-property portfolio</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="sh-panel p-3">
+                <div class="text-muted small text-uppercase fw-semibold">Client Administrators</div>
+                <div class="fs-3 fw-bold mt-1 text-success" id="tenant-admin-count">@Model.ClientAdmins.Count</div>
+                <div class="text-muted small mt-1">Authorized group admins</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="sh-panel p-3">
+                <div class="text-muted small text-uppercase fw-semibold">Data Isolation</div>
+                <div class="fs-3 fw-bold mt-1 text-info">Partitioned</div>
+                <div class="text-muted small mt-1">Tenant ID #@Model.Tenant.Id</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Properties Management -->
+    <div class="sh-panel mb-4">
+        <div class="sh-panel-header d-flex justify-content-between align-items-center">
+            <h2 class="h5 mb-0">Hotel Properties (@Model.Properties.Count)</h2>
+            <a href="#panel-add-property" class="btn btn-sm btn-primary">
+                <i class="fa fa-plus me-1" aria-hidden="true"></i> Add Property
+            </a>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle table-hover mb-0" id="tbl-tenant-properties">
+                <thead class="table-light">
+                    <tr>
+                        <th>Property Name</th>
+                        <th>Property Code</th>
+                        <th>Status</th>
+                        <th>Onboarded</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @if (Model.Properties.Count == 0)
+                {
+                    <tr>
+                        <td colspan="5" class="text-center py-4 text-muted">
+                            <em>No properties added yet. Add a hotel property below.</em>
+                        </td>
+                    </tr>
+                }
+                @foreach (var prop in Model.Properties)
+                {
+                    var pBadge = prop.Status switch
+                    {
+                        TenantStatus.Active => "bg-success text-white",
+                        TenantStatus.Suspended => "bg-danger text-white",
+                        TenantStatus.SetupRequired => "bg-warning text-dark",
+                        TenantStatus.Draft => "bg-secondary text-white",
+                        _ => "bg-light text-dark border"
+                    };
+                    <tr>
+                        <td>
+                            <strong>@prop.Name</strong>
+                        </td>
+                        <td>
+                            <code class="px-2 py-1 bg-light border rounded">@prop.PropertyCode</code>
+                        </td>
+                        <td>
+                            <span class="badge @pBadge">@prop.Status</span>
+                        </td>
+                        <td>
+                            <small class="text-muted">@prop.CreatedAt.ToString("dd MMM yyyy")</small>
+                        </td>
+                        <td class="text-end">
+                            <a asp-controller="PropertySetup" asp-action="Index" asp-route-propertyId="@prop.Id" class="btn btn-sm btn-outline-primary me-1" id="btn-prop-wizard-@prop.PropertyCode">
+                                <i class="fa fa-magic me-1"></i> Setup Wizard
+                            </a>
+                            <form asp-action="SetPropertyStatus" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="propertyId" value="@prop.Id" />
+                                <input type="hidden" name="returnUrl" value="/SharannOSSuperAdmin/Details/@Model.Tenant.Id" />
+                                @if (prop.Status == TenantStatus.Active)
+                                {
+                                    <input type="hidden" name="status" value="@TenantStatus.Suspended" />
+                                    <button class="btn btn-sm btn-outline-danger" type="submit" id="btn-prop-suspend-@prop.PropertyCode">Suspend</button>
+                                }
+                                else if (prop.Status == TenantStatus.SetupRequired)
+                                {
+                                    <input type="hidden" name="status" value="@TenantStatus.Active" />
+                                    <button class="btn btn-sm btn-outline-success" type="submit" id="btn-prop-activate-@prop.PropertyCode">Activate Property</button>
+                                }
+                                else
+                                {
+                                    <input type="hidden" name="status" value="@TenantStatus.Active" />
+                                    <button class="btn btn-sm btn-outline-success" type="submit" id="btn-prop-activate-@prop.PropertyCode">Activate</button>
+                                }
+                            </form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Add Property Form -->
+    <div class="sh-panel mb-4" id="panel-add-property">
+        <div class="sh-panel-header">
+            <h2 class="h5 mb-0">Add Property to @Model.Tenant.Name</h2>
+        </div>
+        <div class="p-3">
+            <form asp-action="CreateProperty" method="post" class="row g-3" id="form-create-property">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="tenantId" value="@Model.Tenant.Id" />
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Property Code <span class="text-danger">*</span></label>
+                    <input name="propertyCode" id="input-prop-code" class="form-control" placeholder="e.g. C1-DELHI" required />
+                    <small class="text-muted">Unique property code</small>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label small fw-semibold">Property Name <span class="text-danger">*</span></label>
+                    <input name="name" id="input-prop-name" class="form-control" placeholder="e.g. Royal Grand Delhi" required />
+                    <small class="text-muted">Hotel display name</small>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Initial Status</label>
+                    <select name="status" class="form-select">
+                        <option value="@TenantStatus.SetupRequired" selected>Setup Required</option>
+                        <option value="@TenantStatus.Active">Active</option>
+                        <option value="@TenantStatus.Draft">Draft</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button class="btn btn-primary w-100" type="submit" id="btn-submit-create-property">
+                        <i class="fa fa-plus-circle me-1" aria-hidden="true"></i> Add Property
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Client Administrators Section -->
+    <div class="sh-panel mb-4">
+        <div class="sh-panel-header d-flex justify-content-between align-items-center">
+            <h2 class="h5 mb-0">Client Administrators (@Model.ClientAdmins.Count)</h2>
+            <a href="#panel-create-admin" class="btn btn-sm btn-primary">
+                <i class="fa fa-user-plus me-1" aria-hidden="true"></i> Provision Client Admin
+            </a>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle table-hover mb-0" id="tbl-client-admins">
+                <thead class="table-light">
+                    <tr>
+                        <th>Username</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Assigned Properties</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @if (Model.ClientAdmins.Count == 0)
+                {
+                    <tr>
+                        <td colspan="4" class="text-center py-4 text-muted">
+                            <em>No Client Admin provisioned yet for this tenant. Provision one below.</em>
+                        </td>
+                    </tr>
+                }
+                @foreach (var admin in Model.ClientAdmins)
+                {
+                    var userProps = Model.Memberships.Where(m => m.UserId == admin.Id).ToList();
+                    <tr>
+                        <td><strong>@admin.UserName</strong></td>
+                        <td>@admin.Email</td>
+                        <td><span class="badge bg-primary text-white">ClientAdmin</span></td>
+                        <td>
+                            @if (userProps.Count == 0)
+                            {
+                                <span class="text-muted fst-italic">All Tenant Properties (Default)</span>
+                            }
+                            else
+                            {
+                                foreach (var mem in userProps)
+                                {
+                                    <span class="badge bg-light text-dark border me-1">@mem.Property?.Name</span>
+                                }
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Provision Client Admin Form -->
+    <div class="sh-panel mb-4" id="panel-create-admin">
+        <div class="sh-panel-header">
+            <h2 class="h5 mb-0">Provision New Client Administrator</h2>
+        </div>
+        <div class="p-3">
+            <p class="text-muted small mb-3">
+                Create a new administrative user authoritatively bounded to <strong>@Model.Tenant.Name</strong>. The Client Admin can manage staff and properties across this tenant.
+            </p>
+            <form asp-action="CreateClientAdmin" method="post" class="row g-3" id="form-create-client-admin">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="tenantId" value="@Model.Tenant.Id" />
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Username <span class="text-danger">*</span></label>
+                    <input name="username" id="input-admin-username" class="form-control" placeholder="e.g. clientadminC" required />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Email Address <span class="text-danger">*</span></label>
+                    <input name="email" id="input-admin-email" type="email" class="form-control" placeholder="e.g. clientadminC@qa.local" required />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Temporary Password <span class="text-danger">*</span></label>
+                    <input name="password" id="input-admin-password" type="password" class="form-control" placeholder="Strong password" required />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Assign Properties</label>
+                    <select name="propertyIds" class="form-select" multiple size="2">
+                        @foreach (var p in Model.Properties)
+                        {
+                            <option value="@p.Id" selected>@p.Name</option>
+                        }
+                    </select>
+                    <small class="text-muted">Multi-select allowed (defaults to all)</small>
+                </div>
+                <div class="col-12 text-end">
+                    <button class="btn btn-primary" type="submit" id="btn-submit-create-admin">
+                        <i class="fa fa-user-plus me-1" aria-hidden="true"></i> Provision Client Admin
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>

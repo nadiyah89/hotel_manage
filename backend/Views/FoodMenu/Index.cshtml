@@ -1,0 +1,1400 @@
+@model Dotnetdashboard.Application.Dining.FoodMenuWorkspaceViewModel
+@using Dotnetdashboard.Domain.Dining
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "F&B Menu Management & Outlet Register";
+}
+
+@section Scripts {
+    <script src="~/js/sharannos-menu-admin.js" asp-append-version="true"></script>
+}
+
+<link rel="stylesheet" href="~/css/sharannos-menu-admin.css" asp-append-version="true" />
+@Html.AntiForgeryToken()
+
+<div class="sh-menu-admin-container">
+    <!-- ──────────────────────────────────────────────
+         1. OPERATIONAL MASTHEAD & STATS BAR
+    ────────────────────────────────────────────── -->
+    <header class="sh-menu-masthead">
+        <div class="sh-masthead-top">
+            <div class="sh-menu-title-group">
+                <h1><i class="fa fa-cutlery" style="font-size:1.35rem;"></i> F&amp;B Management</h1>
+                <p class="sh-menu-subtitle">SharannOS Luxury Palace &amp; Resorts &mdash; Multi-Outlet Dining Venues, Culinary Menus &amp; Master Catalog</p>
+            </div>
+            <div class="sh-masthead-actions">
+                @if (Model.CanManageVenues)
+                {
+                    <button type="button" class="sh-btn-ghost btn-new-venue-top" data-toggle="modal" data-target="#shVenueModal"
+                            style="padding:8px 16px;font-size:0.85rem;border-radius:6px;display:flex;align-items:center;gap:6px;">
+                        <i class="fa fa-plus"></i> New Dining Outlet
+                    </button>
+                }
+                @if (Model.CanEditItems)
+                {
+                    <button type="button" class="sh-btn-primary btn-add-dish" 
+                            data-venue-id="@Model.SelectedVenueId" 
+                            data-menu-id="@Model.SelectedMenuId"
+                            data-category-id="@(Model.Categories.FirstOrDefault()?.Category.Id)"
+                            style="padding:8px 18px;font-size:0.85rem;border-radius:6px;display:flex;align-items:center;gap:6px;">
+                        <i class="fa fa-plus"></i> Add New Dish
+                    </button>
+                }
+            </div>
+        </div>
+
+        <div class="sh-kpi-grid">
+            <div class="sh-kpi-card">
+                <div class="sh-kpi-icon"><i class="fa fa-building-o"></i></div>
+                <div class="sh-kpi-info">
+                    <span class="sh-kpi-value">@(Model.ActiveVenuesCount > 0 ? Model.ActiveVenuesCount : Model.Venues.Count)</span>
+                    <span class="sh-kpi-label">Active Outlets</span>
+                </div>
+            </div>
+            <div class="sh-kpi-card">
+                <div class="sh-kpi-icon"><i class="fa fa-book"></i></div>
+                <div class="sh-kpi-info">
+                    <span class="sh-kpi-value">@(Model.ActiveMenusCount > 0 ? Model.ActiveMenusCount : Model.Menus.Count)</span>
+                    <span class="sh-kpi-label">Configured Menus</span>
+                </div>
+            </div>
+            <div class="sh-kpi-card highlight">
+                <div class="sh-kpi-icon"><i class="fa fa-cutlery"></i></div>
+                <div class="sh-kpi-info">
+                    <span class="sh-kpi-value">@Model.TotalDishes</span>
+                    <span class="sh-kpi-label">Total Catalog Dishes</span>
+                </div>
+            </div>
+            <div class="sh-kpi-card veg">
+                <div class="sh-kpi-icon"><span class="sh-food-indicator veg"></span></div>
+                <div class="sh-kpi-info">
+                    <span class="sh-kpi-value">@Model.VegCount</span>
+                    <span class="sh-kpi-label">Pure Vegetarian</span>
+                </div>
+            </div>
+            <div class="sh-kpi-card soldout">
+                <div class="sh-kpi-icon"><i class="fa fa-ban"></i></div>
+                <div class="sh-kpi-info">
+                    <span class="sh-kpi-value">@Model.SoldOutCount</span>
+                    <span class="sh-kpi-label">86'd / Sold Out</span>
+                </div>
+            </div>
+            <div class="sh-kpi-card">
+                <div class="sh-kpi-icon"><i class="fa fa-camera"></i></div>
+                <div class="sh-kpi-info">
+                    <span class="sh-kpi-value">@Model.RealDishPhotographsCount / @Model.ActiveDishesCount</span>
+                    <span class="sh-kpi-label">Real Dish Photos</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ──────────────────────────────────────────────
+         2. MAIN 3-PANEL LAYOUT
+    ────────────────────────────────────────────── -->
+    <div class="sh-menu-main-layout">
+        
+        <!-- PANEL 1: VENUE & MENU NAVIGATOR (LEFT) -->
+        <aside class="sh-menu-nav-panel" aria-label="Dining Venues & Menus Navigation">
+            <div class="sh-nav-panel-header">
+                <h3><i class="fa fa-building-o"></i> Dining Outlets</h3>
+                @if (Model.CanManageVenues)
+                {
+                    <button type="button" class="sh-btn-ghost btn-add-outlet-nav" data-toggle="modal" data-target="#shVenueModal" 
+                            style="color:#FAF8F5;border-color:rgba(255,255,255,0.3);padding:3px 8px;font-size:0.75rem;" 
+                            title="Add New Dining Venue">
+                        <i class="fa fa-plus"></i> Venue
+                    </button>
+                }
+            </div>
+
+            <ul class="sh-venue-list">
+                @if (Model.Venues.Any())
+                {
+                    foreach (var vvm in Model.Venues)
+                    {
+                        var isVenueSelected = Model.SelectedVenueId == vvm.Venue.Id;
+                        var venueImg = string.IsNullOrWhiteSpace(vvm.Venue.ImagePath) ? "/uploads/brand/venue-placeholder.svg" : vvm.Venue.ImagePath;
+                        <li class="sh-venue-item @(isVenueSelected ? "active" : "")">
+                            <a href="?venueId=@vvm.Venue.Id" class="sh-venue-card-link">
+                                <div class="sh-venue-thumb-wrap">
+                                    <img src="@venueImg" alt="@vvm.Venue.Name" class="sh-venue-thumb" loading="lazy" />
+                                </div>
+                                <div class="sh-venue-card-meta">
+                                    <div class="sh-venue-header-line">
+                                        <h4 class="sh-venue-name">@vvm.Venue.Name</h4>
+                                        <span class="sh-venue-code-badge">@vvm.Venue.Code</span>
+                                    </div>
+                                    <div class="sh-venue-submeta">
+                                        <span><i class="fa fa-cutlery"></i> @vvm.Venue.Cuisine</span>
+                                        <span>&bull;</span>
+                                        <span><i class="fa fa-clock-o"></i> @vvm.Venue.OpeningHoursDisplay</span>
+                                    </div>
+                                    <div class="sh-venue-status-line">
+                                        @if (vvm.Venue.IsActive)
+                                        {
+                                            <span class="sh-outlet-pill open"><i class="fa fa-circle"></i> Active</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="sh-outlet-pill closed">Closed</span>
+                                        }
+                                        <span class="sh-menu-count-badge">@vvm.MenusCount menus</span>
+                                    </div>
+                                </div>
+                            </a>
+
+                            <!-- Menus under this venue -->
+                            @if (isVenueSelected && Model.Menus.Any())
+                            {
+                                <div class="sh-venue-menus-wrapper">
+                                    <div class="sh-venue-menus-title">Configured Menus</div>
+                                    <ul class="sh-menu-sublist">
+                                        @foreach (var m in Model.Menus)
+                                        {
+                                            var isMenuSelected = Model.SelectedMenuId == m.Id;
+                                            <li class="sh-menu-subitem @(isMenuSelected ? "active" : "")">
+                                                <a href="?venueId=@vvm.Venue.Id&menuId=@m.Id">
+                                                    <span><i class="fa fa-book" style="margin-right:6px;"></i> @m.Name</span>
+                                                    <span class="sh-meal-period-tag">@m.MealPeriod</span>
+                                                </a>
+                                            </li>
+                                        }
+                                    </ul>
+                                </div>
+                            }
+                        </li>
+                    }
+                }
+                else
+                {
+                    <li style="padding:16px;text-align:center;color:var(--sh-text-muted);font-size:0.82rem;">
+                        No dining venues configured.
+                    </li>
+                }
+            </ul>
+
+            <!-- Quick Action footer inside navigator -->
+            @if (Model.CanManageMenus && Model.SelectedVenueId.HasValue)
+            {
+                <div class="sh-nav-panel-footer">
+                    <button type="button" class="sh-btn-ghost" data-toggle="modal" data-target="#shMenuModal">
+                        <i class="fa fa-plus"></i> Add Menu
+                    </button>
+                    <button type="button" class="sh-btn-ghost" data-toggle="modal" data-target="#shCategoryModal">
+                        <i class="fa fa-folder-plus"></i> Add Category
+                    </button>
+                </div>
+            }
+        </aside>
+
+        <!-- PANEL 2: CATEGORY & DISH WORKSPACE (CENTER) -->
+        <main class="sh-menu-workspace-panel" aria-label="Menu Items Workspace">
+            
+            <!-- Venue & Menu Hero Card -->
+            @if (Model.SelectedVenue != null)
+            {
+                <section class="sh-venue-hero-card">
+                    <div class="sh-venue-hero-title">
+                        <div>
+                            <h2>@Model.SelectedVenue.Name <span class="sh-venue-code-badge">@Model.SelectedVenue.Code</span></h2>
+                            <div class="sh-venue-quick-details">
+                                <span><i class="fa fa-tag"></i> @Model.SelectedVenue.VenueType</span>
+                                <span>|</span>
+                                <span><i class="fa fa-globe"></i> @Model.SelectedVenue.Cuisine</span>
+                                <span>|</span>
+                                <span><i class="fa fa-clock-o"></i> @Model.SelectedVenue.OpeningHoursDisplay</span>
+                                @if (!string.IsNullOrWhiteSpace(Model.SelectedVenue.DressCode))
+                                {
+                                    <span>|</span>
+                                    <span><i class="fa fa-user"></i> @Model.SelectedVenue.DressCode</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(Model.SelectedVenue.Extension))
+                                {
+                                    <span>|</span>
+                                    <span><i class="fa fa-phone"></i> Ext. @Model.SelectedVenue.Extension</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        @if (!string.IsNullOrWhiteSpace(Model.SelectedVenueGuestMenuUrl))
+                        {
+                            <a href="@Model.SelectedVenueGuestMenuUrl" target="_blank" class="sh-btn-ghost sh-fnb-action-link">
+                                <i class="fa fa-eye"></i> Preview Guest Menu
+                            </a>
+                            <a href="@Model.SelectedVenueQrUrl" target="_blank" class="sh-btn-ghost sh-fnb-action-link">
+                                <i class="fa fa-qrcode"></i> Venue QR
+                            </a>
+                            <a href="@Model.SelectedVenueQrUrl" target="_blank" class="sh-btn-ghost sh-fnb-action-link" onclick="setTimeout(() => window.print(), 250);">
+                                <i class="fa fa-print"></i> Print QR
+                            </a>
+                        }
+                        <button type="button" class="sh-btn-ghost" data-toggle="modal" data-target="#shScheduleModal" 
+                                style="font-size:0.78rem;padding:6px 12px;display:inline-flex;align-items:center;gap:6px;"
+                                title="View & Edit Operating Schedule">
+                            <i class="fa fa-calendar"></i> Operating Schedule
+                        </button>
+                        @if (Model.CanManageVenues)
+                        {
+                            <button type="button" class="sh-btn-ghost btn-edit-venue" 
+                                    data-venue-id="@Model.SelectedVenue.Id"
+                                    style="font-size:0.78rem;padding:6px 12px;display:inline-flex;align-items:center;gap:6px;">
+                                <i class="fa fa-pencil"></i> Edit Outlet
+                            </button>
+                        }
+                    </div>
+                </section>
+
+                <section class="sh-fnb-context-panel" aria-label="Venue QR and media readiness">
+                    <div class="sh-fnb-media-ledger">
+                        <strong>Media QA</strong>
+                        <span>Total active dishes: @Model.ActiveDishesCount</span>
+                        <span>Real dish photographs: @Model.RealDishPhotographsCount</span>
+                        <span>Property-owned photographs: @Model.PropertyOwnedPhotographsCount</span>
+                        <span>Fallback images: @Model.FallbackImagesCount</span>
+                        <span>Missing photographs: @Model.MissingPhotographsCount</span>
+                        <span>Venues with cover image: @Model.VenuesWithCoverImageCount</span>
+                        <span>Venues missing cover image: @Model.VenuesMissingCoverImageCount</span>
+                    </div>
+                    <div class="sh-fnb-table-actions">
+                        <strong>Tables</strong>
+                        @if (Model.SelectedVenueTables.Any())
+                        {
+                            @foreach (var table in Model.SelectedVenueTables)
+                            {
+                                <div class="sh-fnb-table-row">
+                                    <span>@table.DisplayName <small>Key v@(table.QrKeyVersion)</small></span>
+                                    <div>
+                                        <a href="@table.AccessUrl" target="_blank">QR</a>
+                                        <a href="@table.AccessUrl" target="_blank">Preview</a>
+                                        <a href="@table.AccessUrl" target="_blank" onclick="setTimeout(() => window.print(), 250);">Print</a>
+                                        <span title="Use QR Directory to rotate table keys">Rotate via QR Directory</span>
+                                    </div>
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <p>No active dining tables configured for this venue.</p>
+                        }
+                    </div>
+                </section>
+            }
+
+            <!-- Filter & Search Toolbar -->
+            <section class="sh-menu-toolbar">
+                <div class="sh-taxonomy-tabs" aria-label="Top level menu taxonomy">
+                    <a href="?venueId=@Model.SelectedVenueId&menuId=@Model.SelectedMenuId&section=Food" class="@(Model.SectionFilter == "Food" ? "active" : "")">Food</a>
+                    <a href="?venueId=@Model.SelectedVenueId&menuId=@Model.SelectedMenuId&section=Beverages" class="@(Model.SectionFilter == "Beverages" ? "active" : "")">Beverages</a>
+                    <a href="?venueId=@Model.SelectedVenueId&menuId=@Model.SelectedMenuId&section=Alcoholic" class="@(Model.SectionFilter == "Alcoholic" ? "active" : "")">Alcoholic / Hard Drinks</a>
+                    <a href="?venueId=@Model.SelectedVenueId&menuId=@Model.SelectedMenuId&section=Desserts" class="@(Model.SectionFilter == "Desserts" ? "active" : "")">Desserts</a>
+                </div>
+
+                <div class="sh-toolbar-search-box">
+                    <i class="fa fa-search"></i>
+                    <input type="text" id="shWorkspaceSearch" placeholder="Search dish, beverage, cuisine or category..." value="@Model.SearchQuery" />
+                </div>
+
+                <div class="sh-toolbar-filters">
+                    <select id="shFilterMealPeriod" class="sh-filter-select sh-workspace-filter" aria-label="Filter by Meal Period">
+                        <option value="all" selected="@(string.IsNullOrEmpty(Model.MealPeriodFilter) || Model.MealPeriodFilter == "all")">All Meal Periods</option>
+                        @foreach (var mp in new[] { "Breakfast", "All-Day Dining", "Lunch", "Dinner", "Late Night", "In-Room Dining", "Kids Menu", "Beverages", "Desserts", "Alcoholic" })
+                        {
+                            <option value="@mp" selected="@(Model.MealPeriodFilter == mp)">@mp</option>
+                        }
+                    </select>
+
+                    <select id="shFilterCuisine" class="sh-filter-select sh-workspace-filter" aria-label="Filter by Cuisine">
+                        <option value="all" selected="@(string.IsNullOrEmpty(Model.CuisineFilter) || Model.CuisineFilter == "all")">All Cuisines</option>
+                        @foreach (var c in new[] { "North Indian", "South Indian", "Rajasthani", "Gujarati", "Punjabi", "Mughlai", "Bengali", "Coastal Indian", "Street Food / Chaat", "Continental", "Italian", "Mediterranean", "Asian", "Chinese", "Thai", "Japanese", "Middle Eastern", "Beverage", "Dessert" })
+                        {
+                            <option value="@c" selected="@(Model.CuisineFilter == c)">@c</option>
+                        }
+                    </select>
+
+                    <select id="shFilterCourse" class="sh-filter-select sh-workspace-filter" aria-label="Filter by Course">
+                        <option value="all" selected="@(string.IsNullOrEmpty(Model.CourseFilter) || Model.CourseFilter == "all")">All Courses</option>
+                        @foreach (var c in new[] { "Soups", "Salads", "Starters", "Kebabs & Tandoor", "Main Course", "Curries", "Dal", "Rice & Biryani", "Indian Breads", "Pasta", "Pizza", "Sandwiches & Burgers", "Noodles", "Breakfast", "Snacks", "Accompaniments", "Desserts", "Indian Mithai", "Ice Cream", "Mocktails", "Soft Drinks", "Tea", "Coffee", "Wine", "Whisky", "Cocktails" })
+                        {
+                            <option value="@c" selected="@(Model.CourseFilter == c)">@c</option>
+                        }
+                    </select>
+
+                    <!-- Food Type filter -->
+                    <select id="shFilterType" class="sh-filter-select sh-workspace-filter" aria-label="Filter by Base Food Type">
+                        <option value="all" selected="@(string.IsNullOrEmpty(Model.TypeFilter) || Model.TypeFilter == "all")">All Food Types</option>
+                        <option value="Vegetarian" selected="@(Model.TypeFilter == "Vegetarian")">Pure Vegetarian</option>
+                        <option value="NonVegetarian" selected="@(Model.TypeFilter == "NonVegetarian")">Non-Vegetarian</option>
+                        <option value="ContainsEgg" selected="@(Model.TypeFilter == "ContainsEgg")">Contains Egg</option>
+                    </select>
+
+                    <!-- Dietary Flags filter -->
+                    <select id="shFilterDietary" class="sh-filter-select sh-workspace-filter" aria-label="Filter by Dietary Attributes">
+                        <option value="all" selected="@(string.IsNullOrEmpty(Model.DietaryFilter) || Model.DietaryFilter == "all")">All Diets</option>
+                        <option value="Vegan" selected="@(Model.DietaryFilter == "Vegan")">Vegan</option>
+                        <option value="Jain" selected="@(Model.DietaryFilter == "Jain")">Jain Friendly</option>
+                        <option value="GlutenFree" selected="@(Model.DietaryFilter == "GlutenFree")">Gluten-Free</option>
+                        <option value="DairyFree" selected="@(Model.DietaryFilter == "DairyFree")">Dairy-Free</option>
+                        <option value="ChefSignature" selected="@(Model.DietaryFilter == "ChefSignature")">Chef Signature</option>
+                        <option value="KidsMenu" selected="@(Model.DietaryFilter == "KidsMenu")">Kids Menu</option>
+                    </select>
+
+                    <!-- Operational Status filter -->
+                    <select id="shFilterStatus" class="sh-filter-select sh-workspace-filter" aria-label="Filter by Status">
+                        <option value="all" selected="@(string.IsNullOrEmpty(Model.StatusFilter) || Model.StatusFilter == "all")">Active Catalog</option>
+                        <option value="available" selected="@(Model.StatusFilter == "available")">Available Now</option>
+                        <option value="soldout" selected="@(Model.StatusFilter == "soldout")">Sold Out (86'd)</option>
+                        <option value="featured" selected="@(Model.StatusFilter == "featured")">Featured</option>
+                        <option value="archived" selected="@(Model.StatusFilter == "archived")">Archived Only</option>
+                    </select>
+
+                    <a href="?venueId=@Model.SelectedVenueId&menuId=@Model.SelectedMenuId" class="sh-clear-filter-link">
+                        <i class="fa fa-times"></i> Clear All Filters
+                    </a>
+                    <span class="sh-result-count"><span class="sh-nums">@Model.ResultCount</span> results</span>
+
+                    <!-- View Switcher -->
+                    <div style="display:flex;border:1px solid var(--sh-border-light, rgba(94,76,55,0.2));border-radius:6px;overflow:hidden;">
+                        <a href="?venueId=@Model.SelectedVenueId&menuId=@Model.SelectedMenuId&viewMode=cards" 
+                           class="sh-reorder-btn @(Model.ViewMode == "cards" ? "active" : "")" 
+                           style="border:none;border-radius:0;@(Model.ViewMode == "cards" ? "background:var(--sh-brand-burgundy,#590817);color:#FFFFFF;" : "")"
+                           title="Card Grid View">
+                            <i class="fa fa-th-large"></i>
+                        </a>
+                        <a href="?venueId=@Model.SelectedVenueId&menuId=@Model.SelectedMenuId&viewMode=table" 
+                           class="sh-reorder-btn @(Model.ViewMode == "table" ? "active" : "")" 
+                           style="border:none;border-radius:0;@(Model.ViewMode == "table" ? "background:var(--sh-brand-burgundy,#590817);color:#FFFFFF;" : "")"
+                           title="Compact Table View">
+                            <i class="fa fa-list"></i>
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Categories and Dishes -->
+            @if (Model.Categories.Any())
+            {
+                var catIndex = 0;
+                var totalCats = Model.Categories.Count;
+
+                foreach (var cvm in Model.Categories)
+                {
+                    <section class="sh-category-section" data-menu-id="@cvm.Category.MenuId" data-category-id="@cvm.Category.Id">
+                        <div class="sh-category-header">
+                            <div class="sh-category-title-wrap">
+                                <h3>@cvm.Category.Name</h3>
+                                <span class="sh-category-badge">@cvm.Dishes.Count dishes</span>
+                                @if (!string.IsNullOrWhiteSpace(cvm.Category.Description))
+                                {
+                                    <span style="font-size:0.78rem;color:var(--sh-text-muted);">&mdash; @cvm.Category.Description</span>
+                                }
+                            </div>
+
+                            <div class="sh-category-actions">
+                                @if (Model.CanManageMenus)
+                                {
+                                    <!-- Keyboard accessible Move Up / Move Down -->
+                                    <button type="button" class="sh-reorder-btn btn-reorder-category" 
+                                            data-menu-id="@cvm.Category.MenuId" 
+                                            data-category-id="@cvm.Category.Id" 
+                                            data-direction="up" 
+                                            @(catIndex == 0 ? "disabled" : "") 
+                                            title="Move Category Up" aria-label="Move Category Up">
+                                        <i class="fa fa-chevron-up"></i>
+                                    </button>
+                                    <button type="button" class="sh-reorder-btn btn-reorder-category" 
+                                            data-menu-id="@cvm.Category.MenuId" 
+                                            data-category-id="@cvm.Category.Id" 
+                                            data-direction="down" 
+                                            @(catIndex == totalCats - 1 ? "disabled" : "") 
+                                            title="Move Category Down" aria-label="Move Category Down">
+                                        <i class="fa fa-chevron-down"></i>
+                                    </button>
+                                }
+
+                                @if (Model.CanEditItems)
+                                {
+                                    <button type="button" class="sh-btn-ghost btn-add-dish" 
+                                            data-venue-id="@Model.SelectedVenueId" 
+                                            data-menu-id="@cvm.Category.MenuId" 
+                                            data-category-id="@cvm.Category.Id"
+                                            style="padding:4px 10px;font-size:0.78rem;display:inline-flex;align-items:center;gap:4px;">
+                                        <i class="fa fa-plus"></i> Add Dish
+                                    </button>
+                                }
+                            </div>
+                        </div>
+
+                        <!-- Dishes Container -->
+                        @if (cvm.Dishes.Any())
+                        {
+                            if (Model.ViewMode == "table")
+                            {
+                                <!-- Compact Table Mode -->
+                                <div class="sh-table-wrap">
+                                    <table class="sh-ops-table">
+                                        <thead>
+                                            <tr>
+                                                <th style="width:36px;">Type</th>
+                                                <th>Dish Name &amp; Details</th>
+                                                <th class="numeric">Price</th>
+                                                <th>Kitchen Station</th>
+                                                <th>Dietary / Allergens</th>
+                                                <th>Status</th>
+                                                <th style="text-align:right;">Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var dish in cvm.Dishes)
+                                            {
+                                                var indicatorClass = dish.BaseFoodType == BaseFoodType.Vegetarian ? "veg" : (dish.BaseFoodType == BaseFoodType.NonVegetarian ? "nonveg" : "egg");
+                                                var indicatorTitle = dish.BaseFoodType.ToString();
+                                                <tr>
+                                                    <td>
+                                                        <span class="sh-food-indicator @indicatorClass" title="@indicatorTitle" aria-label="@indicatorTitle"></span>
+                                                    </td>
+                                                    <td>
+                                                        <strong style="font-family:var(--sh-font-serif);color:var(--sh-text-primary);">@dish.Name</strong>
+                                                        @if (dish.IsChefSignature)
+                                                        {
+                                                            <span class="sh-dish-tag tag-gold" style="margin-left:4px;"><i class="fa fa-star"></i> Signature</span>
+                                                        }
+                                                        @if (!string.IsNullOrWhiteSpace(dish.ServingSize))
+                                                        {
+                                                            <small class="text-muted" style="margin-left:4px;">(@dish.ServingSize)</small>
+                                                        }
+                                                        @if (!string.IsNullOrWhiteSpace(dish.Description))
+                                                        {
+                                                            <div style="font-size:0.75rem;color:var(--sh-text-muted);margin-top:2px;">@dish.Description</div>
+                                                        }
+                                                    </td>
+                                                    <td class="numeric" style="font-weight:700;color:var(--sh-brand-burgundy);">
+                                                        &#8377;@dish.Price.ToString("N2")
+                                                    </td>
+                                                    <td>
+                                                        <span class="sh-dish-tag">@dish.KitchenStation</span>
+                                                    </td>
+                                                    <td>
+                                                        @if (dish.DietaryFlags != DietaryFlags.None)
+                                                        {
+                                                            <span class="sh-dish-tag">@dish.DietaryFlags</span>
+                                                        }
+                                                        @if (dish.AllergenFlags != AllergenFlags.None)
+                                                        {
+                                                            <span class="sh-dish-tag tag-allergen" title="Declared Allergens: @dish.AllergenFlags">
+                                                                <i class="fa fa-exclamation-triangle"></i> Allergens
+                                                            </span>
+                                                        }
+                                                    </td>
+                                                    <td>
+                                                        @if (dish.IsArchived)
+                                                        {
+                                                            <span class="sh-badge sh-badge-cancelled">Archived</span>
+                                                        }
+                                                        else if (dish.IsSoldOut)
+                                                        {
+                                                            <span class="sh-badge" style="background:#FEE2E2;color:#DC2626;border:1px solid rgba(220,38,38,0.25);">
+                                                                <i class="fa fa-ban"></i> 86'd
+                                                            </span>
+                                                        }
+                                                        else if (dish.IsAvailable)
+                                                        {
+                                                            <span class="sh-badge sh-badge-confirmed">Available</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="sh-badge sh-badge-pending">Unpublished</span>
+                                                        }
+                                                    </td>
+                                                    <td style="text-align:right;">
+                                                        <div style="display:inline-flex;gap:4px;">
+                                                            @if (Model.CanToggle86 && !dish.IsArchived)
+                                                            {
+                                                                <button type="button" class="sh-btn-ghost btn-toggle-86" data-dish-id="@dish.Id" 
+                                                                        style="padding:4px 8px;font-size:0.75rem;@(dish.IsSoldOut ? "color:#15803D;" : "color:#DC2626;")"
+                                                                        title="@(dish.IsSoldOut ? "Mark In-Stock" : "86 / Sold Out")">
+                                                                    <i class="fa @(dish.IsSoldOut ? "fa-check" : "fa-ban")"></i> @(dish.IsSoldOut ? "Restore" : "86")
+                                                                </button>
+                                                            }
+                                                            @if (Model.CanEditPrices)
+                                                            {
+                                                                <button type="button" class="sh-btn-ghost btn-quick-price" data-dish-id="@dish.Id" data-current-price="@dish.Price"
+                                                                        style="padding:4px 8px;font-size:0.75rem;" title="Quick Price Update">
+                                                                    <i class="fa fa-inr"></i>
+                                                                </button>
+                                                            }
+                                                            @if (Model.CanEditItems)
+                                                            {
+                                                                <button type="button" class="sh-btn-ghost btn-edit-dish" data-dish-id="@dish.Id" 
+                                                                        style="padding:4px 8px;font-size:0.75rem;" title="Edit Dish Details">
+                                                                    <i class="fa fa-pencil"></i> Edit
+                                                                </button>
+                                                                <button type="button" class="sh-btn-ghost btn-toggle-archive" data-dish-id="@dish.Id"
+                                                                        style="padding:4px 6px;font-size:0.75rem;color:var(--sh-text-muted);"
+                                                                        title="@(dish.IsArchived ? "Restore to Menu" : "Archive Dish")">
+                                                                    <i class="fa @(dish.IsArchived ? "fa-history" : "fa-archive")"></i>
+                                                                </button>
+                                                            }
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            else
+                            {
+                                <!-- Card Grid Mode -->
+                                <div class="sh-dishes-grid">
+                                    @foreach (var dish in cvm.Dishes)
+                                    {
+                                        var indicatorClass = dish.BaseFoodType == BaseFoodType.Vegetarian ? "veg" : (dish.BaseFoodType == BaseFoodType.NonVegetarian ? "nonveg" : "egg");
+                                        var indicatorTitle = dish.BaseFoodType.ToString();
+                                        var dishImg = string.IsNullOrWhiteSpace(dish.ImagePath) ? "/uploads/brand/dish-placeholder.svg" : dish.ImagePath;
+                                        var usesFallbackPhoto = string.IsNullOrWhiteSpace(dish.ImagePath)
+                                            || dish.ImagePath.Contains("/fallbacks/", StringComparison.OrdinalIgnoreCase)
+                                            || dish.ImagePath.EndsWith(".svg", StringComparison.OrdinalIgnoreCase);
+
+                                        <article class="sh-dish-card @(dish.IsSoldOut ? "is-soldout" : "") @(dish.IsArchived ? "is-archived" : "")" data-dish-id="@dish.Id">
+                                            <div class="sh-dish-photo-header">
+                                                <img src="@dishImg" alt="@dish.Name" loading="lazy" class="sh-dish-cover-img" onerror="this.onerror=null;this.src='/uploads/brand/dish-placeholder.svg';" />
+                                                <div class="sh-dish-photo-badges">
+                                                    <span class="sh-food-indicator @indicatorClass" title="@indicatorTitle" aria-label="@indicatorTitle"></span>
+                                                    <span class="sh-photo-code-badge">#@dish.Id.ToString("D3")</span>
+                                                    @if (usesFallbackPhoto)
+                                                    {
+                                                        <span class="sh-photo-required-badge">Photo required</span>
+                                                    }
+                                                </div>
+                                                <button type="button" class="sh-dish-favorite-btn @(dish.IsChefSignature ? "active" : "")" title="@(dish.IsChefSignature ? "Chef Signature" : "Favorite")">
+                                                    <i class="fa @(dish.IsChefSignature ? "fa-star" : "fa-heart-o")"></i>
+                                                </button>
+                                                @if (dish.IsSoldOut)
+                                                {
+                                                    <div class="sh-dish-overlay soldout-overlay">
+                                                        <span><i class="fa fa-ban"></i> 86'd / Sold Out</span>
+                                                    </div>
+                                                }
+                                                else if (dish.IsArchived)
+                                                {
+                                                    <div class="sh-dish-overlay archived-overlay">
+                                                        <span><i class="fa fa-archive"></i> Archived</span>
+                                                    </div>
+                                                }
+                                            </div>
+
+                                            <div class="sh-dish-card-body">
+                                                <div class="sh-dish-title-row">
+                                                    <h4 class="sh-dish-name" title="@dish.Name">@dish.Name</h4>
+                                                    <span class="sh-dish-price">&#8377;@dish.Price.ToString("N2")</span>
+                                                </div>
+                                                @if (!string.IsNullOrWhiteSpace(dish.Description))
+                                                {
+                                                    <p class="sh-dish-desc" title="@dish.Description">@dish.Description</p>
+                                                }
+                                                else
+                                                {
+                                                    <p class="sh-dish-desc placeholder-desc">Luxury palace culinary preparation with artisanal seasoning.</p>
+                                                }
+                                                <div class="sh-dish-meta-row">
+                                                    <span class="sh-dish-meta-item"><i class="fa fa-clock-o"></i> @dish.PrepMinutes min</span>
+                                                    @if ((int)dish.SpiceLevel > 0)
+                                                    {
+                                                        <span class="sh-dish-meta-item sh-spice-level" title="Spice Level @((int)dish.SpiceLevel)/3">
+                                                            @for (var s = 0; s < (int)dish.SpiceLevel; s++) { <i class="fa fa-fire text-danger"></i> }
+                                                        </span>
+                                                    }
+                                                    @if (!string.IsNullOrWhiteSpace(dish.ServingSize))
+                                                    {
+                                                        <span class="sh-dish-meta-item"><i class="fa fa-cutlery"></i> @dish.ServingSize</span>
+                                                    }
+                                                    <span class="sh-dish-station-badge">@dish.KitchenStation</span>
+                                                </div>
+                                                <div class="sh-dish-taxonomy-line">
+                                                    <span>@dish.Category</span>
+                                                    <span>&bull;</span>
+                                                    <span>@cvm.Category.Name</span>
+                                                    <span>&bull;</span>
+                                                    <span>@dish.MealPeriod</span>
+                                                </div>
+                                                <div class="sh-dish-tags-row">
+                                                    @if (dish.BaseFoodType == BaseFoodType.Vegetarian)
+                                                    {
+                                                        <span class="sh-dish-tag tag-veg">Pure Vegetarian</span>
+                                                    }
+                                                    @if (dish.BaseFoodType == BaseFoodType.NonVegetarian)
+                                                    {
+                                                        <span class="sh-dish-tag tag-nonveg">Non-Vegetarian</span>
+                                                    }
+                                                    @if (dish.BaseFoodType == BaseFoodType.ContainsEgg)
+                                                    {
+                                                        <span class="sh-dish-tag tag-egg">Egg</span>
+                                                    }
+                                                    @if (dish.IsChefSignature)
+                                                    {
+                                                        <span class="sh-dish-tag tag-signature"><i class="fa fa-star"></i> Signature</span>
+                                                    }
+                                                    @if (dish.DietaryFlags.HasFlag(DietaryFlags.Jain))
+                                                    {
+                                                        <span class="sh-dish-tag tag-jain">Jain</span>
+                                                    }
+                                                    @if (dish.DietaryFlags.HasFlag(DietaryFlags.Vegan))
+                                                    {
+                                                        <span class="sh-dish-tag tag-vegan">Vegan</span>
+                                                    }
+                                                    @if (dish.DietaryFlags.HasFlag(DietaryFlags.GlutenFree))
+                                                    {
+                                                        <span class="sh-dish-tag tag-gf">Gluten-Free</span>
+                                                    }
+                                                    @if (dish.DietaryFlags.HasFlag(DietaryFlags.DairyFree))
+                                                    {
+                                                        <span class="sh-dish-tag">Dairy-Free</span>
+                                                    }
+                                                    @if (dish.DietaryFlags.HasFlag(DietaryFlags.NutFree))
+                                                    {
+                                                        <span class="sh-dish-tag">Nut-Free</span>
+                                                    }
+                                                    @if (dish.DietaryFlags.HasFlag(DietaryFlags.KidsMenu))
+                                                    {
+                                                        <span class="sh-dish-tag">Kids</span>
+                                                    }
+                                                    @if (dish.AllergenFlags != AllergenFlags.None)
+                                                    {
+                                                        <span class="sh-dish-tag tag-allergen" title="Declared Allergens: @dish.AllergenFlags">
+                                                            <i class="fa fa-exclamation-triangle"></i> Allergens
+                                                        </span>
+                                                    }
+                                                </div>
+                                                <div class="sh-dish-footer-row">
+                                                    <div class="sh-dish-status-indicator">
+                                                        @if (dish.IsArchived)
+                                                        {
+                                                            <span class="sh-status-pill archived">Archived</span>
+                                                        }
+                                                        else if (dish.IsSoldOut)
+                                                        {
+                                                            <span class="sh-status-pill soldout">86'd</span>
+                                                        }
+                                                        else if (dish.IsAvailable)
+                                                        {
+                                                            <span class="sh-status-pill available">Available</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="sh-status-pill unpublished">Draft</span>
+                                                        }
+                                                    </div>
+                                                    <div class="sh-dish-actions">
+                                                        @if (Model.CanToggle86 && !dish.IsArchived)
+                                                        {
+                                                            <button type="button" class="sh-dish-action-btn btn-toggle-86 @(dish.IsSoldOut ? "in-stock" : "sold-out")" data-dish-id="@dish.Id" 
+                                                                    title="@(dish.IsSoldOut ? "Mark In-Stock" : "86 / Mark Sold Out")">
+                                                                <i class="fa @(dish.IsSoldOut ? "fa-check" : "fa-ban")"></i> @(dish.IsSoldOut ? "In-Stock" : "86")
+                                                            </button>
+                                                        }
+                                                        @if (Model.CanEditPrices)
+                                                        {
+                                                            <button type="button" class="sh-dish-action-btn btn-quick-price" data-dish-id="@dish.Id" data-current-price="@dish.Price"
+                                                                    title="Quick Price Update">
+                                                                <i class="fa fa-inr"></i>
+                                                            </button>
+                                                        }
+                                                        @if (Model.CanEditItems)
+                                                        {
+                                                            <button type="button" class="sh-dish-action-btn primary btn-edit-dish" data-dish-id="@dish.Id" 
+                                                                    title="Edit Dish in Drawer">
+                                                                <i class="fa fa-pencil"></i> Edit
+                                                            </button>
+                                                        }
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </article>
+                                    }
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div style="padding:24px;text-align:center;color:var(--sh-text-muted);font-size:0.85rem;">
+                                No dishes in this category match the active search or filters.
+                            </div>
+                        }
+                    </section>
+                    catIndex++;
+                }
+            }
+            else
+            {
+                <section class="sh-ops-card" style="text-align:center;padding:48px 24px;">
+                    <div style="font-size:2.5rem;color:var(--sh-brass-400);margin-bottom:12px;">
+                        <i class="fa fa-folder-open-o"></i>
+                    </div>
+                    <h3 style="font-family:var(--sh-font-serif);color:var(--sh-brand-burgundy);margin:0 0 8px 0;">No Menu Categories Found</h3>
+                    <p style="color:var(--sh-text-muted);font-size:0.88rem;max-width:440px;margin:0 auto 20px auto;">
+                        Start configuring this menu by creating categories (e.g., Appetizers, Royal Curries, Tandoori Breads, Desserts).
+                    </p>
+                    @if (Model.CanManageMenus && Model.SelectedMenuId.HasValue)
+                    {
+                        <button type="button" class="sh-btn-primary" data-toggle="modal" data-target="#shCategoryModal" style="padding:10px 20px;">
+                            <i class="fa fa-plus"></i> Create Category
+                        </button>
+                    }
+                </section>
+            }
+        </main>
+    </div>
+</div>
+
+<!-- ──────────────────────────────────────────────
+     3. SLIDE-OUT DISH & MODIFIER DRAWER
+────────────────────────────────────────────── -->
+<div class="sh-dish-drawer-backdrop" id="shDishDrawerBackdrop"></div>
+
+<aside class="sh-dish-drawer" id="shDishDrawer" aria-label="Dish and Modifier Editor" role="dialog">
+    <div class="sh-drawer-header">
+        <h3 id="shDrawerTitle"><i class="fa fa-cutlery"></i> Edit Dish</h3>
+        <button type="button" class="sh-drawer-close-btn" id="shDrawerCloseBtn" title="Close Drawer (Esc)" aria-label="Close Drawer">
+            <i class="fa fa-times"></i>
+        </button>
+    </div>
+
+    <!-- Hero Dish Photo Section -->
+    <div class="sh-drawer-photo-hero">
+        <div class="sh-drawer-hero-img-wrap">
+            <img id="dishHeroImagePreview" src="/uploads/brand/dish-placeholder.svg" alt="Dish Hero Preview" class="sh-drawer-hero-img" />
+            <div class="sh-drawer-hero-badges">
+                <span id="dishDrawerCodeBadge" class="sh-photo-code-badge">#000</span>
+                <span id="dishDrawerStationBadge" class="sh-photo-station-badge">Main Kitchen</span>
+            </div>
+            <div class="sh-drawer-hero-actions">
+                <button type="button" class="sh-hero-photo-btn" id="btnChangeDishPhoto" title="Select or change dish photography">
+                    <i class="fa fa-camera"></i> Change Photo
+                </button>
+                <button type="button" class="sh-hero-photo-btn delete" id="btnRemoveDishPhoto" title="Remove photo and use placeholder">
+                    <i class="fa fa-trash"></i> Remove
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Drawer Tabs -->
+    <nav class="sh-drawer-tabs" aria-label="Dish Editor Tabs">
+        <button type="button" class="sh-drawer-tab-btn active" data-tab="tabBasics">Basics &amp; Price</button>
+        <button type="button" class="sh-drawer-tab-btn" data-tab="tabClassification">Classification &amp; Diet</button>
+        <button type="button" class="sh-drawer-tab-btn" data-tab="tabAllergens">Allergens &amp; Spice</button>
+        <button type="button" class="sh-drawer-tab-btn" data-tab="tabChannels">Channels &amp; Status</button>
+        <button type="button" class="sh-drawer-tab-btn" data-tab="tabModifiers">Modifiers &amp; Add-ons</button>
+        <button type="button" class="sh-drawer-tab-btn" data-tab="tabPreview"><i class="fa fa-eye"></i> Preview</button>
+    </nav>
+
+    <!-- Drawer Form -->
+    <form id="shDishForm" enctype="multipart/form-data" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+        @Html.AntiForgeryToken()
+        <input type="hidden" id="dishId" name="Id" value="0" />
+        <input type="hidden" id="dishVenueId" name="VenueId" value="@Model.SelectedVenueId" />
+        <input type="hidden" id="dishMenuId" name="MenuId" value="@Model.SelectedMenuId" />
+        <input type="file" id="dishImageFileInput" name="ImageFile" accept=".jpg,.jpeg,.png,.webp" style="display:none;" />
+        <input type="hidden" id="dishImagePath" name="ImagePath" value="" />
+        <input type="hidden" id="dishRemoveImage" name="RemoveImage" value="false" />
+
+        <div class="sh-drawer-body">
+            
+            <!-- TAB 1: BASICS -->
+            <div class="sh-drawer-tab-content active" id="tabBasics">
+                <div class="sh-form-group">
+                    <label class="sh-form-label" for="dishName">Dish Name *</label>
+                    <input type="text" id="dishName" name="Name" class="sh-form-control" required placeholder="e.g. Royal Dal Makhani" maxlength="150" />
+                </div>
+
+                <div class="sh-form-group">
+                    <label class="sh-form-label" for="dishCategoryId">Menu Category *</label>
+                    <select id="dishCategoryId" name="CategoryId" class="sh-form-control" required>
+                        @foreach (var cat in Model.Categories)
+                        {
+                            <option value="@cat.Category.Id">@cat.Category.Name</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="sh-form-group">
+                    <label class="sh-form-label" for="dishCuisine">Cuisine / Menu Family *</label>
+                    <select id="dishCuisine" name="Cuisine" class="sh-form-control" required>
+                        <option value="North Indian">North Indian</option>
+                        <option value="South Indian">South Indian</option>
+                        <option value="Rajasthani">Rajasthani</option>
+                        <option value="Gujarati">Gujarati</option>
+                        <option value="Punjabi">Punjabi</option>
+                        <option value="Mughlai">Mughlai</option>
+                        <option value="Bengali">Bengali</option>
+                        <option value="Coastal Indian">Coastal Indian</option>
+                        <option value="Street Food / Chaat">Street Food / Chaat</option>
+                        <option value="Continental">Continental</option>
+                        <option value="Italian">Italian</option>
+                        <option value="Mediterranean">Mediterranean</option>
+                        <option value="Asian">Asian</option>
+                        <option value="Chinese">Chinese</option>
+                        <option value="Thai">Thai</option>
+                        <option value="Japanese">Japanese</option>
+                        <option value="Middle Eastern">Middle Eastern</option>
+                        <option value="Beverage">Beverage</option>
+                        <option value="Dessert">Dessert</option>
+                    </select>
+                </div>
+
+                <div class="sh-form-grid-2">
+                    <div class="sh-form-group">
+                        <label class="sh-form-label" for="dishPrice">Base Price (&#8377;) *</label>
+                        <input type="number" step="0.01" min="0" id="dishPrice" name="Price" class="sh-form-control" required placeholder="0.00" />
+                    </div>
+                    <div class="sh-form-group">
+                        <label class="sh-form-label" for="dishServingSize">Serving Size</label>
+                        <input type="text" id="dishServingSize" name="ServingSize" class="sh-form-control" placeholder="e.g. Serves 2, 450g" maxlength="50" />
+                    </div>
+                </div>
+
+                <div class="sh-form-grid-2">
+                    <div class="sh-form-group">
+                        <label class="sh-form-label" for="dishPrepMinutes">Prep Time (Minutes)</label>
+                        <input type="number" min="1" max="240" id="dishPrepMinutes" name="PrepMinutes" class="sh-form-control" value="20" />
+                    </div>
+                    <div class="sh-form-group">
+                        <label class="sh-form-label" for="dishKitchenStation">Kitchen Station</label>
+                        <select id="dishKitchenStation" name="KitchenStation" class="sh-form-control">
+                            <option value="Main Kitchen">Main Kitchen</option>
+                            <option value="Tandoor">Tandoor Station</option>
+                            <option value="Curry Kitchen">Curry Station</option>
+                            <option value="Cold Kitchen">Cold Kitchen / Pantry</option>
+                            <option value="Bakery & Pastry">Bakery &amp; Pastry</option>
+                            <option value="Beverage & Bar">Beverage &amp; Bar</option>
+                            <option value="IRD Pantry">In-Room Dining Pantry</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="sh-form-group">
+                    <label class="sh-form-label" for="dishDescription">Culinary Description</label>
+                    <textarea id="dishDescription" name="Description" class="sh-form-control" rows="3" placeholder="Sensory culinary description for guest menus and stewards..."></textarea>
+                </div>
+
+                <div class="sh-photo-meta-info">
+                    <i class="fa fa-picture-o" style="color:var(--sh-brand-burgundy);"></i>
+                    <span>Dish photography is managed via the hero banner above. High-res JPG, PNG, WebP supported.</span>
+                </div>
+            </div>
+
+            <!-- TAB 2: CLASSIFICATION & DIETARY -->
+            <div class="sh-drawer-tab-content" id="tabClassification">
+                <div class="sh-form-group">
+                    <label class="sh-form-label">Base Food Type (Mutually Exclusive)</label>
+                    <div class="sh-classification-cards">
+                        <label class="sh-class-card-label selected" for="baseVeg">
+                            <input type="radio" id="baseVeg" name="BaseFoodType" value="1" checked />
+                            <span class="sh-food-indicator veg"></span>
+                            <span class="sh-class-card-title">Vegetarian</span>
+                        </label>
+                        <label class="sh-class-card-label" for="baseNonVeg">
+                            <input type="radio" id="baseNonVeg" name="BaseFoodType" value="2" />
+                            <span class="sh-food-indicator nonveg"></span>
+                            <span class="sh-class-card-title">Non-Veg</span>
+                        </label>
+                        <label class="sh-class-card-label" for="baseEgg">
+                            <input type="radio" id="baseEgg" name="BaseFoodType" value="3" />
+                            <span class="sh-food-indicator egg"></span>
+                            <span class="sh-class-card-title">Contains Egg</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="sh-form-group">
+                    <label class="sh-form-label">Dietary Attributes &amp; Preferences (Combinable)</label>
+                    <div class="sh-checkbox-grid">
+                        <label class="sh-custom-checkbox-label">
+                            <input type="checkbox" name="DietaryFlagsCheck" value="1" />
+                            <span><i class="fa fa-leaf text-success"></i> Vegan</span>
+                        </label>
+                        <label class="sh-custom-checkbox-label">
+                            <input type="checkbox" name="DietaryFlagsCheck" value="2" />
+                            <span><i class="fa fa-sun-o text-warning"></i> Jain Friendly</span>
+                        </label>
+                        <label class="sh-custom-checkbox-label">
+                            <input type="checkbox" name="DietaryFlagsCheck" value="4" />
+                            <span><i class="fa fa-shield"></i> Gluten-Free</span>
+                        </label>
+                        <label class="sh-custom-checkbox-label">
+                            <input type="checkbox" name="DietaryFlagsCheck" value="8" />
+                            <span><i class="fa fa-tint"></i> Dairy-Free</span>
+                        </label>
+                        <label class="sh-custom-checkbox-label">
+                            <input type="checkbox" name="DietaryFlagsCheck" value="16" />
+                            <span><i class="fa fa-ban"></i> Nut-Free</span>
+                        </label>
+                        <label class="sh-custom-checkbox-label">
+                            <input type="checkbox" name="DietaryFlagsCheck" value="32" />
+                            <span><i class="fa fa-heart text-danger"></i> Healthy Choice</span>
+                        </label>
+                        <label class="sh-custom-checkbox-label">
+                            <input type="checkbox" name="DietaryFlagsCheck" value="64" />
+                            <span><i class="fa fa-smile-o text-info"></i> Kids Menu</span>
+                        </label>
+                        <label class="sh-custom-checkbox-label">
+                            <input type="checkbox" name="DietaryFlagsCheck" value="128" />
+                            <span><i class="fa fa-star" style="color:var(--sh-brand-gold);"></i> Chef Signature</span>
+                        </label>
+                        <label class="sh-custom-checkbox-label">
+                            <input type="checkbox" name="DietaryFlagsCheck" value="256" />
+                            <span><i class="fa fa-check"></i> Halal</span>
+                        </label>
+                        <label class="sh-custom-checkbox-label">
+                            <input type="checkbox" name="DietaryFlagsCheck" value="512" />
+                            <span><i class="fa fa-seedling"></i> Organic</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: ALLERGENS & SPICE -->
+            <div class="sh-drawer-tab-content" id="tabAllergens">
+                <div class="sh-form-group">
+                    <label class="sh-form-label">Declared Allergens Present</label>
+                    <div style="font-size:0.75rem;color:var(--sh-text-muted);margin-bottom:8px;">
+                        Check all allergens declared present in this recipe.
+                    </div>
+                    <div class="sh-checkbox-grid">
+                        <label class="sh-custom-checkbox-label">
+                            <input type="checkbox" name="AllergenFlagsCheck" value="1" />
+                            <span>Milk / Dairy</span>
+                        </label>
+                        <label class="sh-custom-checkbox-label">
+                            <input type="checkbox" name="AllergenFlagsCheck" value="2" />
+                            <span>Egg</span>
+                        </label>
+                        <label class="sh-custom-checkbox-label">
+                            <input type="checkbox" name="AllergenFlagsCheck" value="4" />
+                            <span>Peanut</span>
+                        </label>
+                        <label class="sh-custom-checkbox-label">
+                            <input type="checkbox" name="AllergenFlagsCheck" value="8" />
+                            <span>Tree Nut</span>
+                        </label>
+                        <label class="sh-custom-checkbox-label">
+                            <input type="checkbox" name="AllergenFlagsCheck" value="16" />
+                            <span>Soy</span>
+                        </label>
+                        <label class="sh-custom-checkbox-label">
+                            <input type="checkbox" name="AllergenFlagsCheck" value="32" />
+                            <span>Wheat / Gluten</span>
+                        </label>
+                        <label class="sh-custom-checkbox-label">
+                            <input type="checkbox" name="AllergenFlagsCheck" value="64" />
+                            <span>Sesame</span>
+                        </label>
+                        <label class="sh-custom-checkbox-label">
+                            <input type="checkbox" name="AllergenFlagsCheck" value="128" />
+                            <span>Fish</span>
+                        </label>
+                        <label class="sh-custom-checkbox-label">
+                            <input type="checkbox" name="AllergenFlagsCheck" value="256" />
+                            <span>Shellfish / Crustacean</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="sh-form-group" style="margin-top:10px;">
+                    <label class="sh-form-label" for="dishSpiceLevel">Spice Level</label>
+                    <select id="dishSpiceLevel" name="SpiceLevel" class="sh-form-control">
+                        <option value="0">None / Mild</option>
+                        <option value="1">Mild (1 Pepper)</option>
+                        <option value="2">Medium (2 Peppers)</option>
+                        <option value="3">Hot (3 Peppers)</option>
+                        <option value="4">Extra Hot (Imperial Fiery)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- TAB 4: CHANNELS & STATUS -->
+            <div class="sh-drawer-tab-content" id="tabChannels">
+                <div class="sh-form-group">
+                    <label class="sh-form-label">Ordering Channel Eligibility</label>
+                    <div class="sh-checkbox-grid">
+                        <label class="sh-custom-checkbox-label">
+                            <input type="checkbox" id="dishIsRoomService" name="IsRoomServiceEligible" value="true" checked />
+                            <span><i class="fa fa-bed"></i> In-Room Dining (IRD)</span>
+                        </label>
+                        <label class="sh-custom-checkbox-label">
+                            <input type="checkbox" id="dishIsDineIn" name="IsDineInEligible" value="true" checked />
+                            <span><i class="fa fa-cutlery"></i> Restaurant Dine-In</span>
+                        </label>
+                        <label class="sh-custom-checkbox-label">
+                            <input type="checkbox" id="dishIsTakeaway" name="IsTakeawayEligible" value="true" />
+                            <span><i class="fa fa-shopping-bag"></i> Takeaway / Delivery</span>
+                        </label>
+                        <label class="sh-custom-checkbox-label">
+                            <input type="checkbox" id="dishIsBanquet" name="IsBanquetEligible" value="true" />
+                            <span><i class="fa fa-glass"></i> Banquet / Events</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="sh-form-group" style="margin-top:12px;">
+                    <label class="sh-form-label">Operational Status Toggles</label>
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                        <label class="sh-custom-checkbox-label">
+                            <input type="checkbox" id="dishIsAvailable" name="IsAvailable" value="true" checked />
+                            <span><strong>Available</strong> (Published in active catalog)</span>
+                        </label>
+                        <label class="sh-custom-checkbox-label">
+                            <input type="checkbox" id="dishIsSoldOut" name="IsSoldOut" value="true" />
+                            <span style="color:#DC2626;"><strong>86'd / Sold Out</strong> (Temporarily out of stock in kitchen)</span>
+                        </label>
+                        <label class="sh-custom-checkbox-label">
+                            <input type="checkbox" id="dishIsFeatured" name="IsFeatured" value="true" />
+                            <span><strong>Featured Dish</strong> (Highlighted in menu recommendations)</span>
+                        </label>
+                        <label class="sh-custom-checkbox-label">
+                            <input type="checkbox" id="dishIsArchived" name="IsArchived" value="true" />
+                            <span style="color:var(--sh-text-muted);"><strong>Archived</strong> (Excluded from active menus, preserved historically)</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 5: MODIFIERS & ADD-ONS -->
+            <div class="sh-drawer-tab-content" id="tabModifiers">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                    <div>
+                        <strong style="font-size:0.85rem;">Modifier Groups</strong>
+                        <div style="font-size:0.75rem;color:var(--sh-text-muted);">
+                            Bread choices, preparations, portion sizes, add-ons with server-calculated price deltas.
+                        </div>
+                    </div>
+                    <button type="button" class="sh-btn-ghost" id="shAddModifierGroupBtn" style="font-size:0.78rem;padding:4px 10px;">
+                        <i class="fa fa-plus"></i> Add Group
+                    </button>
+                </div>
+
+                <div id="shModifierGroupsContainer"></div>
+            </div>
+
+            <!-- TAB 6: GUEST LIVE PREVIEW -->
+            <div class="sh-drawer-tab-content" id="tabPreview">
+                <div style="margin-bottom:14px;">
+                    <strong style="font-size:0.88rem;color:var(--sh-brand-burgundy);">Guest Menu Card Live Preview</strong>
+                    <div style="font-size:0.75rem;color:var(--sh-text-muted);margin-top:2px;">
+                        Instant visual rendering of how this culinary item appears in guest digital menus, QR dining, and In-Room Dining catalogues.
+                    </div>
+                </div>
+                <div class="sh-preview-dish-wrapper">
+                    <article class="sh-dish-card" id="dishLivePreviewCard" style="max-width:340px;margin:0 auto;">
+                        <div class="sh-dish-photo-header">
+                            <img id="previewDishImg" src="/uploads/brand/dish-placeholder.svg" alt="Dish Preview" class="sh-dish-cover-img" />
+                            <div class="sh-dish-photo-badges">
+                                <span id="previewDishTypeIndicator" class="sh-food-indicator veg"></span>
+                                <span id="previewDishPortionBadge" class="sh-photo-badge">Serves 2</span>
+                            </div>
+                            <button type="button" class="sh-dish-favorite-btn active" title="Signature">
+                                <i class="fa fa-star"></i>
+                            </button>
+                        </div>
+                        <div class="sh-dish-card-body">
+                            <div class="sh-dish-title-row">
+                                <h4 id="previewDishName" class="sh-dish-name">Dish Name</h4>
+                                <span id="previewDishPrice" class="sh-dish-price">&#8377;0.00</span>
+                            </div>
+                            <p id="previewDishDesc" class="sh-dish-desc">Artisanal culinary preparation with palace spices.</p>
+                            <div class="sh-dish-meta-row">
+                                <span class="sh-dish-meta-item"><i class="fa fa-clock-o"></i> <span id="previewDishPrep">20</span> min</span>
+                                <span id="previewDishStation" class="sh-dish-station-badge">Main Kitchen</span>
+                            </div>
+                            <div id="previewDishTagsRow" class="sh-dish-tags-row">
+                                <span class="sh-dish-tag tag-signature"><i class="fa fa-star"></i> Signature</span>
+                            </div>
+                            <div class="sh-dish-footer-row">
+                                <span id="previewDishStatus" class="sh-status-pill available">Available</span>
+                                <span style="font-size:0.75rem;color:var(--sh-brand-gold-dark);font-weight:600;"><i class="fa fa-check-circle"></i> FSSAI Compliant</span>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Sticky Footer -->
+        <div class="sh-drawer-footer">
+            <button type="button" class="sh-btn-ghost" id="shDrawerCancelBtn" style="padding:9px 18px;">Cancel</button>
+            <button type="submit" class="sh-btn-primary" style="padding:9px 24px;border-radius:6px;">
+                <i class="fa fa-check"></i> Save Dish
+            </button>
+        </div>
+    </form>
+</aside>
+
+<!-- ──────────────────────────────────────────────
+     4. VENUE MODAL
+────────────────────────────────────────────── -->
+<div class="modal fade" id="shVenueModal" tabindex="-1" role="dialog" aria-labelledby="shVenueModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content" style="border-radius:8px;border:1px solid var(--sh-border-light);">
+            <div class="modal-header" style="background:var(--sh-brand-burgundy);color:#FAF8F5;">
+                <h5 class="modal-title" id="shVenueModalLabel"><i class="fa fa-building-o"></i> Dining Outlet</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">&times;</button>
+            </div>
+            <form id="shVenueModalForm">
+                <div class="modal-body" style="padding:20px;display:flex;flex-direction:column;gap:12px;">
+                    <input type="hidden" id="venueModalId" value="0" />
+                    <div class="sh-form-group">
+                        <label class="sh-form-label">Outlet Name *</label>
+                        <input type="text" id="venueModalName" class="sh-form-control" required placeholder="e.g. The Royal Jharokha" />
+                    </div>
+                    <div class="sh-form-grid-2">
+                        <div class="sh-form-group">
+                            <label class="sh-form-label">Outlet Code *</label>
+                            <input type="text" id="venueModalCode" class="sh-form-control" required placeholder="e.g. JHAROKHA" maxlength="20" />
+                        </div>
+                        <div class="sh-form-group">
+                            <label class="sh-form-label">Outlet Type</label>
+                            <select id="venueModalType" class="sh-form-control">
+                                <option value="1">In-Room Dining (24h)</option>
+                                <option value="2">All-Day Dining</option>
+                                <option value="3">Specialty Restaurant</option>
+                                <option value="4">Lobby Lounge</option>
+                                <option value="5">Bar &amp; Lounge</option>
+                                <option value="6">Poolside Bar</option>
+                                <option value="7">Bakery &amp; Patisserie</option>
+                                <option value="8">Banquet Kitchen</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="sh-form-grid-2">
+                        <div class="sh-form-group">
+                            <label class="sh-form-label">Cuisine</label>
+                            <input type="text" id="venueModalCuisine" class="sh-form-control" placeholder="e.g. Royal Awadhi &amp; Mughlai" />
+                        </div>
+                        <div class="sh-form-group">
+                            <label class="sh-form-label">Hours Display</label>
+                            <input type="text" id="venueModalHoursDisplay" class="sh-form-control" placeholder="e.g. 12:30 - 23:30" />
+                        </div>
+                    </div>
+                    <div class="sh-form-grid-2">
+                        <div class="sh-form-group">
+                            <label class="sh-form-label">Dress Code</label>
+                            <input type="text" id="venueModalDressCode" class="sh-form-control" placeholder="e.g. Elegant Smart Casual" />
+                        </div>
+                        <div class="sh-form-group">
+                            <label class="sh-form-label">Phone Ext.</label>
+                            <input type="text" id="venueModalExtension" class="sh-form-control" placeholder="e.g. 305" />
+                        </div>
+                    </div>
+                    <div class="sh-form-group">
+                        <label class="sh-form-label">Description</label>
+                        <textarea id="venueModalDesc" class="sh-form-control" rows="2" placeholder="Outlet ambience, theme, and positioning..."></textarea>
+                    </div>
+
+                    <div class="sh-form-group">
+                        <label class="sh-form-label">Outlet Photography</label>
+                        <div class="sh-venue-photo-edit-box">
+                            <img id="venueModalImagePreview" src="/uploads/brand/venue-placeholder.svg" alt="Venue Preview" class="sh-venue-modal-img" />
+                            <div class="sh-venue-photo-controls">
+                                <div style="display:flex;gap:8px;">
+                                    <button type="button" class="sh-btn-ghost" id="btnChangeVenuePhoto" style="font-size:0.78rem;padding:5px 12px;">
+                                        <i class="fa fa-camera"></i> Select Photo
+                                    </button>
+                                    <button type="button" class="sh-btn-ghost text-danger" id="btnRemoveVenuePhoto" style="font-size:0.78rem;padding:5px 12px;color:#DC2626;">
+                                        <i class="fa fa-trash"></i> Remove
+                                    </button>
+                                </div>
+                                <input type="file" id="venueModalImageFileInput" name="ImageFile" accept=".jpg,.jpeg,.png,.webp" style="display:none;" />
+                                <input type="hidden" id="venueModalImagePath" name="ImagePath" value="" />
+                                <input type="hidden" id="venueModalRemoveImage" name="RemoveImage" value="false" />
+                                <div style="font-size:0.72rem;color:var(--sh-text-muted);margin-top:4px;">
+                                    High-resolution venue photography (JPG, PNG, WebP up to 10MB).
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display:flex;align-items:center;gap:16px;">
+                        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:0.85rem;">
+                            <input type="checkbox" id="venueModalIsActive" checked />
+                            <span>Active / Open</span>
+                        </label>
+                        <div style="display:flex;align-items:center;gap:6px;">
+                            <label style="font-size:0.85rem;color:var(--sh-text-muted);">Sort Order:</label>
+                            <input type="number" id="venueModalSort" class="sh-form-control" value="1" style="width:70px;padding:4px 8px;" />
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer" style="background:var(--sh-bg-canvas);">
+                    <button type="button" class="sh-btn-ghost" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="sh-btn-primary"><i class="fa fa-check"></i> Save Outlet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ──────────────────────────────────────────────
+     5. OPERATING SCHEDULE MODAL
+────────────────────────────────────────────── -->
+<div class="modal fade" id="shScheduleModal" tabindex="-1" role="dialog" aria-labelledby="shScheduleModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content" style="border-radius:8px;border:1px solid var(--sh-border-light);">
+            <div class="modal-header" style="background:var(--sh-brand-burgundy);color:#FAF8F5;">
+                <h5 class="modal-title" id="shScheduleModalLabel"><i class="fa fa-calendar"></i> Operating Schedule &amp; Hours</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">&times;</button>
+            </div>
+            <form id="shScheduleModalForm">
+                <div class="modal-body" style="padding:20px;display:flex;flex-direction:column;gap:12px;">
+                    <input type="hidden" id="schedModalId" value="0" />
+                    <input type="hidden" id="schedModalVenueId" value="@Model.SelectedVenueId" />
+
+                    <div class="sh-form-group">
+                        <label class="sh-form-label">Day of Week</label>
+                        <select id="schedModalDay" class="sh-form-control">
+                            <option value="">All Days / Daily Schedule</option>
+                            <option value="0">Sunday</option>
+                            <option value="1">Monday</option>
+                            <option value="2">Tuesday</option>
+                            <option value="3">Wednesday</option>
+                            <option value="4">Thursday</option>
+                            <option value="5">Friday</option>
+                            <option value="6">Saturday</option>
+                        </select>
+                    </div>
+
+                    <div class="sh-form-grid-2">
+                        <div class="sh-form-group">
+                            <label class="sh-form-label">Opening Time</label>
+                            <input type="time" id="schedModalOpen" class="sh-form-control" value="07:00" />
+                        </div>
+                        <div class="sh-form-group">
+                            <label class="sh-form-label">Closing Time</label>
+                            <input type="time" id="schedModalClose" class="sh-form-control" value="23:30" />
+                        </div>
+                    </div>
+
+                    <div class="sh-form-group">
+                        <label class="sh-form-label">Last Order Time</label>
+                        <input type="time" id="schedModalLastOrder" class="sh-form-control" value="22:45" />
+                    </div>
+
+                    <div style="display:flex;gap:16px;flex-wrap:wrap;">
+                        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:0.85rem;">
+                            <input type="checkbox" id="schedModal24H" />
+                            <span>24 Hours (e.g. In-Room Dining)</span>
+                        </label>
+                        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:0.85rem;color:#DC2626;">
+                            <input type="checkbox" id="schedModalClosed" />
+                            <span>Closed on this day</span>
+                        </label>
+                    </div>
+
+                    <div class="sh-form-group">
+                        <label class="sh-form-label">Temporary Closure Reason</label>
+                        <input type="text" id="schedModalReason" class="sh-form-control" placeholder="e.g. Weekly kitchen deep cleaning / Private banquet" />
+                    </div>
+                </div>
+                <div class="modal-footer" style="background:var(--sh-bg-canvas);">
+                    <button type="button" class="sh-btn-ghost" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="sh-btn-primary"><i class="fa fa-check"></i> Save Schedule</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ──────────────────────────────────────────────
+     6. MENU MODAL
+────────────────────────────────────────────── -->
+<div class="modal fade" id="shMenuModal" tabindex="-1" role="dialog" aria-labelledby="shMenuModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content" style="border-radius:8px;border:1px solid var(--sh-border-light);">
+            <div class="modal-header" style="background:var(--sh-brand-burgundy);color:#FAF8F5;">
+                <h5 class="modal-title" id="shMenuModalLabel"><i class="fa fa-book"></i> Menu Definition</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">&times;</button>
+            </div>
+            <form id="shMenuModalForm">
+                <div class="modal-body" style="padding:20px;display:flex;flex-direction:column;gap:12px;">
+                    <input type="hidden" id="menuModalId" value="0" />
+                    <input type="hidden" id="menuModalVenueId" value="@Model.SelectedVenueId" />
+                    <div class="sh-form-group">
+                        <label class="sh-form-label">Menu Name *</label>
+                        <input type="text" id="menuModalName" class="sh-form-control" required placeholder="e.g. Palace All-Day Dining À La Carte" />
+                    </div>
+                    <div class="sh-form-group">
+                        <label class="sh-form-label">Meal Period</label>
+                        <select id="menuModalMealPeriod" class="sh-form-control">
+                            <option value="All Day">All Day</option>
+                            <option value="Breakfast">Breakfast</option>
+                            <option value="Lunch">Lunch</option>
+                            <option value="Dinner">Dinner</option>
+                            <option value="Late Night">Late Night</option>
+                            <option value="Beverages">Beverages &amp; Bar</option>
+                            <option value="Desserts">Desserts &amp; Pastry</option>
+                        </select>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:16px;">
+                        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:0.85rem;">
+                            <input type="checkbox" id="menuModalIsActive" checked />
+                            <span>Active</span>
+                        </label>
+                        <div style="display:flex;align-items:center;gap:6px;">
+                            <label style="font-size:0.85rem;color:var(--sh-text-muted);">Sort Order:</label>
+                            <input type="number" id="menuModalSort" class="sh-form-control" value="1" style="width:70px;padding:4px 8px;" />
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer" style="background:var(--sh-bg-canvas);">
+                    <button type="button" class="sh-btn-ghost" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="sh-btn-primary"><i class="fa fa-check"></i> Save Menu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ──────────────────────────────────────────────
+     7. CATEGORY MODAL
+────────────────────────────────────────────── -->
+<div class="modal fade" id="shCategoryModal" tabindex="-1" role="dialog" aria-labelledby="shCategoryModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content" style="border-radius:8px;border:1px solid var(--sh-border-light);">
+            <div class="modal-header" style="background:var(--sh-brand-burgundy);color:#FAF8F5;">
+                <h5 class="modal-title" id="shCategoryModalLabel"><i class="fa fa-folder"></i> Menu Category</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">&times;</button>
+            </div>
+            <form id="shCategoryModalForm">
+                <div class="modal-body" style="padding:20px;display:flex;flex-direction:column;gap:12px;">
+                    <input type="hidden" id="catModalId" value="0" />
+                    <input type="hidden" id="catModalMenuId" value="@Model.SelectedMenuId" />
+                    <div class="sh-form-group">
+                        <label class="sh-form-label">Category Name *</label>
+                        <input type="text" id="catModalName" class="sh-form-control" required placeholder="e.g. Royal Awadhi Specialties" />
+                    </div>
+                    <div class="sh-form-group">
+                        <label class="sh-form-label">Description / Culinary Note</label>
+                        <textarea id="catModalDesc" class="sh-form-control" rows="2" placeholder="e.g. Slow-cooked aromatic preparations from our master chefs..."></textarea>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:16px;">
+                        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:0.85rem;">
+                            <input type="checkbox" id="catModalIsActive" checked />
+                            <span>Active</span>
+                        </label>
+                        <div style="display:flex;align-items:center;gap:6px;">
+                            <label style="font-size:0.85rem;color:var(--sh-text-muted);">Sort Order:</label>
+                            <input type="number" id="catModalSort" class="sh-form-control" value="1" style="width:70px;padding:4px 8px;" />
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer" style="background:var(--sh-bg-canvas);">
+                    <button type="button" class="sh-btn-ghost" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="sh-btn-primary"><i class="fa fa-check"></i> Save Category</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

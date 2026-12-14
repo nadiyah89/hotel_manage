@@ -1,0 +1,157 @@
+@model (Dotnetdashboard.ViewModels.Dining.KdsTicketViewModel Order, bool CanDeliver, string Stage)
+@{
+    var t = Model.Order;
+    var canDeliver = Model.CanDeliver;
+    var stage = Model.Stage;
+    var isNew = stage == "New";
+    var isPrep = stage == "Preparing";
+    var isReady = stage == "Ready";
+    var isOut = stage == "OutForDelivery";
+    var isDelivered = stage == "Delivered";
+
+    var slaBadge = t.SlaStatus switch
+    {
+        "Critical" => "badge-danger",
+        "Overdue" => "badge-danger",
+        "Approaching" => "badge-warning",
+        "Completed" => "badge-secondary",
+        _ => "badge-success"
+    };
+}
+
+<article class="sh-ird-order-card @(t.HasAllergens ? "sh-ird-order-card--allergy" : "")" 
+         data-order-id="@t.OrderId"
+         data-order-num="@t.OrderNumber"
+         data-room="@t.RoomName"
+         data-guest="@t.GuestName"
+         data-venue="@t.VenueName"
+         data-notes="@t.Notes"
+         data-elapsed="@t.ElapsedMinutes">
+
+    <!-- Card Header: Room, SLA Elapsed, Kebab Menu -->
+    <div class="sh-ird-card-head">
+        <div class="sh-ird-room-badge">
+            <span class="sh-ird-room-prefix">ROOM</span>
+            <strong class="sh-ird-room-number">@(string.IsNullOrWhiteSpace(t.RoomName) ? "T-" + t.TableNumber : t.RoomName)</strong>
+        </div>
+
+        <div class="sh-ird-card-head-meta">
+            <span class="badge @slaBadge sh-ird-sla-badge">
+                <i class="fa fa-clock-o"></i> @t.ElapsedMinutes m / @t.TargetPrepMinutes m
+            </span>
+            
+            <!-- Secondary Actions Dropdown (Kebab) -->
+            <div class="dropdown d-inline-block">
+                <button class="btn btn-sm btn-link text-muted p-0 sh-ird-kebab-btn" type="button" data-toggle="dropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="More order actions">
+                    <i class="fa fa-ellipsis-v"></i>
+                </button>
+                <div class="dropdown-menu dropdown-menu-right shadow-sm">
+                    <button type="button" class="dropdown-item small" onclick="printKitchenTicket(@t.OrderId)">
+                        <i class="fa fa-print mr-2 text-muted"></i> Print Order Ticket
+                    </button>
+                    <button type="button" class="dropdown-item small" onclick="openTicketDrawer(this.closest('.sh-ird-order-card'))">
+                        <i class="fa fa-info-circle mr-2 text-muted"></i> View Full Details
+                    </button>
+                    @if (t.Status != "Delivered" && t.Status != "Cancelled")
+                    {
+                        <div class="dropdown-divider"></div>
+                        <button type="button" class="dropdown-item small text-danger" onclick="if(confirm('Cancel order @t.OrderNumber?')) { handleMasterOrderAction(this); }" data-order-id="@t.OrderId" data-target-status="Cancelled">
+                            <i class="fa fa-times mr-2"></i> Cancel Order
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Guest Context & Order Identification -->
+    <div class="sh-ird-card-subhead">
+        <span class="sh-ird-guest-name" title="@t.GuestName">
+            <i class="fa fa-user-circle-o"></i> @(string.IsNullOrWhiteSpace(t.GuestName) ? "In-House Resident" : t.GuestName)
+        </span>
+        <span class="sh-ird-order-id">@t.OrderNumber</span>
+    </div>
+
+    <!-- Special Request / Allergy Banner -->
+    @if (t.HasAllergens || !string.IsNullOrWhiteSpace(t.Notes))
+    {
+        <div class="sh-ird-allergy-bar">
+            <i class="fa fa-exclamation-triangle"></i>
+            <span>@(string.IsNullOrWhiteSpace(t.Notes) ? string.Join(", ", t.CombinedAllergens) : t.Notes)</span>
+        </div>
+    }
+
+    <!-- Dish Items Summary -->
+    <div class="sh-ird-items-list">
+        @foreach (var item in t.Items.Take(4))
+        {
+            <div class="sh-ird-item-row">
+                <span class="sh-ird-item-qty">@item.Quantity&times;</span>
+                <span class="sh-ird-item-name" title="@item.ItemName">@item.ItemName</span>
+                <span class="sh-ird-item-status @(item.KitchenStatus == "Ready" ? "text-success font-weight-bold" : "text-muted")">
+                    @item.KitchenStatus
+                </span>
+            </div>
+        }
+        @if (t.Items.Count > 4)
+        {
+            <div class="sh-ird-items-more">
+                +@(t.Items.Count - 4) more items
+            </div>
+        }
+    </div>
+
+    <!-- Financial Total & Current Status Row -->
+    <div class="sh-ird-finance-row">
+        <span class="sh-ird-total-amount">₹@t.TotalAmount.ToString("N2")</span>
+        <span class="sh-ird-status-label">@t.Status</span>
+    </div>
+
+    <!-- Single Obvious Primary Action Button -->
+    <div class="sh-ird-card-action">
+        @if (isNew)
+        {
+            <button type="button" class="btn btn-sm btn-primary w-100 sh-ird-primary-btn" data-order-id="@t.OrderId" data-target-status="Accepted" onclick="handleMasterOrderAction(this)">
+                <i class="fa fa-check"></i> Accept to Kitchen
+            </button>
+        }
+        else if (isPrep)
+        {
+            <button type="button" class="btn btn-sm btn-warning w-100 sh-ird-primary-btn" data-order-id="@t.OrderId" data-target-status="Ready" onclick="handleMasterOrderAction(this)">
+                <i class="fa fa-bell"></i> Mark Ready at Pass
+            </button>
+        }
+        else if (isReady)
+        {
+            @if (canDeliver)
+            {
+                <button type="button" class="btn btn-sm btn-success w-100 sh-ird-primary-btn" data-order-id="@t.OrderId" data-target-status="OutForDelivery" onclick="handleMasterOrderAction(this)">
+                    <i class="fa fa-paper-plane"></i> Dispatch to Room
+                </button>
+            }
+            else
+            {
+                <span class="badge badge-light w-100 p-2 text-muted">Awaiting Dispatch Team</span>
+            }
+        }
+        else if (isOut)
+        {
+            @if (canDeliver)
+            {
+                <button type="button" class="btn btn-sm btn-primary w-100 sh-ird-primary-btn" data-order-id="@t.OrderId" data-target-status="Delivered" onclick="handleMasterOrderAction(this)">
+                    <i class="fa fa-check-circle"></i> Complete Delivery
+                </button>
+            }
+            else
+            {
+                <span class="badge badge-info w-100 p-2">En Route (Runner Assigned)</span>
+            }
+        }
+        else if (isDelivered)
+        {
+            <div class="sh-ird-delivered-pill">
+                <i class="fa fa-check text-success"></i> Delivered &bull; @t.AssignedRunnerName
+            </div>
+        }
+    </div>
+</article>

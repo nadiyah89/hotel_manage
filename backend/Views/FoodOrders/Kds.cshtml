@@ -1,0 +1,316 @@
+@model Dotnetdashboard.ViewModels.Dining.KdsWorkspaceViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Kitchen Display System (KDS) Command Center";
+}
+
+@section Scripts {
+    <script src="~/js/kds.js" asp-append-version="true"></script>
+}
+
+<link rel="stylesheet" href="~/css/kds.css" asp-append-version="true" />
+
+<div class="sh-kds-wrapper">
+    <form class="sh-kds-antiforgery" style="display:none;" aria-hidden="true">
+        @Html.AntiForgeryToken()
+    </form>
+
+    <!-- Top Control Masthead -->
+    <header class="sh-kds-masthead">
+        <div class="sh-kds-title-group">
+            <h1 class="sh-kds-title">KDS Command Center</h1>
+            <div class="sh-kds-badge-live">
+                <span class="sh-kds-pulse"></span>
+                <span>Live Feed</span>
+            </div>
+            <span class="text-muted small">| Date: <strong>@Model.CurrentBusinessDate</strong></span>
+        </div>
+
+        <!-- Real-Time Metrics -->
+        <div class="sh-kds-counters">
+            <div class="sh-kds-counter-pill" title="Total active kitchen orders">
+                <span>Active:</span>
+                <span class="sh-kds-counter-val" id="shKdsTotalOrders">@Model.TotalActiveOrders</span>
+            </div>
+            <div class="sh-kds-counter-pill" title="Orders currently cooking">
+                <span>Preparing:</span>
+                <span class="sh-kds-counter-val" id="shKdsPrepOrders">@Model.PreparingOrders</span>
+            </div>
+            <div class="sh-kds-counter-pill" title="Orders staged at pass ready for pickup/delivery">
+                <span>Ready:</span>
+                <span class="sh-kds-counter-val" id="shKdsReadyOrders">@Model.ReadyOrders</span>
+            </div>
+            <div class="sh-kds-counter-pill overdue" title="Orders exceeding preparation SLA target">
+                <span>Overdue:</span>
+                <span class="sh-kds-counter-val" id="shKdsOverdueOrders">@Model.OverdueOrders</span>
+            </div>
+        </div>
+
+        <!-- Filter & Control Actions -->
+        <div class="sh-kds-actions">
+            <!-- Search -->
+            <input type="text" id="shKdsSearchInput" class="sh-kds-search" placeholder="Search order, room, dish..." aria-label="Search kitchen orders by order, room, or dish" />
+
+            <!-- Venue Selector -->
+            <select id="kdsVenueFilter" class="sh-kds-select" aria-label="Filter kitchen orders by venue" onchange="location.href='?venueId='+this.value+'&station=@Model.SelectedStation'">
+                <option value="">All Venues</option>
+                @foreach (var v in Model.Venues)
+                {
+                    if (Model.SelectedVenueId == v.Id)
+                    {
+                        <option value="@v.Id" selected="selected">@v.Name</option>
+                    }
+                    else
+                    {
+                        <option value="@v.Id">@v.Name</option>
+                    }
+                }
+            </select>
+
+            <input type="hidden" id="kdsStationFilter" value="@Model.SelectedStation" />
+
+            <!-- Audio Chime Toggle -->
+            <button type="button" id="btnKdsAudioToggle" class="sh-kds-audio-btn" title="Toggle audio chime for incoming orders">
+                <i class="fa fa-volume-up"></i> Sound: ON
+            </button>
+        </div>
+    </header>
+
+    <!-- Station Selection Bar -->
+    <nav class="sh-kds-station-tabs" aria-label="Kitchen Station Filter">
+        <button type="button" class="sh-station-tab-btn @(Model.SelectedStation == "All" ? "active" : "")" data-station="All">
+            All Stations (@Model.TotalActiveOrders)
+        </button>
+        @foreach (var st in Model.Stations)
+        {
+            var count = Model.ActiveTickets.Count(t => t.Items.Any(i => i.KitchenStation.Equals(st, StringComparison.OrdinalIgnoreCase)));
+            <button type="button" class="sh-station-tab-btn @(Model.SelectedStation.Equals(st, StringComparison.OrdinalIgnoreCase) ? "active" : "")" data-station="@st">
+                @st (@count)
+            </button>
+        }
+    </nav>
+
+    <!-- Disrupted Connection Banner -->
+    <div id="shKdsConnBanner" class="sh-kds-conn-banner"></div>
+
+    <!-- Active Tickets Grid Board -->
+    <main class="sh-kds-board" id="shKdsBoard">
+        @if (Model.ActiveTickets.Count == 0)
+        {
+            <div class="sh-kds-empty">
+                <i class="fa fa-check-circle-o"></i>
+                <h4>All Kitchen Stations Clear</h4>
+                <p>No active kitchen orders pending. New orders will appear automatically.</p>
+            </div>
+        }
+        else
+        {
+            @* Group tickets into station or order columns *@
+            <div class="sh-kds-column" style="flex: 1; display: flex; flex-direction: row; flex-wrap: wrap; gap: 16px; align-items: flex-start; max-width: 100%;">
+                @foreach (var ticket in Model.ActiveTickets)
+                {
+                    var slaClass = ticket.SlaStatus switch
+                    {
+                        "Critical" => "sla-critical",
+                        "Overdue" => "sla-overdue",
+                        "Approaching" => "sla-approaching",
+                        _ => "sla-normal"
+                    };
+
+                    var cardStations = string.Join(",", ticket.Items.Select(i => i.KitchenStation).Distinct());
+
+                    <div class="sh-ticket-card @slaClass sh-ticket-source-@ticket.SourceCssClass" data-order-id="@ticket.OrderId" data-guest="@ticket.GuestName" data-venue="@ticket.VenueName" data-notes="@ticket.Notes" data-stations="@cardStations" style="flex: 0 0 320px;">
+                        <!-- Header -->
+                        <div class="sh-ticket-header">
+                            <div>
+                                <span class="sh-ticket-order-id">@ticket.OrderNumber</span>
+                                <span class="sh-ticket-room ml-2">@ticket.SourceDetail</span>
+                            </div>
+                            <div class="sh-ticket-timer" title="Elapsed / Target SLA">
+                                <i class="fa fa-clock-o"></i> @ticket.ElapsedMinutes / @ticket.TargetPrepMinutes m
+                            </div>
+                        </div>
+
+                        <div class="sh-ticket-source-band">
+                            <strong>@ticket.SourceHeader</strong>
+                            <span>@ticket.SourceDetail</span>
+                        </div>
+
+                        <!-- Meta bar -->
+                        <div class="sh-ticket-meta">
+                            <span>@ticket.VenueName (@ticket.OrderType)</span>
+                            @if (ticket.IsVip)
+                            {
+                                <span class="sh-vip-badge">VIP</span>
+                            }
+                            <span>@ticket.CreatedAt.ToString("HH:mm")</span>
+                        </div>
+
+                        <!-- Allergy & Dietary Warnings (Safety First) -->
+                        @if (ticket.HasAllergens)
+                        {
+                            <div class="sh-allergy-alert-banner">
+                                <i class="fa fa-exclamation-triangle"></i>
+                                <span>ALLERGY: @string.Join(", ", ticket.CombinedAllergens)</span>
+                            </div>
+                        }
+
+                        <!-- Special Notes -->
+                        @if (!string.IsNullOrWhiteSpace(ticket.Notes))
+                        {
+                            <div style="padding: 4px 10px; font-size: 0.72rem; color: #78350F; background: #FEF3C7; border-left: 3px solid #F59E0B; margin: 4px 10px;">
+                                <strong>Note:</strong> @ticket.Notes
+                            </div>
+                        }
+
+                        <!-- Item Lines -->
+                        <div class="sh-ticket-items-list">
+                            @foreach (var item in ticket.Items)
+                            {
+                                var itemRowClass = item.KitchenStatus switch
+                                {
+                                    "Ready" => "is-ready",
+                                    "Preparing" => "is-prep",
+                                    _ => ""
+                                };
+
+                                <div class="sh-ticket-item-row @itemRowClass">
+                                    <div class="sh-ticket-item-top">
+                                        <div class="sh-item-qty-name">
+                                            <span class="sh-item-qty">@item.Quantity x</span>
+                                            <span>@item.ItemName</span>
+                                        </div>
+                                        <div class="sh-item-dietary-emblems">
+                                            @if (item.IsVegetarian)
+                                            {
+                                                <span class="sh-emblem veg" title="Vegetarian"></span>
+                                            }
+                                            else if (item.IsNonVegetarian)
+                                            {
+                                                <span class="sh-emblem nonveg" title="Non-Vegetarian"></span>
+                                            }
+                                            else if (item.ContainsEgg)
+                                            {
+                                                <span class="sh-emblem egg" title="Contains Egg"></span>
+                                            }
+
+                                            @if (item.IsJain)
+                                            {
+                                                <span class="sh-badge-dietary jain">JAIN</span>
+                                            }
+                                            @if (item.IsVegan)
+                                            {
+                                                <span class="sh-badge-dietary vegan">VEGAN</span>
+                                            }
+                                        </div>
+                                    </div>
+
+                                    <!-- Modifiers -->
+                                    @if (item.Modifiers.Count > 0)
+                                    {
+                                        <ul class="sh-item-modifiers">
+                                            @foreach (var mod in item.Modifiers)
+                                            {
+                                                <li>@mod.OptionName</li>
+                                            }
+                                        </ul>
+                                    }
+
+                                    @if (!string.IsNullOrWhiteSpace(item.SpecialInstructions))
+                                    {
+                                        <div class="sh-item-notes">"@item.SpecialInstructions"</div>
+                                    }
+
+                                    <!-- Station & State Actions -->
+                                    <div class="sh-ticket-item-bottom">
+                                        <span class="sh-item-station-tag">@item.KitchenStation • @item.CourseType</span>
+
+                                        @if (Model.CanUpdateKds)
+                                        {
+                                            @if (item.KitchenStatus == "Queued")
+                                            {
+                                                <button type="button" class="sh-item-btn btn-start" data-item-id="@item.Id" data-target-status="Preparing">
+                                                    Start Cook
+                                                </button>
+                                            }
+                                            else if (item.KitchenStatus == "Preparing")
+                                            {
+                                                <button type="button" class="sh-item-btn btn-ready" data-item-id="@item.Id" data-target-status="Ready">
+                                                    Mark Ready
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <span class="sh-item-btn btn-done">Ready</span>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span class="badge badge-light">@item.KitchenStatus</span>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+
+                        <!-- Ticket Action Footer -->
+                        <div class="sh-ticket-footer">
+                            <div class="sh-ticket-progress">
+                                Progress: @ticket.ReadyItemsCount / @ticket.TotalItemsCount
+                            </div>
+
+                            <div style="display: flex; gap: 6px;">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="printKitchenTicket(@ticket.OrderId)" title="Print Thermal Ticket">
+                                    <i class="fa fa-print"></i>
+                                </button>
+
+                                @if (Model.CanUpdateKds)
+                                {
+                                    @if (ticket.Status == "Ordered" || ticket.Status == "New")
+                                    {
+                                        <button type="button" class="sh-ticket-action-btn btn-accept" data-order-id="@ticket.OrderId" data-target-status="Accepted">
+                                            Accept Ticket
+                                        </button>
+                                    }
+                                    else if (ticket.Status == "Ready" && ticket.CanDispatch && Model.CanDeliverOrders)
+                                    {
+                                        <button type="button" class="sh-ticket-action-btn btn-dispatch" data-order-id="@ticket.OrderId" data-target-status="OutForDelivery">
+                                            Dispatch Runner
+                                        </button>
+                                    }
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </main>
+
+    <!-- Order Detail Slide-in Drawer -->
+    <div id="shKdsDrawerBackdrop" class="sh-kds-drawer-backdrop"></div>
+    <div id="shKdsDrawer" class="sh-kds-drawer">
+        <div class="sh-kds-drawer-header">
+            <h5 id="drawerOrderTitle" style="margin: 0; font-weight: 700;">Order Details</h5>
+            <button type="button" id="shDrawerClose" style="background: none; border: none; color: #FFF; font-size: 1.2rem; cursor: pointer;">&times;</button>
+        </div>
+        <div class="sh-kds-drawer-body">
+            <div class="sh-drawer-section">
+                <div class="sh-drawer-label">Guest Information</div>
+                <div class="sh-drawer-val" id="drawerMetaGuest">--</div>
+            </div>
+            <div class="sh-drawer-section">
+                <div class="sh-drawer-label">Venue &amp; Service</div>
+                <div class="sh-drawer-val" id="drawerMetaVenue">--</div>
+            </div>
+            <div class="sh-drawer-section">
+                <div class="sh-drawer-label">SLA &amp; Timers</div>
+                <div class="sh-drawer-val" id="drawerMetaTimer">--</div>
+            </div>
+            <div class="sh-drawer-section">
+                <div class="sh-drawer-label">Guest Notes &amp; Dietary Requests</div>
+                <div class="sh-drawer-val" id="drawerMetaNotes">--</div>
+            </div>
+        </div>
+    </div>
+</div>

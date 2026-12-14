@@ -1,0 +1,245 @@
+@model Dotnetdashboard.Models.Purchase
+@{
+    ViewData["Title"] = "Record Supplier Invoice — SharannOS";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<link rel="stylesheet" href="~/css/sharannos-finance.css" asp-append-version="true" />
+
+<div class="sh-finance-workspace">
+    <form asp-action="Create" method="post" id="purchaseForm">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        <!-- Header -->
+        <div class="sh-fin-header">
+            <div class="sh-fin-title-area">
+                <span class="sh-fin-eyebrow">Accounts Payable Entry</span>
+                <h1 class="sh-fin-title">Record Supplier Procurement Invoice</h1>
+                <div class="sh-fin-meta-strip">
+                    <span><i class="fa fa-info-circle"></i> Enter vendor invoices, goods receipt notes (GRN), and itemized tax expenses</span>
+                </div>
+            </div>
+
+            <div class="sh-fin-actions">
+                <a asp-action="Purchase" class="sh-fin-btn sh-fin-btn-outline">
+                    <i class="fa fa-arrow-left"></i> Back to Invoices
+                </a>
+                <button type="submit" class="sh-fin-btn sh-fin-btn-burgundy">
+                    <i class="fa fa-save"></i> Save Procurement Invoice
+                </button>
+            </div>
+        </div>
+
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div style="background: #E8F5E9; border: 1px solid #C8E6C9; color: #2E7D32; padding: 0.85rem 1.25rem; border-radius: 6px; margin-bottom: 1.5rem; font-weight: 500;">
+                <i class="fa fa-check-circle"></i> @TempData["SuccessMessage"]
+            </div>
+        }
+
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        <!-- Invoice Details Card -->
+        <div class="sh-fin-panel" style="margin-bottom: 1.5rem;">
+            <div style="padding: 1.25rem 1.5rem; background: var(--sh-fin-card-bg-subtle); border-bottom: 1px solid var(--sh-fin-border);">
+                <h3 style="font-family: 'Cinzel', serif; font-size: 1.15rem; color: var(--sh-fin-walnut); margin: 0;">
+                    Invoice Header Particulars
+                </h3>
+            </div>
+            <div style="padding: 1.5rem;">
+                <div class="row g-3">
+                    <div class="col-md-6 col-sm-12">
+                        <div class="sh-form-group mb-3">
+                            <label asp-for="Supplier" class="sh-form-label">Supplier / Vendor Name *</label>
+                            <input asp-for="Supplier" class="sh-form-control" placeholder="e.g. Royal Fresh Farm Supplies" required />
+                            <span asp-validation-for="Supplier" class="text-danger"></span>
+                        </div>
+                        <div class="sh-form-group mb-3">
+                            <label asp-for="PurchaseAccount" class="sh-form-label">Purchase Expense Account *</label>
+                            <input asp-for="PurchaseAccount" class="sh-form-control" placeholder="e.g. F&amp;B Kitchen Provisions / Linen Store" required />
+                            <span asp-validation-for="PurchaseAccount" class="text-danger"></span>
+                        </div>
+                        <div class="sh-form-group mb-3">
+                            <label asp-for="Store" class="sh-form-label">Receiving Store / Department</label>
+                            <input asp-for="Store" class="sh-form-control" placeholder="e.g. Main Kitchen / Housekeeping Central" />
+                        </div>
+                        <div class="sh-form-group mb-3">
+                            <label asp-for="Grn" class="sh-form-label">Goods Received Note (GRN) Ref</label>
+                            <input asp-for="Grn" class="sh-form-control" placeholder="e.g. GRN-2026-0891" />
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-sm-12">
+                        <div class="sh-form-group mb-3">
+                            <label asp-for="InvoiceNo" class="sh-form-label">System Generated Invoice #</label>
+                            <input asp-for="InvoiceNo" class="sh-form-control" readonly style="background: var(--sh-fin-card-bg-subtle); font-weight: 700;" />
+                        </div>
+                        <div class="sh-form-group mb-3">
+                            <label asp-for="InvoiceDate" class="sh-form-label">Invoice Date *</label>
+                            <input asp-for="InvoiceDate" type="date" class="sh-form-control" required />
+                        </div>
+                        <div class="sh-form-group mb-3">
+                            <label asp-for="PurchaseInvoiceNo" class="sh-form-label">Vendor Bill / External Invoice #</label>
+                            <input asp-for="PurchaseInvoiceNo" class="sh-form-control" placeholder="e.g. VEND-INV-44102" />
+                        </div>
+                        <div class="sh-form-group mb-3">
+                            <label asp-for="DueDate" class="sh-form-label">Supplier Due Date</label>
+                            <input asp-for="DueDate" type="date" class="sh-form-control" />
+                        </div>
+                        <div class="sh-form-group mb-3">
+                            <label asp-for="SpecialNotes" class="sh-form-label">Procurement &amp; Commercial Notes</label>
+                            <input asp-for="SpecialNotes" class="sh-form-control" placeholder="e.g. Approved by Executive Chef for banquet event" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Itemized Lines Card -->
+        <div class="sh-fin-panel" style="margin-bottom: 1.5rem;">
+            <div class="sh-fin-panel-toolbar">
+                <div>
+                    <h3 style="font-family: 'Cinzel', serif; font-size: 1.15rem; color: var(--sh-fin-walnut); margin: 0 0 0.25rem 0;">
+                        Itemized Procurement Lines
+                    </h3>
+                    <p style="font-size: 0.8rem; color: #6C5D53; margin: 0;">
+                        Add item quantities, rates, discounts, and applicable taxes.
+                    </p>
+                </div>
+                <button type="button" class="sh-fin-btn sh-fin-btn-primary" onclick="addRow()">
+                    <i class="fa fa-plus"></i> Add Line Item
+                </button>
+            </div>
+
+            <div class="sh-fin-table-wrapper">
+                <table class="sh-fin-table" id="itemTable">
+                    <thead>
+                        <tr>
+                            <th>Item Particulars *</th>
+                            <th style="width: 100px;">Qty *</th>
+                            <th style="width: 100px;">Unit</th>
+                            <th style="width: 110px;">Size / Spec</th>
+                            <th style="width: 110px;">Rate (₹) *</th>
+                            <th style="width: 110px;">Disc (₹)</th>
+                            <th style="width: 110px;">Tax (₹)</th>
+                            <th style="width: 130px; text-align: right;">Amount (₹)</th>
+                            <th style="width: 50px; text-align: center;"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (var i = 0; i < Model.Items.Count; i++)
+                        {
+                            <tr>
+                                <td><input asp-for="Items[i].ItemName" class="sh-form-control item-name" placeholder="Stock / Inventory item" required /></td>
+                                <td><input asp-for="Items[i].Quantity" type="number" step="0.01" class="sh-form-control qty" oninput="calculateRow(this)" required /></td>
+                                <td><input asp-for="Items[i].Unit" class="sh-form-control" placeholder="Kg/Pcs/Ltr" /></td>
+                                <td><input asp-for="Items[i].Size" class="sh-form-control" placeholder="Std" /></td>
+                                <td><input asp-for="Items[i].Rate" type="number" step="0.01" class="sh-form-control rate" oninput="calculateRow(this)" required /></td>
+                                <td><input asp-for="Items[i].Discount" type="number" step="0.01" class="sh-form-control disc" oninput="calculateRow(this)" /></td>
+                                <td><input asp-for="Items[i].Tax" type="number" step="0.01" class="sh-form-control tax" oninput="calculateRow(this)" /></td>
+                                <td><input asp-for="Items[i].Amount" type="number" step="0.01" class="sh-form-control amount" style="text-align: right; font-weight: 700; background: var(--sh-fin-card-bg-subtle);" readonly /></td>
+                                <td style="text-align: center;">
+                                    <button type="button" class="sh-fin-btn sh-fin-btn-outline" style="padding: 0.3rem 0.5rem; color: #C62828; border-color: #FFCDD2;" onclick="removeRow(this)" title="Remove Item">
+                                        <i class="fa fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Financial Totals Block -->
+            <div style="padding: 1.5rem; background: var(--sh-fin-card-bg-subtle); border-top: 1px solid var(--sh-fin-border);">
+                <div class="row justify-content-end">
+                    <div class="col-md-5 col-sm-12">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem;">
+                            <label asp-for="OtherCharges" class="sh-form-label" style="margin: 0;">Other Freight / Delivery Charges (₹)</label>
+                            <input asp-for="OtherCharges" type="number" step="0.01" class="sh-form-control" style="width: 140px; text-align: right;" oninput="calculateTotal()" />
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem; font-size: 0.9rem;">
+                            <span>Sub-Total Items (Gross):</span>
+                            <input type="text" class="sh-form-control" id="subTotal" value="0.00" style="width: 140px; text-align: right; background: transparent; border: none; font-weight: 700;" readonly />
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 0.75rem; border-top: 2px solid var(--sh-fin-border); font-size: 1.15rem; font-weight: 700; color: #4E342E;">
+                            <span>Total Payable Amount:</span>
+                            <input type="text" class="sh-form-control" id="grandTotal" value="0.00" style="width: 160px; text-align: right; background: #FFFFFF; font-weight: 700; font-size: 1.15rem; color: #4E342E;" readonly />
+                        </div>
+
+                        <div style="margin-top: 1.5rem; text-align: right;">
+                            <button type="submit" class="sh-fin-btn sh-fin-btn-burgundy" style="padding: 0.75rem 2rem; font-size: 0.95rem;">
+                                <i class="fa fa-save"></i> Save Procurement Invoice
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function rowTemplate(index) {
+            return `<tr>
+                <td><input name="Items[${index}].ItemName" class="sh-form-control item-name" placeholder="Stock / Inventory item" required /></td>
+                <td><input name="Items[${index}].Quantity" type="number" step="0.01" class="sh-form-control qty" value="0" oninput="calculateRow(this)" required /></td>
+                <td><input name="Items[${index}].Unit" class="sh-form-control" placeholder="Kg/Pcs" /></td>
+                <td><input name="Items[${index}].Size" class="sh-form-control" placeholder="Std" /></td>
+                <td><input name="Items[${index}].Rate" type="number" step="0.01" class="sh-form-control rate" value="0" oninput="calculateRow(this)" required /></td>
+                <td><input name="Items[${index}].Discount" type="number" step="0.01" class="sh-form-control disc" value="0" oninput="calculateRow(this)" /></td>
+                <td><input name="Items[${index}].Tax" type="number" step="0.01" class="sh-form-control tax" value="0" oninput="calculateRow(this)" /></td>
+                <td><input name="Items[${index}].Amount" type="number" step="0.01" class="sh-form-control amount" value="0.00" style="text-align: right; font-weight: 700; background: var(--sh-fin-card-bg-subtle);" readonly /></td>
+                <td style="text-align: center;"><button type="button" class="sh-fin-btn sh-fin-btn-outline" style="padding: 0.3rem 0.5rem; color: #C62828; border-color: #FFCDD2;" onclick="removeRow(this)" title="Remove Item"><i class="fa fa-trash"></i></button></td>
+            </tr>`;
+        }
+
+        function addRow() {
+            const tbody = document.querySelector('#itemTable tbody');
+            tbody.insertAdjacentHTML('beforeend', rowTemplate(tbody.rows.length));
+        }
+
+        function removeRow(button) {
+            const tbody = document.querySelector('#itemTable tbody');
+            if (tbody.rows.length > 1) {
+                button.closest('tr').remove();
+                reindexRows();
+                calculateTotal();
+            }
+        }
+
+        function reindexRows() {
+            const rows = document.querySelectorAll('#itemTable tbody tr');
+            rows.forEach((row, index) => {
+                row.querySelectorAll('input').forEach(input => {
+                    input.name = input.name.replace(/Items\[\d+\]/, `Items[${index}]`);
+                });
+            });
+        }
+
+        function calculateRow(input) {
+            const row = input.closest('tr');
+            const qty = parseFloat(row.querySelector('.qty').value) || 0;
+            const rate = parseFloat(row.querySelector('.rate').value) || 0;
+            const disc = parseFloat(row.querySelector('.disc').value) || 0;
+            const tax = parseFloat(row.querySelector('.tax').value) || 0;
+            const amount = (qty * rate) - disc + tax;
+            row.querySelector('.amount').value = amount.toFixed(2);
+            calculateTotal();
+        }
+
+        function calculateTotal() {
+            let subTotal = 0;
+            document.querySelectorAll('.amount').forEach(input => {
+                subTotal += parseFloat(input.value) || 0;
+            });
+            const other = parseFloat(document.querySelector('#OtherCharges').value) || 0;
+            const grandTotal = subTotal + other;
+            document.getElementById('subTotal').value = subTotal.toFixed(2);
+            document.getElementById('grandTotal').value = grandTotal.toFixed(2);
+        }
+
+        window.addEventListener('DOMContentLoaded', calculateTotal);
+    </script>
+}

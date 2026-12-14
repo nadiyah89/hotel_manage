@@ -1,0 +1,934 @@
+@model Dotnetdashboard.ViewModels.Mobility.MobilityDashboardViewModel
+@{
+    ViewData["Title"] = "Mobility & Valet Command Desk";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var canUseValet = Model.Settings.EnableValetParking && (ViewBag.CanAccessValet as bool? ?? false);
+    var canUseTransport = Model.Settings.EnableTransportService && (ViewBag.CanAccessTransport as bool? ?? false);
+}
+
+<link rel="stylesheet" href="~/css/sharannos-mobility.css" asp-append-version="true" />
+
+<div class="sh-mob-workspace">
+    <!-- Header Area -->
+    <div class="sh-mob-header">
+        <div class="sh-mob-title-wrap">
+            <h1>Mobility &amp; Valet Command Desk</h1>
+            <div class="sh-mob-subtitle">Airport Transfers &bull; Chauffeur Dispatch &bull; Valet Parking &amp; Key Custody</div>
+        </div>
+        <div class="sh-mob-header-actions">
+            @if (canUseValet)
+            {
+                <button type="button" class="sh-btn-brass" data-toggle="modal" data-target="#valetIntakeModal" data-bs-toggle="modal" data-bs-target="#valetIntakeModal">
+                    <i class="fa fa-car"></i> Intake Vehicle
+                </button>
+            }
+            @if (canUseTransport)
+            {
+                <button type="button" class="sh-btn-outline" data-toggle="modal" data-target="#transportModal" data-bs-toggle="modal" data-bs-target="#transportModal">
+                    <i class="fa fa-plane"></i> Book Transfer
+                </button>
+            }
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert" style="background:#EBF5ED; border:1px solid #C3E6CB; color:#155724; border-radius:6px; margin-bottom:20px;">
+            <i class="fa fa-check-circle me-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert" style="background:#FDECEE; border:1px solid #F5C6CB; color:#721C24; border-radius:6px; margin-bottom:20px;">
+            <i class="fa fa-exclamation-triangle me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- 1. Top Operational Pulse Ribbon (6 Authoritative Metrics) -->
+    <div class="sh-mob-pulse-ribbon">
+        @if (canUseValet || Model.ActiveValetRecords.Count > 0)
+        {
+            <a asp-action="Index" asp-route-tab="valet" class="sh-mob-pulse-card">
+                <div class="sh-mob-pulse-label">Active Valet Parked</div>
+                <div class="sh-mob-pulse-value">@Model.ActiveValetParkedCount</div>
+            </a>
+            <a asp-action="Index" asp-route-tab="valet" class="sh-mob-pulse-card @(Model.RetrievalRequestsCount > 0 ? "alert-risk" : "")">
+                <div class="sh-mob-pulse-label">Retrieval Requests</div>
+                <div class="sh-mob-pulse-value">@Model.RetrievalRequestsCount</div>
+            </a>
+        }
+        else
+        {
+            <div class="sh-mob-pulse-card" style="opacity: 0.5;">
+                <div class="sh-mob-pulse-label">Active Valet</div>
+                <div class="sh-mob-pulse-value" style="font-size: 0.95rem;">Disabled</div>
+            </div>
+            <div class="sh-mob-pulse-card" style="opacity: 0.5;">
+                <div class="sh-mob-pulse-label">Retrieval Requests</div>
+                <div class="sh-mob-pulse-value" style="font-size: 0.95rem;">Disabled</div>
+            </div>
+        }
+
+        @if (canUseTransport)
+        {
+            <a asp-action="Index" asp-route-tab="transport" class="sh-mob-pulse-card">
+                <div class="sh-mob-pulse-label">Today Transfers</div>
+                <div class="sh-mob-pulse-value">@Model.TodayAirportTransportsCount</div>
+            </a>
+            <a asp-action="Index" asp-route-tab="transport" class="sh-mob-pulse-card">
+                <div class="sh-mob-pulse-label">Dispatched Chauffeurs</div>
+                <div class="sh-mob-pulse-value">@Model.DispatchedChauffeursCount</div>
+            </a>
+        }
+        else
+        {
+            <div class="sh-mob-pulse-card" style="opacity: 0.5;">
+                <div class="sh-mob-pulse-label">Today Transfers</div>
+                <div class="sh-mob-pulse-value" style="font-size: 0.95rem;">Disabled</div>
+            </div>
+            <div class="sh-mob-pulse-card" style="opacity: 0.5;">
+                <div class="sh-mob-pulse-label">Dispatched Chauffeurs</div>
+                <div class="sh-mob-pulse-value" style="font-size: 0.95rem;">Disabled</div>
+            </div>
+        }
+
+        @if (canUseValet || Model.ActiveValetRecords.Count > 0)
+        {
+            <a asp-action="Index" asp-route-tab="valet" class="sh-mob-pulse-card">
+                <div class="sh-mob-pulse-label">Occupied Valet Bays</div>
+                <div class="sh-mob-pulse-value">@Model.OccupiedValetBaysCount</div>
+            </a>
+            <div class="sh-mob-pulse-card">
+                <div class="sh-mob-pulse-label">Valet Revenue Today</div>
+                <div class="sh-mob-pulse-value">@Model.ValetRevenueToday.ToString("C")</div>
+            </div>
+        }
+        else
+        {
+            <div class="sh-mob-pulse-card" style="opacity: 0.5;">
+                <div class="sh-mob-pulse-label">Occupied Bays</div>
+                <div class="sh-mob-pulse-value" style="font-size: 0.95rem;">Disabled</div>
+            </div>
+            <div class="sh-mob-pulse-card" style="opacity: 0.5;">
+                <div class="sh-mob-pulse-label">Valet Revenue</div>
+                <div class="sh-mob-pulse-value" style="font-size: 0.95rem;">Disabled</div>
+            </div>
+        }
+    </div>
+
+    <!-- 2. Workspace Navigation Tabs -->
+    <div class="sh-mob-tabs">
+        @if (canUseValet || Model.ActiveValetRecords.Count > 0)
+        {
+            <a asp-action="Index" asp-route-tab="valet" class="sh-mob-tab-item @(Model.ActiveTab == "valet" ? "active" : "")">
+                <i class="fa fa-car"></i> Valet Parking Desk
+                <span class="sh-mob-tab-badge">@(Model.ActiveValetRecords.Count + Model.ValetReservations.Count)</span>
+            </a>
+        }
+        @if (canUseTransport)
+        {
+            <a asp-action="Index" asp-route-tab="transport" class="sh-mob-tab-item @(Model.ActiveTab == "transport" ? "active" : "")">
+                <i class="fa fa-paper-plane"></i> Transport &amp; Transfers
+                <span class="sh-mob-tab-badge">@Model.ActiveTransports.Count</span>
+            </a>
+        }
+        <a asp-action="Index" asp-route-tab="history" class="sh-mob-tab-item @(Model.ActiveTab == "history" ? "active" : "")">
+            <i class="fa fa-history"></i> Vehicle Log &amp; Search
+        </a>
+    </div>
+
+    <!-- 3. Tab Contents -->
+    @if (Model.ActiveTab == "valet" && (canUseValet || Model.ActiveValetRecords.Count > 0))
+    {
+        <!-- TAB 1: VALET PARKING DESK -->
+        @if (!canUseValet)
+        {
+            <div class="alert alert-warning" role="status">New valet intake is off for this hotel. Finish the vehicles already in custody below.</div>
+        }
+        @if (Model.ValetReservations.Count > 0)
+        {
+            <section class="sh-valet-reservations" aria-label="Upcoming valet reservations">
+                <div class="sh-valet-reservations-heading">
+                    <h2>Upcoming parking reservations (@Model.ValetReservations.Count)</h2>
+                    <a asp-controller="OperationalAttention" asp-action="Index" asp-route-department="Valet">Open valet tasks</a>
+                </div>
+                @foreach (var reservation in Model.ValetReservations)
+                {
+                    <div class="sh-valet-reservation">
+                        <div><strong>@reservation.Reason</strong><span>@reservation.RecommendedAction</span></div>
+                        <time>@reservation.DueAt?.ToString("dd MMM yyyy, h:mm tt")</time>
+                    </div>
+                }
+            </section>
+        }
+        if (!Model.ActiveValetRecords.Any())
+        {
+            <div style="background:#FFFFFF; border:1px solid #E5DCD1; border-radius:8px; padding:48px; text-align:center; color:#7A6F68;">
+                <i class="fa fa-car fa-3x" style="color:#C69654; margin-bottom:12px;"></i>
+                <h4 style="color:#2A1810; margin-bottom:6px;">No Active Valet Vehicles</h4>
+                <p style="margin-bottom:16px;">All parked vehicles have been delivered to guests, or none are currently checked into valet bays.</p>
+                <button type="button" class="sh-btn-brass" data-bs-toggle="modal" data-bs-target="#valetIntakeModal">
+                    <i class="fa fa-plus"></i> Intake New Vehicle
+                </button>
+            </div>
+        }
+        else
+        {
+            <div class="sh-mob-grid">
+                @foreach (var item in Model.ActiveValetRecords)
+                {
+                    <div class="sh-mob-card @(item.Status == "RetrievalRequested" ? "card-retrieval-urgent" : "")">
+                        <div class="sh-mob-card-head">
+                            <div>
+                                <h3 class="sh-mob-card-title">@item.VehicleNumber</h3>
+                                <div style="font-size:0.85rem; color:#7A6F68; font-weight:500;">
+                                    @item.VehicleMakeModel &bull; Bay <strong style="color:#2A1810;">@item.ParkingBay</strong>
+                                </div>
+                            </div>
+                            <span class="sh-mob-ticket-badge">@item.TicketNumber</span>
+                        </div>
+
+                        <div class="sh-mob-meta-list">
+                            <div class="sh-mob-meta-row">
+                                <span>Guest:</span>
+                                <span class="sh-mob-meta-val">@item.GuestName @(!string.IsNullOrEmpty(item.RoomName) ? $"({item.RoomName})" : "")</span>
+                            </div>
+                            @if (!string.IsNullOrEmpty(item.MobileNo))
+                            {
+                                <div class="sh-mob-meta-row">
+                                    <span>Mobile:</span>
+                                    <span class="sh-mob-meta-val">@item.MobileNo</span>
+                                </div>
+                            }
+                            <div class="sh-mob-meta-row">
+                                <span>Vehicle Status:</span>
+                                <span>
+                                    @if (item.Status == "Parked")
+                                    {
+                                        <span class="sh-mob-status-pill status-parked"><i class="fa fa-parking"></i> Parked</span>
+                                    }
+                                    else if (item.Status == "RetrievalRequested")
+                                    {
+                                        <span class="sh-mob-status-pill status-retrieval"><i class="fa fa-bell"></i> Retrieval Requested (@item.ElapsedRetrievalMinutes m)</span>
+                                    }
+                                    else if (item.Status == "InTransit")
+                                    {
+                                        <span class="sh-mob-status-pill status-intransit"><i class="fa fa-spinner fa-spin"></i> In Transit</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="sh-mob-status-pill status-delivered"><i class="fa fa-check"></i> Delivered</span>
+                                    }
+                                </span>
+                            </div>
+                            <div class="sh-mob-meta-row">
+                                <span>Key Custody:</span>
+                                <span class="sh-mob-meta-val" style="color:#C69654;">
+                                    <i class="fa fa-key"></i> @item.KeyStatus
+                                </span>
+                            </div>
+                            <div class="sh-mob-meta-row">
+                                <span>Intake Time:</span>
+                                <span>@item.ReceivedTime.ToString("yyyy-MM-dd HH:mm")</span>
+                            </div>
+                            @if (item.FeeAmount > 0)
+                            {
+                                <div class="sh-mob-meta-row">
+                                    <span>Valet Charge:</span>
+                                    <span class="sh-mob-meta-val">
+                                        @item.FeeAmount.ToString("C")
+                                        @if (item.IsBilledToFolio)
+                                        {
+                                            <span style="font-size:0.75rem; color:#1E6B37; margin-left:4px;"><i class="fa fa-check-circle"></i> Billed</span>
+                                        }
+                                    </span>
+                                </div>
+                            }
+                        </div>
+
+                        <!-- Action Controls -->
+                        <div class="sh-mob-actions-row">
+                            @if (item.Status == "Parked")
+                            {
+                                <form asp-action="RequestValetRetrieval" method="post" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button type="submit" class="sh-btn-burgundy-sm">
+                                        <i class="fa fa-bell"></i> Request Retrieval
+                                    </button>
+                                </form>
+                            }
+                            else if (item.Status == "RetrievalRequested")
+                            {
+                                <form asp-action="MarkValetInTransit" method="post" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button type="submit" class="sh-btn-outline" style="padding:4px 10px; font-size:0.75rem;">
+                                        <i class="fa fa-play"></i> Mark In Transit
+                                    </button>
+                                </form>
+                                <form asp-action="DeliverValetToPorch" method="post" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button type="submit" class="sh-btn-brass" style="padding:4px 10px; font-size:0.75rem;">
+                                        <i class="fa fa-check"></i> Deliver to Porch
+                                    </button>
+                                </form>
+                            }
+                            else if (item.Status == "InTransit")
+                            {
+                                <form asp-action="DeliverValetToPorch" method="post" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button type="submit" class="sh-btn-brass" style="padding:4px 10px; font-size:0.75rem;">
+                                        <i class="fa fa-check"></i> Deliver to Porch
+                                    </button>
+                                </form>
+                            }
+                            else if (item.Status == "DeliveredToPorch")
+                            {
+                                <form asp-action="ReturnValetToGuest" method="post" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button type="submit" class="sh-btn-brass" style="padding:4px 10px; font-size:0.75rem;">
+                                        <i class="fa fa-handshake-o"></i> Returned to Guest
+                                    </button>
+                                </form>
+                            }
+
+                            @if (Model.CanBillFolio && item.FeeAmount > 0 && !item.IsBilledToFolio && item.CheckInId.HasValue)
+                            {
+                                <form asp-action="BillValetToFolio" method="post" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button type="submit" class="sh-btn-outline" style="padding:4px 10px; font-size:0.75rem;" title="Post charge to guest folio">
+                                        <i class="fa fa-file-text-o"></i> Bill Folio
+                                    </button>
+                                </form>
+                            }
+
+                            <a asp-action="ValetTicketCard" asp-route-id="@item.Id" target="_blank" class="sh-btn-outline" style="padding:4px 10px; font-size:0.75rem;">
+                                <i class="fa fa-print"></i> Ticket
+                            </a>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    }
+    else if (Model.ActiveTab == "transport" && canUseTransport)
+    {
+        <!-- TAB 2: TRANSPORT & TRANSFERS -->
+        if (!Model.ActiveTransports.Any())
+        {
+            <div style="background:#FFFFFF; border:1px solid #E5DCD1; border-radius:8px; padding:48px; text-align:center; color:#7A6F68;">
+                <i class="fa fa-paper-plane fa-3x" style="color:#C69654; margin-bottom:12px;"></i>
+                <h4 style="color:#2A1810; margin-bottom:6px;">No Active Transport Bookings</h4>
+                <p style="margin-bottom:16px;">There are no scheduled airport transfers or chauffeur trips currently pending.</p>
+                <button type="button" class="sh-btn-brass" data-bs-toggle="modal" data-bs-target="#transportModal">
+                    <i class="fa fa-plus"></i> Schedule New Transfer
+                </button>
+            </div>
+        }
+        else
+        {
+            <div class="sh-mob-grid">
+                @foreach (var item in Model.ActiveTransports)
+                {
+                    <div class="sh-mob-card">
+                        <div class="sh-mob-card-head">
+                            <div>
+                                <h3 class="sh-mob-card-title">@item.BookingType</h3>
+                                <div style="font-size:0.85rem; color:#7A6F68; font-weight:500;">
+                                    @item.VehicleType &bull; @item.ScheduledDateTime.ToString("MMM dd, yyyy HH:mm")
+                                </div>
+                            </div>
+                            <span class="sh-mob-ticket-badge">#@item.Id</span>
+                        </div>
+
+                        <div class="sh-mob-meta-list">
+                            <div class="sh-mob-meta-row">
+                                <span>Guest:</span>
+                                <span class="sh-mob-meta-val">@item.GuestName @(!string.IsNullOrEmpty(item.RoomName) ? $"({item.RoomName})" : "")</span>
+                            </div>
+                            @if (!string.IsNullOrEmpty(item.ContactNumber))
+                            {
+                                <div class="sh-mob-meta-row">
+                                    <span>Phone:</span>
+                                    <span class="sh-mob-meta-val">@item.ContactNumber</span>
+                                </div>
+                            }
+                            <div class="sh-mob-meta-row">
+                                <span>Route:</span>
+                                <span class="sh-mob-meta-val" style="font-size:0.8rem;">@item.PickupLocation &rarr; @item.DropLocation</span>
+                            </div>
+                            @if (!string.IsNullOrEmpty(item.FlightOrTrainNumber))
+                            {
+                                <div class="sh-mob-meta-row">
+                                    <span>Flight/Train:</span>
+                                    <span class="sh-mob-meta-val" style="color:#590817;"><i class="fa fa-plane"></i> @item.FlightOrTrainNumber</span>
+                                </div>
+                            }
+                            <div class="sh-mob-meta-row">
+                                <span>Chauffeur:</span>
+                                <span class="sh-mob-meta-val">
+                                    @if (!string.IsNullOrEmpty(item.DriverName))
+                                    {
+                                        <span>@item.DriverName (@item.VehicleNumber)</span>
+                                    }
+                                    else
+                                    {
+                                        <span style="color:#A71D2A; font-style:italic;">Unassigned</span>
+                                    }
+                                </span>
+                            </div>
+                            <div class="sh-mob-meta-row">
+                                <span>Trip Status:</span>
+                                <span>
+                                    @if (item.Status == "Scheduled")
+                                    {
+                                        <span class="sh-mob-status-pill status-scheduled">Scheduled</span>
+                                    }
+                                    else if (item.Status == "Dispatched")
+                                    {
+                                        <span class="sh-mob-status-pill status-dispatched">Dispatched</span>
+                                    }
+                                    else if (item.Status == "InProgress")
+                                    {
+                                        <span class="sh-mob-status-pill status-inprogress">In Progress</span>
+                                    }
+                                    else if (item.Status == "Completed")
+                                    {
+                                        <span class="sh-mob-status-pill status-completed">Completed</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="sh-mob-status-pill status-cancelled">Cancelled</span>
+                                    }
+                                </span>
+                            </div>
+                            @if (item.EstimatedAmount > 0)
+                            {
+                                <div class="sh-mob-meta-row">
+                                    <span>Estimated Fee:</span>
+                                    <span class="sh-mob-meta-val">
+                                        @item.EstimatedAmount.ToString("C")
+                                        @if (item.IsBilledToFolio)
+                                        {
+                                            <span style="font-size:0.75rem; color:#1E6B37; margin-left:4px;"><i class="fa fa-check-circle"></i> Billed</span>
+                                        }
+                                    </span>
+                                </div>
+                            }
+                        </div>
+
+                        <!-- Action Controls -->
+                        <div class="sh-mob-actions-row">
+                            @if (item.Status == "Scheduled")
+                            {
+                                <button type="button" class="sh-btn-brass" style="padding:4px 10px; font-size:0.75rem;" 
+                                        onclick="openAssignDriverModal(@item.Id, '@item.GuestName')">
+                                    <i class="fa fa-user-plus"></i> Assign Chauffeur
+                                </button>
+                            }
+                            else if (item.Status == "Dispatched")
+                            {
+                                <form asp-action="StartTransport" method="post" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button type="submit" class="sh-btn-outline" style="padding:4px 10px; font-size:0.75rem;">
+                                        <i class="fa fa-play"></i> Passenger Onboard
+                                    </button>
+                                </form>
+                                <form asp-action="CompleteTransport" method="post" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button type="submit" class="sh-btn-brass" style="padding:4px 10px; font-size:0.75rem;">
+                                        <i class="fa fa-check"></i> Complete Trip
+                                    </button>
+                                </form>
+                            }
+                            else if (item.Status == "InProgress")
+                            {
+                                <form asp-action="CompleteTransport" method="post" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button type="submit" class="sh-btn-brass" style="padding:4px 10px; font-size:0.75rem;">
+                                        <i class="fa fa-check"></i> Complete Trip
+                                    </button>
+                                </form>
+                            }
+
+                            @if (Model.CanBillFolio && item.EstimatedAmount > 0 && !item.IsBilledToFolio && item.CheckInId.HasValue && item.Status != "Cancelled")
+                            {
+                                <form asp-action="BillTransportToFolio" method="post" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button type="submit" class="sh-btn-outline" style="padding:4px 10px; font-size:0.75rem;" title="Post transport charge to guest folio">
+                                        <i class="fa fa-file-text-o"></i> Bill Folio
+                                    </button>
+                                </form>
+                            }
+
+                            @if (item.Status != "Completed" && item.Status != "Cancelled")
+                            {
+                                <button type="button" class="sh-btn-outline" style="padding:4px 8px; font-size:0.75rem; color:#A71D2A !important;" 
+                                        onclick="openCancelTransportModal(@item.Id)">
+                                    <i class="fa fa-times"></i> Cancel
+                                </button>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    }
+    else
+    {
+        <!-- TAB 3: VEHICLE LOG & SEARCH -->
+        <div style="background:#FFFFFF; border:1px solid #E5DCD1; border-radius:8px; padding:18px 24px; margin-bottom:24px;">
+            <form asp-action="Index" method="get" class="row g-2 align-items-center">
+                <input type="hidden" name="tab" value="history" />
+                <div class="col-md-9">
+                    <div class="input-group">
+                        <span class="input-group-text" style="background:#F5EFEB; border-color:#E5DCD1; color:#7A6F68;"><i class="fa fa-search"></i></span>
+                        <input type="text" name="search" class="form-control sh-form-control" value="@Model.SearchQuery" placeholder="Search by Ticket Number, Vehicle Plate, Guest Name, or Flight #..." />
+                    </div>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="sh-btn-brass" style="width:100%; justify-content:center;">
+                        Search Records
+                    </button>
+                    @if (!string.IsNullOrEmpty(Model.SearchQuery))
+                    {
+                        <a asp-action="Index" asp-route-tab="history" class="sh-btn-outline" style="justify-content:center;">Reset</a>
+                    }
+                </div>
+            </form>
+        </div>
+
+        @if (canUseValet || Model.HistoricalValetRecords.Count > 0)
+        {
+            <div style="margin-bottom:32px;">
+                <h3 style="font-size:1.15rem; font-weight:700; color:#2A1810; margin-bottom:12px;">
+                    <i class="fa fa-car"></i> Delivered Valet Records
+                </h3>
+                <div class="sh-mob-table-container">
+                    <table class="sh-mob-table">
+                        <thead>
+                            <tr>
+                                <th>Ticket #</th>
+                                <th>Vehicle</th>
+                                <th>Guest / Room</th>
+                                <th>Received Time</th>
+                                <th>Delivered Time</th>
+                                <th>Valet Staff</th>
+                                <th>Fee</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!Model.HistoricalValetRecords.Any())
+                            {
+                                <tr>
+                                    <td colspan="8" style="text-align:center; color:#7A6F68; padding:24px;">No historical valet records match the criteria.</td>
+                                </tr>
+                            }
+                            else
+                            {
+                                @foreach (var v in Model.HistoricalValetRecords)
+                                {
+                                    <tr>
+                                        <td><span class="sh-mob-ticket-badge">@v.TicketNumber</span></td>
+                                        <td><strong>@v.VehicleNumber</strong><br /><small style="color:#7A6F68;">@v.VehicleMakeModel</small></td>
+                                        <td>@v.GuestName @(!string.IsNullOrEmpty(v.RoomName) ? $"({v.RoomName})" : "")</td>
+                                        <td>@v.ReceivedTime.ToString("yyyy-MM-dd HH:mm")</td>
+                                        <td>@(v.DeliveredTime?.ToString("yyyy-MM-dd HH:mm") ?? "-")</td>
+                                        <td>@v.AssignedValet</td>
+                                        <td>
+                                            @v.FeeAmount.ToString("C")
+                                            @if (v.IsBilledToFolio)
+                                            {
+                                                <span style="color:#1E6B37; font-size:0.75rem;"><i class="fa fa-check"></i> Billed</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <a asp-action="ValetTicketCard" asp-route-id="@v.Id" target="_blank" class="sh-btn-outline" style="padding:2px 8px; font-size:0.75rem;">
+                                                <i class="fa fa-print"></i> Card
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+
+        @if (canUseTransport)
+        {
+            <div>
+                <h3 style="font-size:1.15rem; font-weight:700; color:#2A1810; margin-bottom:12px;">
+                    <i class="fa fa-paper-plane"></i> Completed &amp; Cancelled Transports
+                </h3>
+                <div class="sh-mob-table-container">
+                    <table class="sh-mob-table">
+                        <thead>
+                            <tr>
+                                <th>Booking #</th>
+                                <th>Type</th>
+                                <th>Guest / Room</th>
+                                <th>Scheduled Time</th>
+                                <th>Route</th>
+                                <th>Chauffeur / Vehicle</th>
+                                <th>Status</th>
+                                <th>Fee</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!Model.HistoricalTransports.Any())
+                            {
+                                <tr>
+                                    <td colspan="8" style="text-align:center; color:#7A6F68; padding:24px;">No completed or cancelled transports match the criteria.</td>
+                                </tr>
+                            }
+                            else
+                            {
+                                @foreach (var t in Model.HistoricalTransports)
+                                {
+                                    <tr>
+                                        <td><strong>#@t.Id</strong></td>
+                                        <td>@t.BookingType</td>
+                                        <td>@t.GuestName @(!string.IsNullOrEmpty(t.RoomName) ? $"({t.RoomName})" : "")</td>
+                                        <td>@t.ScheduledDateTime.ToString("yyyy-MM-dd HH:mm")</td>
+                                        <td><small>@t.PickupLocation &rarr; @t.DropLocation</small></td>
+                                        <td>@t.DriverName<br /><small style="color:#7A6F68;">@t.VehicleNumber</small></td>
+                                        <td>
+                                            @if (t.Status == "Completed")
+                                            {
+                                                <span class="sh-mob-status-pill status-completed">Completed</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="sh-mob-status-pill status-cancelled">Cancelled</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @t.EstimatedAmount.ToString("C")
+                                            @if (t.IsBilledToFolio)
+                                            {
+                                                <span style="color:#1E6B37; font-size:0.75rem;"><i class="fa fa-check"></i> Billed</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    }
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL 1: VALET INTAKE -->
+<!-- ========================================================================= -->
+<div class="modal fade sh-mob-modal" id="valetIntakeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form asp-action="IntakeValet" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fa fa-car me-2"></i> Vehicle Valet Intake</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="sh-form-group">
+                        <label class="sh-form-label">Resident Stay (Optional)</label>
+                        <select id="valetStaySelect" class="form-select sh-form-control" onchange="populateValetStay(this)">
+                            <option value="">-- Non-Resident / Walk-In Guest --</option>
+                            @foreach (var s in Model.ActiveStays)
+                            {
+                                <option value="@s.CheckInId" data-name="@s.GuestName" data-roomid="@s.RoomId" data-roomname="@s.RoomName" data-phone="@s.ContactNumber">
+                                    @s.RoomName - @s.GuestName
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <input type="hidden" id="valetCheckInId" name="CheckInId" />
+                    <input type="hidden" id="valetRoomId" name="RoomId" />
+                    <input type="hidden" id="valetRoomName" name="RoomName" />
+
+                    <div class="sh-form-group">
+                        <label class="sh-form-label">Guest Name *</label>
+                        <input type="text" id="valetGuestName" name="GuestName" class="form-control sh-form-control" required placeholder="Guest full name" />
+                    </div>
+
+                    <div class="row g-2">
+                        <div class="col-md-6 sh-form-group">
+                            <label class="sh-form-label">License Plate *</label>
+                            <input type="text" name="VehicleNumber" class="form-control sh-form-control" required placeholder="e.g. DL-01-AB-1234" />
+                        </div>
+                        <div class="col-md-6 sh-form-group">
+                            <label class="sh-form-label">Make, Model &amp; Color</label>
+                            <input type="text" name="VehicleMakeModel" class="form-control sh-form-control" placeholder="e.g. Mercedes S-Class Black" />
+                        </div>
+                    </div>
+
+                    <div class="row g-2">
+                        <div class="col-md-6 sh-form-group">
+                            <label class="sh-form-label">Parking Bay</label>
+                            <input type="text" name="ParkingBay" class="form-control sh-form-control" value="BAY-01" placeholder="e.g. BAY-01, VIP-04" />
+                        </div>
+                        <div class="col-md-6 sh-form-group">
+                            <label class="sh-form-label">Parking Fee</label>
+                            <input type="number" step="0.01" name="FeeAmount" class="form-control sh-form-control" value="0.00" />
+                        </div>
+                    </div>
+
+                    <div class="sh-form-group">
+                        <label class="sh-form-label">Guest Mobile</label>
+                        <input type="text" id="valetMobile" name="MobileNo" class="form-control sh-form-control" placeholder="+91..." />
+                    </div>
+
+                    <div class="sh-form-group">
+                        <label class="sh-form-label">Remarks / Condition</label>
+                        <textarea name="Notes" class="form-control sh-form-control" rows="2" placeholder="Pre-existing scratches, VIP instructions..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="sh-btn-outline" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="sh-btn-brass">Confirm Intake</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL 2: BOOK TRANSPORT -->
+<!-- ========================================================================= -->
+<div class="modal fade sh-mob-modal" id="transportModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <form asp-action="BookTransport" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fa fa-plane me-2"></i> Book Chauffeur &amp; Airport Transfer</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="sh-form-group">
+                        <label class="sh-form-label">Resident Stay (Optional)</label>
+                        <select id="transportStaySelect" class="form-select sh-form-control" onchange="populateTransportStay(this)">
+                            <option value="">-- Non-Resident / External Guest --</option>
+                            @foreach (var s in Model.ActiveStays)
+                            {
+                                <option value="@s.CheckInId" data-name="@s.GuestName" data-roomid="@s.RoomId" data-roomname="@s.RoomName" data-phone="@s.ContactNumber">
+                                    @s.RoomName - @s.GuestName
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <input type="hidden" id="transportCheckInId" name="CheckInId" />
+                    <input type="hidden" id="transportRoomId" name="RoomId" />
+                    <input type="hidden" id="transportRoomName" name="RoomName" />
+
+                    <div class="row g-2">
+                        <div class="col-md-6 sh-form-group">
+                            <label class="sh-form-label">Guest Name *</label>
+                            <input type="text" id="transportGuestName" name="GuestName" class="form-control sh-form-control" required placeholder="Guest full name" />
+                        </div>
+                        <div class="col-md-6 sh-form-group">
+                            <label class="sh-form-label">Contact Phone</label>
+                            <input type="text" id="transportContact" name="ContactNumber" class="form-control sh-form-control" placeholder="+91..." />
+                        </div>
+                    </div>
+
+                    <div class="row g-2">
+                        <div class="col-md-4 sh-form-group">
+                            <label class="sh-form-label">Booking Type *</label>
+                            <select name="BookingType" class="form-select sh-form-control" required>
+                                <option value="AirportPickup">Airport Pickup</option>
+                                <option value="AirportDrop">Airport Drop</option>
+                                <option value="LocalTransfer">Local City Transfer</option>
+                                <option value="HourlyChauffeur">Hourly Chauffeur Service</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 sh-form-group">
+                            <label class="sh-form-label">Vehicle Type</label>
+                            <select name="VehicleType" class="form-select sh-form-control">
+                                <option value="LuxurySedan">Luxury Sedan (Mercedes E/S-Class)</option>
+                                <option value="PremiumSUV">Premium SUV (Range Rover/Vellfire)</option>
+                                <option value="Van">Executive Coach / Van</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 sh-form-group">
+                            <label class="sh-form-label">Passengers</label>
+                            <input type="number" name="PassengerCount" class="form-control sh-form-control" value="1" min="1" max="20" />
+                        </div>
+                    </div>
+
+                    <div class="row g-2">
+                        <div class="col-md-6 sh-form-group">
+                            <label class="sh-form-label">Pickup Location *</label>
+                            <input type="text" name="PickupLocation" class="form-control sh-form-control" required placeholder="e.g. Airport Terminal 3, Hotel Lobby..." />
+                        </div>
+                        <div class="col-md-6 sh-form-group">
+                            <label class="sh-form-label">Drop Location *</label>
+                            <input type="text" name="DropLocation" class="form-control sh-form-control" required placeholder="e.g. Hotel Entrance, IGI Airport T3..." />
+                        </div>
+                    </div>
+
+                    <div class="row g-2">
+                        <div class="col-md-4 sh-form-group">
+                            <label class="sh-form-label">Scheduled Date &amp; Time *</label>
+                            <input type="datetime-local" name="ScheduledDateTime" class="form-control sh-form-control" required value="@DateTime.UtcNow.AddHours(2).ToString("yyyy-MM-ddTHH:mm")" />
+                        </div>
+                        <div class="col-md-4 sh-form-group">
+                            <label class="sh-form-label">Flight or Train #</label>
+                            <input type="text" name="FlightOrTrainNumber" class="form-control sh-form-control" placeholder="e.g. AI-102, BA-143" />
+                        </div>
+                        <div class="col-md-4 sh-form-group">
+                            <label class="sh-form-label">Estimated Fare (INR)</label>
+                            <input type="number" step="0.01" name="EstimatedAmount" class="form-control sh-form-control" value="0.00" />
+                        </div>
+                    </div>
+
+                    <div class="sh-form-group">
+                        <label class="sh-form-label">Trip Notes</label>
+                        <textarea name="Notes" class="form-control sh-form-control" rows="2" placeholder="Luggage count, child seat, VIP greeting placard..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="sh-btn-outline" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="sh-btn-brass">Schedule Booking</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL 3: ASSIGN CHAUFFEUR -->
+<!-- ========================================================================= -->
+<div class="modal fade sh-mob-modal" id="assignDriverModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form asp-action="AssignDriver" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="assignDriverBookingId" name="BookingId" />
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fa fa-user-plus me-2"></i> Dispatch Chauffeur &amp; Vehicle</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p style="font-size:0.875rem; color:#7A6F68; margin-bottom:16px;">
+                        Assign an operational chauffeur and vehicle license plate to booking <strong id="assignDriverGuestDisplay"></strong>.
+                    </p>
+                    <div class="sh-form-group">
+                        <label class="sh-form-label">Chauffeur Name *</label>
+                        <input type="text" name="DriverName" class="form-control sh-form-control" required placeholder="Chauffeur full name" />
+                    </div>
+                    <div class="sh-form-group">
+                        <label class="sh-form-label">Chauffeur Contact</label>
+                        <input type="text" name="DriverContact" class="form-control sh-form-control" placeholder="+91..." />
+                    </div>
+                    <div class="sh-form-group">
+                        <label class="sh-form-label">Vehicle Plate Number *</label>
+                        <input type="text" name="VehicleNumber" class="form-control sh-form-control" required placeholder="e.g. DL-01-RR-0001" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="sh-btn-outline" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="sh-btn-brass">Dispatch</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL 4: CANCEL TRANSPORT -->
+<!-- ========================================================================= -->
+<div class="modal fade sh-mob-modal" id="cancelTransportModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form asp-action="CancelTransport" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="cancelTransportBookingId" name="BookingId" />
+                <div class="modal-header">
+                    <h5 class="modal-title" style="color:#A71D2A;"><i class="fa fa-times-circle me-2"></i> Cancel Transport Booking</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="sh-form-group">
+                        <label class="sh-form-label">Cancellation Reason *</label>
+                        <textarea name="Reason" class="form-control sh-form-control" rows="3" required placeholder="Flight cancelled, guest changed plans, duplicate booking..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="sh-btn-outline" data-bs-dismiss="modal">Keep Booking</button>
+                    <button type="submit" class="sh-btn-burgundy-sm" style="padding:8px 16px;">Confirm Cancellation</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function populateValetStay(selectElem) {
+            const opt = selectElem.options[selectElem.selectedIndex];
+            if (!opt.value) {
+                document.getElementById('valetCheckInId').value = '';
+                document.getElementById('valetRoomId').value = '';
+                document.getElementById('valetRoomName').value = '';
+                document.getElementById('valetGuestName').value = '';
+                document.getElementById('valetMobile').value = '';
+                return;
+            }
+            document.getElementById('valetCheckInId').value = opt.value;
+            document.getElementById('valetRoomId').value = opt.getAttribute('data-roomid') || '';
+            document.getElementById('valetRoomName').value = opt.getAttribute('data-roomname') || '';
+            document.getElementById('valetGuestName').value = opt.getAttribute('data-name') || '';
+            document.getElementById('valetMobile').value = opt.getAttribute('data-phone') || '';
+        }
+
+        function populateTransportStay(selectElem) {
+            const opt = selectElem.options[selectElem.selectedIndex];
+            if (!opt.value) {
+                document.getElementById('transportCheckInId').value = '';
+                document.getElementById('transportRoomId').value = '';
+                document.getElementById('transportRoomName').value = '';
+                document.getElementById('transportGuestName').value = '';
+                document.getElementById('transportContact').value = '';
+                return;
+            }
+            document.getElementById('transportCheckInId').value = opt.value;
+            document.getElementById('transportRoomId').value = opt.getAttribute('data-roomid') || '';
+            document.getElementById('transportRoomName').value = opt.getAttribute('data-roomname') || '';
+            document.getElementById('transportGuestName').value = opt.getAttribute('data-name') || '';
+            document.getElementById('transportContact').value = opt.getAttribute('data-phone') || '';
+        }
+
+        function openAssignDriverModal(bookingId, guestName) {
+            document.getElementById('assignDriverBookingId').value = bookingId;
+            document.getElementById('assignDriverGuestDisplay').textContent = '#' + bookingId + ' (' + guestName + ')';
+            const modal = new bootstrap.Modal(document.getElementById('assignDriverModal'));
+            modal.show();
+        }
+
+        function openCancelTransportModal(bookingId) {
+            document.getElementById('cancelTransportBookingId').value = bookingId;
+            const modal = new bootstrap.Modal(document.getElementById('cancelTransportModal'));
+            modal.show();
+        }
+    </script>
+}

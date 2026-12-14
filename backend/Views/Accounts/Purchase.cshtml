@@ -1,0 +1,384 @@
+@model IEnumerable<Dotnetdashboard.Models.Purchase>
+@{
+    ViewData["Title"] = "Recorded Supplier Invoices — SharannOS";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<link rel="stylesheet" href="~/css/sharannos-finance.css" asp-append-version="true" />
+
+<div class="sh-finance-workspace">
+    <!-- Header -->
+    <div class="sh-fin-header">
+        <div class="sh-fin-title-area">
+            <span class="sh-fin-eyebrow">Institutional Procurement &amp; Invoices</span>
+            <h1 class="sh-fin-title">Recorded Supplier Invoices</h1>
+            <div class="sh-fin-meta-strip">
+                <span><i class="fa fa-info-circle"></i> Vendor procurement records, payable status, due dates, and supplier settlement tracking</span>
+            </div>
+        </div>
+
+        <div class="sh-fin-actions">
+            <a asp-controller="Finance" asp-action="Index" class="sh-fin-btn sh-fin-btn-outline">
+                <i class="fa fa-arrow-left"></i> Hotel Finance Console
+            </a>
+            <a asp-controller="Accounts" asp-action="Create" class="sh-fin-btn sh-fin-btn-burgundy">
+                <i class="fa fa-plus-circle"></i> Record Supplier Invoice
+            </a>
+            <button type="button" class="sh-fin-btn sh-fin-btn-outline" onclick="window.print()">
+                <i class="fa fa-print"></i> Print Register
+            </button>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div style="background: #E8F5E9; border: 1px solid #C8E6C9; color: #2E7D32; padding: 0.85rem 1.25rem; border-radius: 6px; margin-bottom: 1.5rem; font-weight: 500;">
+            <i class="fa fa-check-circle"></i> @TempData["SuccessMessage"]
+        </div>
+    }
+
+    <!-- Search & Filter Card -->
+    <div class="sh-fin-panel" style="margin-bottom: 1.5rem;">
+        <div style="padding: 1.25rem 1.5rem; background: var(--sh-fin-card-bg-subtle); border-bottom: 1px solid var(--sh-fin-border);">
+            <style>
+                .sh-purchase-filter-toolbar {
+                    display: flex;
+                    flex-wrap: wrap;
+                    align-items: flex-end;
+                    gap: 12px;
+                    width: 100%;
+                }
+                .sh-filter-col-date {
+                    flex: 0 0 135px;
+                    min-width: 130px;
+                }
+                .sh-filter-col-inv {
+                    flex: 0 0 175px;
+                    min-width: 160px;
+                }
+                .sh-filter-col-ref {
+                    flex: 1 1 200px;
+                    min-width: 180px;
+                }
+                .sh-filter-col-actions {
+                    display: flex;
+                    align-items: flex-end;
+                    gap: 8px;
+                    flex: 0 0 auto;
+                }
+                .sh-purchase-filter-toolbar .sh-form-label {
+                    display: block;
+                    font-size: 0.74rem;
+                    font-weight: 600;
+                    text-transform: uppercase;
+                    letter-spacing: 0.04em;
+                    color: var(--sh-fin-muted, #6C5D53);
+                    margin-bottom: 6px;
+                    white-space: nowrap;
+                    line-height: 1.2;
+                }
+                .sh-purchase-filter-toolbar .sh-form-control {
+                    height: 38px;
+                    padding: 6px 10px;
+                    font-size: 0.85rem;
+                    box-sizing: border-box;
+                    width: 100%;
+                }
+                .sh-purchase-filter-toolbar .sh-fin-btn {
+                    height: 38px;
+                    padding: 0 18px;
+                    font-size: 0.85rem;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 6px;
+                    white-space: nowrap;
+                    box-sizing: border-box;
+                }
+                @@media (max-width: 991.98px) {
+                    .sh-filter-col-date {
+                        flex: 1 1 calc(50% - 6px);
+                    }
+                    .sh-filter-col-inv,
+                    .sh-filter-col-ref {
+                        flex: 1 1 calc(50% - 6px);
+                    }
+                    .sh-filter-col-actions {
+                        flex: 1 1 100%;
+                        justify-content: flex-end;
+                        margin-top: 4px;
+                    }
+                    .sh-filter-col-actions .sh-fin-btn {
+                        flex: 1 1 120px;
+                    }
+                }
+                @@media (max-width: 575.98px) {
+                    .sh-filter-col-date,
+                    .sh-filter-col-inv,
+                    .sh-filter-col-ref {
+                        flex: 1 1 100%;
+                    }
+                    .sh-filter-col-actions {
+                        flex: 1 1 100%;
+                    }
+                    .sh-filter-col-actions .sh-fin-btn {
+                        flex: 1 1 50%;
+                    }
+                }
+            </style>
+            <form method="get" class="sh-purchase-filter-toolbar">
+                <div class="sh-filter-col-date">
+                    <label class="sh-form-label">From Date</label>
+                    <input type="date" name="fromDate" class="sh-form-control" value="@ViewBag.FromDate" />
+                </div>
+                <div class="sh-filter-col-date">
+                    <label class="sh-form-label">To Date</label>
+                    <input type="date" name="toDate" class="sh-form-control" value="@ViewBag.ToDate" />
+                </div>
+                <div class="sh-filter-col-inv">
+                    <label class="sh-form-label">System Invoice #</label>
+                    <input type="text" name="invoiceNo" class="sh-form-control" value="@ViewBag.InvoiceNo" placeholder="PU / 0001 / ..." />
+                </div>
+                <div class="sh-filter-col-ref">
+                    <label class="sh-form-label">Vendor Bill / Ref #</label>
+                    <input type="text" name="purchaseInvoiceNo" class="sh-form-control" value="@ViewBag.PurchaseInvoiceNo" placeholder="Vendor Invoice #" />
+                </div>
+                <div class="sh-filter-col-actions">
+                    <button type="submit" class="sh-fin-btn sh-fin-btn-primary">
+                        <i class="fa fa-search"></i> Search
+                    </button>
+                    <a asp-action="Purchase" class="sh-fin-btn sh-fin-btn-outline">
+                        Clear
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <!-- Invoices Table -->
+        <div class="sh-fin-table-wrapper">
+            <table class="sh-fin-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Invoice #</th>
+                        <th>Vendor Bill #</th>
+                        <th>Supplier / Vendor</th>
+                        <th>Account</th>
+                        <th style="text-align: right;">Subtotal (₹)</th>
+                        <th style="text-align: right;">Tax (₹)</th>
+                        <th style="text-align: right;">Total (₹)</th>
+                        <th style="text-align: right;">Paid / Due (₹)</th>
+                        <th>Status</th>
+                        <th>User</th>
+                        <th style="text-align: center;">Particulars</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Any())
+                    {
+                        foreach (var purchase in Model)
+                        {
+                            <tr>
+                                <td>@purchase.InvoiceDate.ToString("dd-MMM-yyyy")</td>
+                                <td style="font-weight: 700; color: var(--sh-fin-walnut);">@purchase.InvoiceNo</td>
+                                <td>@(string.IsNullOrWhiteSpace(purchase.PurchaseInvoiceNo) ? "—" : purchase.PurchaseInvoiceNo)</td>
+                                <td style="font-weight: 600;">@purchase.Supplier</td>
+                                <td><span class="sh-fin-room-badge" style="font-size: 0.72rem;">@purchase.PurchaseAccount</span></td>
+                                <td style="text-align: right;">@purchase.SubTotal.ToString("N2")</td>
+                                <td style="text-align: right;">@purchase.TaxTotal.ToString("N2")</td>
+                                <td style="text-align: right; font-weight: 700; color: #4E342E;">₹@purchase.Total.ToString("N2")</td>
+                                <td style="text-align: right;">
+                                    <div style="font-weight: 700; color: var(--sh-fin-green);">₹@purchase.AmountPaid.ToString("N2")</div>
+                                    <div style="font-size: 0.74rem; color: #8C7D73;">Due ₹@purchase.OutstandingBalance.ToString("N2")</div>
+                                </td>
+                                <td>
+                                    <span class="sh-fin-status-pill @(purchase.PaymentStatus == "Paid" ? "settled" : purchase.PaymentStatus == "PartiallyPaid" ? "pending" : "balance")">
+                                        @purchase.PaymentStatus
+                                    </span>
+                                    @if (purchase.DueDate.HasValue)
+                                    {
+                                        <div style="font-size: 0.72rem; color: #8C7D73;">Due @purchase.DueDate.Value.ToString("dd-MMM-yyyy")</div>
+                                    }
+                                </td>
+                                <td style="font-size: 0.78rem; color: #6C5D53;">@purchase.CreatedBy</td>
+                                <td style="text-align: center;">
+                                    <button type="button" class="sh-fin-btn sh-fin-btn-outline" 
+                                            style="padding: 0.25rem 0.6rem; font-size: 0.76rem;"
+                                            onclick="openPurchaseItemsModal(@purchase.Id)">
+                                        <i class="fa fa-eye"></i> View Items
+                                    </button>
+                                    @if (purchase.OutstandingBalance > 0.01m)
+                                    {
+                                        <button type="button" class="sh-fin-btn sh-fin-btn-primary"
+                                                style="padding: 0.25rem 0.6rem; font-size: 0.76rem; margin-left: 0.25rem;"
+                                                onclick="openSupplierPaymentModal(@purchase.Id, '@purchase.InvoiceNo', '@purchase.Supplier', @purchase.OutstandingBalance)">
+                                            <i class="fa fa-credit-card"></i> Pay
+                                        </button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="12" style="text-align: center; color: #8C7D73; padding: 2.5rem;">
+                                <i class="fa fa-inbox" style="font-size: 2rem; margin-bottom: 0.5rem; display: block;"></i>
+                                No procurement purchases matching the search criteria found.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Supplier Payment Modal -->
+<div class="sh-fin-modal-overlay" id="supplierPaymentModal">
+    <div class="sh-fin-modal-card" style="width: 520px;">
+        <div class="sh-modal-header">
+            <h3 class="sh-modal-title">Record Supplier Payment</h3>
+            <button type="button" class="sh-drawer-close-btn" onclick="closeSupplierPaymentModal()">&times;</button>
+        </div>
+        <form id="supplierPaymentForm" onsubmit="submitSupplierPayment(event)">
+            @Html.AntiForgeryToken()
+            <div class="sh-modal-body">
+                <input type="hidden" id="supplierPaymentPurchaseId" name="purchaseId" />
+                <div style="font-size: 0.85rem; color: #5A4B41; margin-bottom: 1rem;" id="supplierPaymentContext"></div>
+                <div class="sh-form-group mb-3">
+                    <label class="sh-form-label">Payment Amount</label>
+                    <input type="number" step="0.01" min="0.01" class="sh-form-control" id="supplierPaymentAmount" name="amount" required />
+                </div>
+                <div class="sh-form-group mb-3">
+                    <label class="sh-form-label">Bank / UPI / Cheque Reference</label>
+                    <input class="sh-form-control" id="supplierPaymentReference" name="paymentReference" required />
+                </div>
+                <div id="supplierPaymentMessage" style="font-size: 0.85rem;"></div>
+            </div>
+            <div class="sh-modal-footer">
+                <button type="button" class="sh-fin-btn sh-fin-btn-outline" onclick="closeSupplierPaymentModal()">Cancel</button>
+                <button type="submit" class="sh-fin-btn sh-fin-btn-primary" id="btnSupplierPayment">Post Payment</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Purchase Items Modal -->
+<div class="sh-fin-modal-overlay" id="purchaseItemsModal">
+    <div class="sh-fin-modal-card" style="width: 700px;">
+        <div class="sh-modal-header">
+            <h3 class="sh-modal-title" id="purchaseModalTitle">Supplier Invoice Items</h3>
+            <button type="button" class="sh-drawer-close-btn" onclick="closePurchaseItemsModal()">&times;</button>
+        </div>
+        <div class="sh-modal-body" id="purchaseItemsModalBody">
+            <div style="text-align: center; padding: 1.5rem; color: #8C7D73;">
+                <i class="fa fa-spinner fa-spin fa-2x"></i>
+            </div>
+        </div>
+        <div class="sh-modal-footer">
+            <button type="button" class="sh-fin-btn sh-fin-btn-primary" onclick="closePurchaseItemsModal()">Close</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function openPurchaseItemsModal(id) {
+        const modal = document.getElementById('purchaseItemsModal');
+        const body = document.getElementById('purchaseItemsModalBody');
+        const title = document.getElementById('purchaseModalTitle');
+        modal.classList.add('active');
+        body.innerHTML = '<div style="text-align:center; padding: 2rem;"><i class="fa fa-spinner fa-spin fa-2x"></i></div>';
+
+        fetch(`/Accounts/GetPurchaseItems?id=${id}`)
+            .then(res => res.json())
+            .then(data => {
+                title.textContent = `Invoice ${data.invoiceNo} · ${data.supplier}`;
+                let rows = '';
+                data.items.forEach(i => {
+                    rows += `<tr>
+                        <td><strong>${i.itemName}</strong></td>
+                        <td style="text-align:center;">${i.quantity} ${i.unit || ''}</td>
+                        <td style="text-align:right;">₹${i.rate.toFixed(2)}</td>
+                        <td style="text-align:right;">₹${i.discount.toFixed(2)}</td>
+                        <td style="text-align:right;">₹${i.tax.toFixed(2)}</td>
+                        <td style="text-align:right; font-weight:700;">₹${i.amount.toFixed(2)}</td>
+                    </tr>`;
+                });
+
+                body.innerHTML = `
+                    <div style="margin-bottom: 1rem; font-size: 0.85rem; color: #5A4B41;">
+                        <strong>Date:</strong> ${data.invoiceDate} &nbsp;|&nbsp; 
+                        <strong>SubTotal:</strong> ₹${data.subTotal.toFixed(2)} &nbsp;|&nbsp; 
+                        <strong>Tax:</strong> ₹${data.taxTotal.toFixed(2)} &nbsp;|&nbsp; 
+                        <strong>Grand Total:</strong> ₹${data.total.toFixed(2)}
+                    </div>
+                    <div class="sh-fin-table-wrapper">
+                        <table class="sh-fin-table" style="font-size: 0.82rem;">
+                            <thead>
+                                <tr>
+                                    <th>Item Particulars</th>
+                                    <th style="text-align:center;">Qty</th>
+                                    <th style="text-align:right;">Rate</th>
+                                    <th style="text-align:right;">Discount</th>
+                                    <th style="text-align:right;">Tax</th>
+                                    <th style="text-align:right;">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                    </div>`;
+            })
+            .catch(err => {
+                body.innerHTML = `<div style="color: #C62828; padding: 1rem;">Error: ${err.message}</div>`;
+            });
+    }
+
+    function closePurchaseItemsModal() {
+        document.getElementById('purchaseItemsModal').classList.remove('active');
+    }
+
+    function openSupplierPaymentModal(id, invoiceNo, supplier, outstanding) {
+        document.getElementById('supplierPaymentPurchaseId').value = id;
+        document.getElementById('supplierPaymentAmount').value = Number(outstanding).toFixed(2);
+        document.getElementById('supplierPaymentAmount').max = Number(outstanding).toFixed(2);
+        document.getElementById('supplierPaymentReference').value = '';
+        document.getElementById('supplierPaymentContext').textContent = `${invoiceNo} · ${supplier} · Outstanding ₹${Number(outstanding).toFixed(2)}`;
+        document.getElementById('supplierPaymentMessage').textContent = '';
+        document.getElementById('supplierPaymentModal').classList.add('active');
+    }
+
+    function closeSupplierPaymentModal() {
+        document.getElementById('supplierPaymentModal').classList.remove('active');
+    }
+
+    async function submitSupplierPayment(e) {
+        e.preventDefault();
+        const form = document.getElementById('supplierPaymentForm');
+        const btn = document.getElementById('btnSupplierPayment');
+        const message = document.getElementById('supplierPaymentMessage');
+        btn.disabled = true;
+        btn.textContent = 'Posting...';
+
+        try {
+            const res = await fetch('/Accounts/RecordSupplierPayment', {
+                method: 'POST',
+                body: new FormData(form)
+            });
+            const data = await res.json();
+            message.style.color = data.success ? '#2E7D32' : '#C62828';
+            message.textContent = data.message || 'Supplier payment response received.';
+            if (data.success) {
+                window.setTimeout(() => window.location.reload(), 700);
+            }
+        } catch (err) {
+            message.style.color = '#C62828';
+            message.textContent = `Error: ${err.message}`;
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Post Payment';
+        }
+    }
+</script>
+}

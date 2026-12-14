@@ -1,0 +1,242 @@
+@model Dotnetdashboard.ViewModels.GuestPortal.RoomQrDirectoryViewModel
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Smart QR Access";
+    var hotelInfo = Model.PublicQrs.FirstOrDefault(q => q.Name.Equals("Hotel Information", StringComparison.OrdinalIgnoreCase));
+}
+<link rel="stylesheet" href="~/css/sharannos-qr.css" asp-append-version="true" />
+
+<div class="sh-page-header" style="margin-bottom:20px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;">
+        <div>
+            <h1 class="sh-page-title" style="margin:0 0 4px;"><i class="fa fa-qrcode"></i> Smart QR Access</h1>
+            <p class="sh-page-subtitle" style="margin:0;">Three physical guest QR families: Room / Guest Services, Restaurant / Dining, and Hotel Information.</p>
+        </div>
+        <a asp-action="PrintRoomQrBatch" target="_blank" class="sh-btn-primary" style="text-decoration:none;display:inline-flex;align-items:center;gap:7px;">
+            <i class="fa fa-print"></i> Print Room QR Batch
+        </a>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div style="background:#EBF5EC;border:1px solid #C3E6CB;color:#155724;padding:12px 18px;border-radius:4px;margin-bottom:20px;display:flex;align-items:center;gap:10px;">
+        <i class="fa fa-check-circle"></i>
+        <span>@TempData["SuccessMessage"]</span>
+    </div>
+}
+
+<section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:22px;">
+    <article class="sh-ops-card" data-qr-family="RoomGuestServices" style="padding:18px;border:1px solid #E5DFD7;border-radius:8px;background:#FFF;">
+        <span style="font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--sh-brand-burgundy);">ROOM QR</span>
+        <h2 style="margin:6px 0 10px;font-size:1.15rem;color:#2A1810;">All room guest services</h2>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;">
+            <div><strong class="sh-nums">@Model.TotalRooms</strong><small style="display:block;color:#8E8478;">All Rooms</small></div>
+            <div><strong class="sh-nums">@Model.RoomQrReadyCount</strong><small style="display:block;color:#8E8478;">QR Ready</small></div>
+            <div><strong class="sh-nums">@Model.RoomQrAttentionCount</strong><small style="display:block;color:#8E8478;">Attention</small></div>
+        </div>
+        <a href="#roomQrList" class="sh-btn-secondary" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;"><i class="fa fa-list"></i> View Room QRs</a>
+    </article>
+
+    <article class="sh-ops-card" data-qr-family="RestaurantDining" style="padding:18px;border:1px solid #E5DFD7;border-radius:8px;background:#FFF;">
+        <span style="font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--sh-brand-burgundy);">DINING QR</span>
+        <h2 style="margin:6px 0 10px;font-size:1.15rem;color:#2A1810;">Venues and tables</h2>
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px;">
+            <div><strong class="sh-nums">@Model.ActiveVenueCount</strong><small style="display:block;color:#8E8478;">Dining Venues</small></div>
+            <div><strong class="sh-nums">@Model.ActiveTableCount</strong><small style="display:block;color:#8E8478;">Tables</small></div>
+        </div>
+        <a href="#diningQrList" class="sh-btn-secondary" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;"><i class="fa fa-cutlery"></i> Manage Dining QRs</a>
+    </article>
+
+    <article class="sh-ops-card" data-qr-family="HotelInformation" style="padding:18px;border:1px solid #E5DFD7;border-radius:8px;background:#FFF;">
+        <span style="font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--sh-brand-burgundy);">HOTEL INFORMATION</span>
+        <h2 style="margin:6px 0 10px;font-size:1.15rem;color:#2A1810;">Public-safe hotel info</h2>
+        <p style="margin:0 0 14px;color:#6B6560;font-size:.86rem;">Status: <strong>@(hotelInfo?.Status ?? "CONFIGURATION REQUIRED")</strong></p>
+        @if (hotelInfo != null)
+        {
+            <button type="button" class="sh-btn-secondary" onclick="window.shOpenQrPreviewModal('Hotel Information','Hotel Information','Scan for safe hotel information.','hotel-info-qr','@hotelInfo.AccessUrl','@hotelInfo.AccessUrl','')" style="display:inline-flex;align-items:center;gap:6px;">
+                <i class="fa fa-eye"></i> Preview
+            </button>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.HotelWebsiteUrl))
+        {
+            <p style="margin:12px 0 0;color:#8E8478;font-size:.78rem;">Website is linked inside Hotel Information: @Model.HotelWebsiteUrl</p>
+        }
+    </article>
+</section>
+
+@if (hotelInfo != null)
+{
+    <div id="hotel-info-qr" style="display:none;">@Html.Raw(hotelInfo.QrSvg)</div>
+}
+
+<section id="roomQrList" class="sh-ops-card" style="border:1px solid #E5DFD7;border-radius:8px;background:#FFF;margin-bottom:24px;">
+    <div style="padding:16px;border-bottom:1px solid #EDE6DC;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div>
+            <h2 style="margin:0;font-size:1rem;color:var(--sh-brand-burgundy);"><i class="fa fa-bed"></i> Room QR Management</h2>
+            <p style="margin:3px 0 0;color:#8E8478;font-size:.82rem;">One durable printed QR per room. Services stay inside the unified guest portal.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input id="roomQrSearch" class="sh-ops-input" placeholder="Search room..." style="height:36px;min-width:220px;" />
+            <select id="roomQrFilter" class="sh-ops-input" style="height:36px;width:auto;">
+                <option value="all">All Rooms</option>
+                <option value="occupied">Active Stay</option>
+                <option value="vacant">Vacant</option>
+            </select>
+        </div>
+    </div>
+    <div style="overflow:auto;">
+        <table class="sh-ops-table" style="width:100%;min-width:760px;">
+            <thead>
+                <tr>
+                    <th>Room</th>
+                    <th>Category</th>
+                    <th>Floor/Wing</th>
+                    <th>QR Status</th>
+                    <th>Last Rotated</th>
+                    <th style="text-align:right;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Rooms)
+                {
+                    <tr class="room-qr-row" data-room-id="@item.RoomId" data-room="@item.RoomName" data-status="@(item.IsOccupied ? "occupied" : "vacant")">
+                        <td><strong>Room @item.RoomName</strong><div style="font-size:.75rem;color:#8E8478;">@(item.IsOccupied ? "Active stay" : "No active stay")</div></td>
+                        <td>@(string.IsNullOrWhiteSpace(item.RoomType) ? "Room" : item.RoomType)</td>
+                        <td>@(item.Floor.HasValue ? $"Level {item.Floor}" : "Main Palace")</td>
+                        <td><span class="sh-qr-card__status sh-qr-card__status--active">READY</span></td>
+                        <td>Key v@item.QrKeyVersion</td>
+                        <td style="text-align:right;">
+                            <button type="button" class="sh-qr-action" onclick="window.shOpenQrPreviewModal('Room @item.RoomName','Room / Guest Services','Permanent room access QR. Guests use this during their active stay to access available hotel services.','room-qr-@item.RoomId','@item.AccessUrl','@item.AccessUrl','@Url.Action("PrintTentCard", "GuestPortal", new { roomId = item.RoomId })')"><i class="fa fa-eye"></i> View QR</button>
+                            <a href="@Url.Action("PrintTentCard", "GuestPortal", new { roomId = item.RoomId })" target="_blank" class="sh-qr-action sh-qr-action--primary"><i class="fa fa-print"></i> Print</a>
+                            <button type="button" class="sh-qr-action sh-copy-btn" data-url="@item.AccessUrl"><i class="fa fa-clone"></i> Copy</button>
+                            <form asp-action="RotateRoomQr" method="post" style="display:inline;" onsubmit="return confirm('Rotating this QR will invalidate previously printed QR cards for Room @item.RoomName.');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="roomId" value="@item.RoomId" />
+                                <button type="submit" class="sh-qr-action sh-qr-action--danger"><i class="fa fa-refresh"></i> Rotate</button>
+                            </form>
+                            <span id="room-qr-@item.RoomId" style="display:none;">@Html.Raw(item.QrSvg)</span>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section id="diningQrList" class="sh-ops-card" style="border:1px solid #E5DFD7;border-radius:8px;background:#FFF;margin-bottom:24px;padding:16px;">
+    <h2 style="margin:0 0 12px;font-size:1rem;color:var(--sh-brand-burgundy);"><i class="fa fa-cutlery"></i> Restaurant / Dining QRs</h2>
+    @if (Model.VenueQrs.Any())
+    {
+        <div class="sh-qr-directory-grid">
+            @foreach (var qr in Model.VenueQrs)
+            {
+                var isTable = qr.Context.Equals(Dotnetdashboard.Application.GuestPortal.GuestServiceQrRegistry.Table, StringComparison.OrdinalIgnoreCase);
+                @await Html.PartialAsync("~/Views/Shared/_QrPresentationCard.cshtml", new Dotnetdashboard.ViewModels.GuestPortal.QrPresentationCardViewModel
+                {
+                    Purpose = qr.Name,
+                    ContextLabel = isTable ? "Restaurant Table" : "Dining Venue",
+                    Instruction = isTable ? "Scan to order from this table." : "Scan to view this venue menu.",
+                    Status = qr.Status,
+                    QrSvg = qr.QrSvg,
+                    AccessUrl = qr.AccessUrl,
+                    PreviewUrl = qr.AccessUrl,
+                    IsEnabled = true
+                })
+            }
+        </div>
+    }
+    else
+    {
+        <p style="margin:0;color:#8E8478;">CONFIGURATION REQUIRED: create active dining venues and enabled dining tables to print dining QRs.</p>
+    }
+</section>
+
+<div class="modal fade" id="shQrPreviewModal" tabindex="-1" role="dialog" aria-labelledby="shQrModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document" style="max-width:440px;">
+        <div class="modal-content" style="border-radius:8px;border:1px solid #EDE6DC;">
+            <div class="modal-header" style="background:#FAF8F5;border-bottom:1px solid #EDE6DC;">
+                <div>
+                    <span id="shQrModalEyebrow" style="font-size:.72rem;font-weight:800;color:var(--sh-brand-burgundy);text-transform:uppercase;letter-spacing:.08em;">QR PASS</span>
+                    <h5 class="modal-title" id="shQrModalTitle" style="margin:0;color:#2A1810;">Preview QR</h5>
+                </div>
+                <button type="button" class="close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body text-center" style="padding:24px 20px;">
+                <div id="shQrModalSvgContainer" style="width:240px;height:240px;margin:0 auto 16px;padding:12px;background:#FFF;border:1px solid #EDE6DC;border-radius:6px;display:grid;place-items:center;"></div>
+                <p id="shQrModalInstruction" style="font-size:.88rem;color:#2A1810;font-weight:600;margin-bottom:8px;"></p>
+                <div id="shQrModalUrl" style="background:#FAF8F5;border-radius:4px;padding:8px 12px;font-size:.72rem;color:#6B6560;word-break:break-all;margin-bottom:16px;font-family:monospace;"></div>
+            </div>
+            <div class="modal-footer" style="background:#FAF8F5;border-top:1px solid #EDE6DC;display:flex;justify-content:space-between;gap:8px;">
+                <button type="button" id="shQrModalCopyBtn" class="btn btn-sm btn-outline-secondary"><i class="fa fa-clone"></i> Copy Link</button>
+                <div style="display:flex;gap:8px;">
+                    <a id="shQrModalTestLink" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-outline-dark"><i class="fa fa-external-link"></i> Preview Guest Experience</a>
+                    <a id="shQrModalPrintLink" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-primary" style="background:var(--sh-brand-burgundy);border-color:var(--sh-brand-burgundy);"><i class="fa fa-print"></i> Print Room Card</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="shQrToast" style="display:none;position:fixed;bottom:24px;right:24px;background:var(--sh-primary-walnut);color:#FFF;padding:12px 20px;border-radius:4px;border:1px solid var(--sh-accent-brass);box-shadow:0 8px 24px rgba(0,0,0,0.25);z-index:9999;font-size:0.85rem;align-items:center;gap:10px;">
+    <i class="fa fa-check-circle" style="color:#85E396;"></i> <span id="shQrToastMsg">Access URL copied to clipboard</span>
+</div>
+
+<script>
+    (function () {
+        const search = document.getElementById('roomQrSearch');
+        const filter = document.getElementById('roomQrFilter');
+        const rows = document.querySelectorAll('.room-qr-row');
+        const toast = document.getElementById('shQrToast');
+        const toastMsg = document.getElementById('shQrToastMsg');
+        let toastTimeout;
+
+        function applyFilters() {
+            const query = (search?.value || '').toLowerCase().trim();
+            const status = filter?.value || 'all';
+            rows.forEach(row => {
+                const room = (row.getAttribute('data-room') || '').toLowerCase();
+                const rowStatus = row.getAttribute('data-status') || '';
+                row.style.display = (!query || room.includes(query)) && (status === 'all' || status === rowStatus) ? '' : 'none';
+            });
+        }
+
+        search?.addEventListener('input', applyFilters);
+        filter?.addEventListener('change', applyFilters);
+
+        function copyText(url) {
+            if (!url) return;
+            navigator.clipboard?.writeText(url).then(() => showToast('QR access URL copied.')).catch(() => showToast('Copy unavailable in this browser.'));
+        }
+
+        document.querySelectorAll('.sh-copy-btn').forEach(btn => btn.addEventListener('click', () => copyText(btn.getAttribute('data-url'))));
+
+        function showToast(message) {
+            if (!toast) return;
+            if (toastMsg) toastMsg.textContent = message;
+            toast.style.display = 'flex';
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => { toast.style.display = 'none'; }, 2600);
+        }
+
+        window.shOpenQrPreviewModal = function (title, context, instruction, svgElementId, accessUrl, previewUrl, printUrl) {
+            const modalEl = document.getElementById('shQrPreviewModal');
+            document.getElementById('shQrModalTitle').textContent = title || 'Preview QR';
+            document.getElementById('shQrModalEyebrow').textContent = context || 'QR PASS';
+            document.getElementById('shQrModalInstruction').textContent = instruction || 'Scan with your camera.';
+            document.getElementById('shQrModalUrl').textContent = accessUrl || '';
+            const srcSvg = document.getElementById(svgElementId);
+            const target = document.getElementById('shQrModalSvgContainer');
+            if (srcSvg && target) target.innerHTML = srcSvg.innerHTML;
+            document.getElementById('shQrModalCopyBtn').onclick = function () { copyText(accessUrl); };
+            const testLink = document.getElementById('shQrModalTestLink');
+            testLink.href = previewUrl || accessUrl || '#';
+            testLink.style.display = (previewUrl || accessUrl) ? 'inline-flex' : 'none';
+            const printLink = document.getElementById('shQrModalPrintLink');
+            printLink.href = printUrl || '#';
+            printLink.style.display = printUrl ? 'inline-flex' : 'none';
+            if (window.$ && typeof window.$(modalEl).modal === 'function') window.$(modalEl).modal('show');
+            else { modalEl.classList.add('show'); modalEl.style.display = 'block'; }
+        };
+    })();
+</script>

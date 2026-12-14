@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f5f9f5"/>
+      <stop offset="1" stop-color="#b8ccb0"/>
+    </linearGradient>
+    <radialGradient id="plate" cx="50%" cy="44%" r="50%">
+      <stop offset="0" stop-color="#fffef8"/>
+      <stop offset=".7" stop-color="#fef5e8"/>
+      <stop offset="1" stop-color="#d5c49a"/>
+    </radialGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="18" stdDeviation="24" flood-color="#1a1a0a" flood-opacity=".2"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 618 C250 575 620 640 1200 598 L1200 750 L0 750 Z" fill="#0e1a08" opacity=".10"/>
+  <circle cx="600" cy="345" r="228" fill="url(#plate)" stroke="#fdfaf2" stroke-width="16" filter="url(#shadow)"/>
+  <!-- banana leaf under idli -->
+  <ellipse cx="598" cy="360" rx="176" ry="62" fill="#3a7228" opacity=".14"/>
+  <!-- 4 idlis arranged -->
+  <ellipse cx="548" cy="316" rx="48" ry="36" fill="#f5efdf"/>
+  <ellipse cx="548" cy="310" rx="46" ry="32" fill="#fefcf5"/>
+  <ellipse cx="648" cy="316" rx="48" ry="36" fill="#f5efdf"/>
+  <ellipse cx="648" cy="310" rx="46" ry="32" fill="#fefcf5"/>
+  <ellipse cx="548" cy="386" rx="48" ry="36" fill="#f5efdf"/>
+  <ellipse cx="548" cy="380" rx="46" ry="32" fill="#fefcf5"/>
+  <ellipse cx="648" cy="386" rx="48" ry="36" fill="#f5efdf"/>
+  <ellipse cx="648" cy="380" rx="46" ry="32" fill="#fefcf5"/>
+  <!-- mustard seed and curry leaf decoration on idlis -->
+  <circle cx="548" cy="310" r="4" fill="#1a1a0a" opacity=".7"/>
+  <circle cx="558" cy="306" r="3" fill="#1a1a0a" opacity=".6"/>
+  <circle cx="648" cy="310" r="4" fill="#1a1a0a" opacity=".7"/>
+  <!-- sambar bowl -->
+  <circle cx="738" cy="350" r="50" fill="#9b3210" opacity=".88"/>
+  <circle cx="738" cy="342" r="44" fill="#bf4820"/>
+  <circle cx="738" cy="337" r="28" fill="#d4581a" opacity=".7"/>
+  <!-- green chutney -->
+  <circle cx="462" cy="370" r="44" fill="#5a7a3a" opacity=".88"/>
+  <circle cx="462" cy="363" r="38" fill="#7ab04e"/>
+  <circle cx="462" cy="358" r="22" fill="#9cd468" opacity=".7"/>
+  <!-- coconut chutney -->
+  <circle cx="600" cy="432" r="38" fill="#e8d8b0"/>
+  <circle cx="600" cy="426" r="32" fill="#f0e4c4"/>
+  <!-- text -->
+  <text x="600" y="636" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="52" fill="#2c3a1c">Idli Sambar</text>
+  <text x="600" y="688" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#5a6e40">SOUTH INDIAN KITCHEN</text>
+</svg>

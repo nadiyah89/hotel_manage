@@ -1,0 +1,886 @@
+@model Dotnetdashboard.ViewModels.Staff.StaffDirectoryViewModel
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Staff Directory & Access Control | SharannOS";
+}
+
+<link rel="stylesheet" href="~/css/sharannos-staff.css" asp-append-version="true" />
+
+@Html.AntiForgeryToken()
+
+<div class="sh-staff-workspace">
+
+    <!-- 1. EXECUTIVE COMMAND HEADER -->
+    <header class="sh-staff-header">
+        <div class="sh-staff-title-group">
+            <div class="sh-staff-crest">
+                <i class="fa fa-users" aria-hidden="true"></i>
+            </div>
+            <div class="sh-staff-title-text">
+                <span class="sh-staff-eyebrow">SharannOS Personnel & Governance</span>
+                <h1 class="sh-staff-h1">Staff Directory & Access Control</h1>
+            </div>
+        </div>
+        <div class="sh-staff-header-actions">
+            @if (Model.CanManageStaff)
+            {
+                <button type="button" class="sh-btn-register" id="btnOpenRegisterDrawer">
+                    <i class="fa fa-user-plus" aria-hidden="true"></i>
+                    <span>Register Staff Member</span>
+                </button>
+            }
+        </div>
+    </header>
+
+    <!-- 2. AUTHORITATIVE 5-KPI METRIC RIBBON -->
+    <section class="sh-staff-kpi-grid" aria-label="Workforce Metrics">
+        <div class="sh-staff-kpi-card" data-kpi="total">
+            <span class="sh-staff-kpi-label">
+                Total Personnel
+                <i class="fa fa-id-badge" aria-hidden="true"></i>
+            </span>
+            <span class="sh-staff-kpi-value">@Model.TotalPersonnel</span>
+            <span class="sh-staff-kpi-caption">Registered user accounts</span>
+        </div>
+
+        <div class="sh-staff-kpi-card" data-kpi="active">
+            <span class="sh-staff-kpi-label">
+                Active Accounts
+                <i class="fa fa-check-circle" aria-hidden="true"></i>
+            </span>
+            <span class="sh-staff-kpi-value">@Model.ActiveAccounts</span>
+            <span class="sh-staff-kpi-caption">Granted operational access</span>
+        </div>
+
+        <div class="sh-staff-kpi-card" data-kpi="suspended">
+            <span class="sh-staff-kpi-label">
+                Suspended / Locked
+                <i class="fa fa-ban" aria-hidden="true"></i>
+            </span>
+            <span class="sh-staff-kpi-value">@Model.SuspendedAccounts</span>
+            <span class="sh-staff-kpi-caption">Access revoked or locked</span>
+        </div>
+
+        <div class="sh-staff-kpi-card" data-kpi="admins">
+            <span class="sh-staff-kpi-label">
+                Administrators
+                <i class="fa fa-shield" aria-hidden="true"></i>
+            </span>
+            <span class="sh-staff-kpi-value">@Model.AdministratorsCount</span>
+            <span class="sh-staff-kpi-caption">Executive governance tier</span>
+        </div>
+
+        <div class="sh-staff-kpi-card" data-kpi="ops">
+            <span class="sh-staff-kpi-label">
+                Operational Staff
+                <i class="fa fa-briefcase" aria-hidden="true"></i>
+            </span>
+            <span class="sh-staff-kpi-value">@Model.OperationalStaffCount</span>
+            <span class="sh-staff-kpi-caption">FrontDesk, HK, IRD, Chef, etc.</span>
+        </div>
+    </section>
+
+    <!-- 3. SEARCH & FILTERS TOOLBAR -->
+    <form method="get" asp-controller="AdminAuth" asp-action="RegisterView" id="staffFilterForm" class="sh-staff-toolbar">
+        <div class="sh-staff-search-wrap">
+            <i class="fa fa-search sh-staff-search-icon" aria-hidden="true"></i>
+            <input type="text" name="search" value="@Model.SearchQuery" placeholder="Search by name, email, phone, or role..." class="sh-staff-search-input" id="staffSearchInput" autocomplete="off" />
+        </div>
+
+        <div class="sh-staff-filters-wrap">
+            <div class="sh-staff-filter-group">
+                <label class="sh-staff-filter-label" for="filterStatus">Status</label>
+                <select name="status" id="filterStatus" class="sh-staff-select" onchange="this.form.submit()">
+                    <option value="All" selected="@(Model.StatusFilter == "All")">All Accounts</option>
+                    <option value="Active" selected="@(Model.StatusFilter == "Active")">Active Only</option>
+                    <option value="Suspended" selected="@(Model.StatusFilter == "Suspended")">Suspended Only</option>
+                </select>
+            </div>
+
+            <div class="sh-staff-filter-group">
+                <label class="sh-staff-filter-label" for="filterRole">Role</label>
+                <select name="role" id="filterRole" class="sh-staff-select" onchange="this.form.submit()">
+                    <option value="All" selected="@(Model.RoleFilter == "All")">All Roles</option>
+                    @foreach (var roleName in Model.AvailableRoles)
+                    {
+                        <option value="@roleName" selected="@(Model.RoleFilter == roleName)">@roleName</option>
+                    }
+                </select>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.SearchQuery) || Model.StatusFilter != "All" || Model.RoleFilter != "All")
+            {
+                <a href="/AdminAuth/RegisterView" class="sh-staff-reset-link" title="Reset all search filters">
+                    <i class="fa fa-times-circle" aria-hidden="true"></i>
+                    <span>Clear Filters</span>
+                </a>
+            }
+        </div>
+    </form>
+
+    <!-- 4. DESKTOP PERSONNEL TABLE -->
+    <div class="sh-staff-table-card">
+        <div class="sh-staff-table-wrap">
+            <table class="sh-staff-table" id="staffDirectoryTable">
+                <thead>
+                    <tr>
+                        <th style="width: 32%;">Staff Member</th>
+                        <th style="width: 18%;">Contact</th>
+                        <th style="width: 14%;">Assigned Role</th>
+                        <th style="width: 12%;">Status</th>
+                        <th style="width: 12%;">Active Duties</th>
+                        <th style="width: 12%; text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Personnel != null && Model.Personnel.Any())
+                    {
+                        @foreach (var staff in Model.Personnel)
+                        {
+                            var roleClass = "sh-role-" + staff.Role.ToLowerInvariant();
+                            var rowClass = !staff.IsActive ? "sh-row-suspended" : "";
+                            <tr class="@rowClass" data-user-id="@staff.Id">
+                                <td>
+                                    <div class="sh-staff-identity">
+                                        <div class="sh-staff-monogram">@staff.Monogram</div>
+                                        <div class="sh-staff-name-wrap">
+                                            <div class="sh-staff-name">
+                                                <span>@staff.Name</span>
+                                                @if (staff.IsCurrentUser)
+                                                {
+                                                    <span class="sh-badge-current-user">You</span>
+                                                }
+                                            </div>
+                                            <span class="sh-staff-email">@staff.Email</span>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span>@(string.IsNullOrWhiteSpace(staff.PhoneNumber) ? "—" : staff.PhoneNumber)</span>
+                                </td>
+                                <td>
+                                    <span class="sh-role-badge @roleClass">@staff.Role</span>
+                                </td>
+                                <td>
+                                    @if (staff.IsActive)
+                                    {
+                                        <span class="sh-status-pill active">
+                                            <span class="sh-status-dot"></span>
+                                            <span>Active</span>
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="sh-status-pill suspended">
+                                            <span class="sh-status-dot"></span>
+                                            <span>Suspended</span>
+                                        </span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (staff.TotalActiveDuties > 0)
+                                    {
+                                        <span class="sh-duty-badge" title="Housekeeping: @staff.ActiveHousekeepingDuties, IRD: @staff.ActiveIrdDuties">
+                                            <i class="fa fa-tasks" aria-hidden="true"></i>
+                                            <strong>@staff.TotalActiveDuties</strong> tasks
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted" style="font-size: 0.8rem;">None</span>
+                                    }
+                                </td>
+                                <td style="text-align: right;">
+                                    <div class="sh-action-buttons">
+                                        <!-- Profile Drawer Action -->
+                                        <button type="button" class="sh-btn-icon btn-view-profile" data-staff-id="@staff.Id" title="View Full Operational Profile">
+                                            <i class="fa fa-id-card-o" aria-hidden="true"></i>
+                                        </button>
+
+                                        @if (Model.CanManageStaff)
+                                        {
+                                            <!-- Edit Staff Action -->
+                                            <button type="button" class="sh-btn-icon btn-edit-staff" data-staff-id="@staff.Id" data-staff-name="@staff.Name" data-staff-email="@staff.Email" data-staff-phone="@staff.PhoneNumber" data-staff-role="@staff.Role" data-is-last-admin="@(staff.IsLastAdmin ? "true" : "false")" title="Edit Staff Details & Role">
+                                                <i class="fa fa-pencil" aria-hidden="true"></i>
+                                            </button>
+
+                                            <!-- Status Toggle with Anti-Self & Anti-Last-Admin Protection -->
+                                            @if (staff.IsCurrentUser)
+                                            {
+                                                <span class="sh-switch" title="Self-suspension is blocked for active security">
+                                                    <input type="checkbox" checked disabled />
+                                                    <span class="sh-slider"></span>
+                                                </span>
+                                            }
+                                            else if (staff.IsLastAdmin && staff.IsActive)
+                                            {
+                                                <span class="sh-switch" title="Governance protection: Cannot suspend sole active administrator">
+                                                    <input type="checkbox" checked disabled />
+                                                    <span class="sh-slider"></span>
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <label class="sh-switch" title="@(staff.IsActive ? "Click to suspend staff account" : "Click to restore staff account")">
+                                                    <input type="checkbox" class="staff-status-toggle" data-user-id="@staff.Id" data-staff-name="@staff.Name" @(staff.IsActive ? "checked" : "") />
+                                                    <span class="sh-slider"></span>
+                                                </label>
+                                            }
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 3rem 1rem; color: var(--sh-text-muted, #8B7D72);">
+                                <i class="fa fa-search" style="font-size: 2rem; margin-bottom: 0.75rem; display: block; opacity: 0.4;"></i>
+                                <h4 style="font-family: 'Playfair Display', serif; margin-bottom: 0.25rem;">No Personnel Found</h4>
+                                <p style="font-size: 0.85rem; margin: 0;">Try adjusting your search query or role/status filters.</p>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 5. RESPONSIVE MOBILE PERSONNEL CARDS -->
+    <div class="sh-staff-cards-grid">
+        @if (Model.Personnel != null && Model.Personnel.Any())
+        {
+            @foreach (var staff in Model.Personnel)
+            {
+                var roleClass = "sh-role-" + staff.Role.ToLowerInvariant();
+                <div class="sh-staff-card" data-user-id="@staff.Id">
+                    <div class="sh-staff-card-header">
+                        <div class="sh-staff-identity">
+                            <div class="sh-staff-monogram">@staff.Monogram</div>
+                            <div class="sh-staff-name-wrap">
+                                <div class="sh-staff-name">
+                                    <span>@staff.Name</span>
+                                    @if (staff.IsCurrentUser)
+                                    {
+                                        <span class="sh-badge-current-user">You</span>
+                                    }
+                                </div>
+                                <span class="sh-staff-email">@staff.Email</span>
+                            </div>
+                        </div>
+                        <span class="sh-role-badge @roleClass">@staff.Role</span>
+                    </div>
+
+                    <div class="sh-staff-card-body">
+                        <div class="sh-staff-card-field">
+                            <span class="sh-staff-card-label">Mobile</span>
+                            <span>@(string.IsNullOrWhiteSpace(staff.PhoneNumber) ? "—" : staff.PhoneNumber)</span>
+                        </div>
+                        <div class="sh-staff-card-field">
+                            <span class="sh-staff-card-label">Active Duties</span>
+                            <span>@(staff.TotalActiveDuties > 0 ? $"{staff.TotalActiveDuties} tasks" : "None")</span>
+                        </div>
+                    </div>
+
+                    <div class="sh-staff-card-actions">
+                        <div>
+                            @if (staff.IsActive)
+                            {
+                                <span class="sh-status-pill active">
+                                    <span class="sh-status-dot"></span>
+                                    <span>Active</span>
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="sh-status-pill suspended">
+                                    <span class="sh-status-dot"></span>
+                                    <span>Suspended</span>
+                                </span>
+                            }
+                        </div>
+                        <div class="sh-action-buttons">
+                            <button type="button" class="sh-btn-icon btn-view-profile" data-staff-id="@staff.Id" title="View Profile">
+                                <i class="fa fa-id-card-o" aria-hidden="true"></i>
+                            </button>
+                            @if (Model.CanManageStaff)
+                            {
+                                <button type="button" class="sh-btn-icon btn-edit-staff" data-staff-id="@staff.Id" data-staff-name="@staff.Name" data-staff-email="@staff.Email" data-staff-phone="@staff.PhoneNumber" data-staff-role="@staff.Role" data-is-last-admin="@(staff.IsLastAdmin ? "true" : "false")" title="Edit Staff">
+                                    <i class="fa fa-pencil" aria-hidden="true"></i>
+                                </button>
+                                @if (!staff.IsCurrentUser && (!staff.IsLastAdmin || !staff.IsActive))
+                                {
+                                    <label class="sh-switch">
+                                        <input type="checkbox" class="staff-status-toggle" data-user-id="@staff.Id" data-staff-name="@staff.Name" @(staff.IsActive ? "checked" : "") />
+                                        <span class="sh-slider"></span>
+                                    </label>
+                                }
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+
+</div>
+
+<!-- ==========================================================================
+     DRAWER BACKDROP & DRAWERS
+     ========================================================================== -->
+<div class="sh-drawer-backdrop" id="shDrawerBackdrop"></div>
+
+<!-- 1. SLIDE-OVER STAFF PROFILE DRAWER -->
+<div class="sh-drawer" id="shProfileDrawer" aria-hidden="true">
+    <div class="sh-drawer-header">
+        <div class="sh-drawer-title-group">
+            <span class="sh-drawer-eyebrow">Personnel Profile</span>
+            <h3 class="sh-drawer-title">Operational Credentials</h3>
+        </div>
+        <button type="button" class="sh-drawer-close" aria-label="Close Profile Drawer">&times;</button>
+    </div>
+    <div class="sh-drawer-body" id="profileDrawerContent">
+        <div style="text-align:center; padding: 2rem; color: var(--sh-text-muted, #8B7D72);">
+            <i class="fa fa-circle-o-notch fa-spin" style="font-size: 1.5rem;"></i>
+            <p style="margin-top: 0.5rem;">Loading personnel profile...</p>
+        </div>
+    </div>
+    <div class="sh-drawer-footer">
+        <button type="button" class="sh-btn-cancel sh-drawer-close">Close</button>
+    </div>
+</div>
+
+<!-- 2. SLIDE-OVER REGISTER STAFF DRAWER -->
+<div class="sh-drawer" id="shRegisterDrawer" aria-hidden="true">
+    <div class="sh-drawer-header">
+        <div class="sh-drawer-title-group">
+            <span class="sh-drawer-eyebrow">Identity & Access Control</span>
+            <h3 class="sh-drawer-title">Register Staff Member</h3>
+        </div>
+        <button type="button" class="sh-drawer-close" aria-label="Close Register Drawer">&times;</button>
+    </div>
+    <form id="registerStaffForm">
+        <div class="sh-drawer-body">
+            <div id="registerValidationAlert" style="display: none; padding: 0.75rem 1rem; border-radius: 8px; background: #FFEBEE; color: #C62828; font-size: 0.8rem; border: 1px solid #FFCDD2;"></div>
+
+            <div class="sh-form-group">
+                <label class="sh-form-label" for="regName">Full Legal Name <span class="required">*</span></label>
+                <input type="text" id="regName" name="Name" class="sh-form-input" placeholder="e.g., Vikram Patel" required maxlength="100" />
+                <span class="sh-form-hint">Appears on shift rosters, task assignments, and audit logs.</span>
+            </div>
+
+            <div class="sh-form-group">
+                <label class="sh-form-label" for="regEmail">Work Email Address <span class="required">*</span></label>
+                <input type="email" id="regEmail" name="Email" class="sh-form-input" placeholder="e.g., v.patel@hotel.local" required />
+                <span class="sh-form-hint">Primary username used for system login.</span>
+            </div>
+
+            <div class="sh-form-group">
+                <label class="sh-form-label" for="regMobile">Mobile Phone Number <span class="required">*</span></label>
+                <input type="tel" id="regMobile" name="MobileNo" class="sh-form-input" placeholder="e.g., +91 98765 43210" required />
+                <span class="sh-form-hint">Used for urgent guest communications and operational dispatches.</span>
+            </div>
+
+            <div class="sh-form-group">
+                <label class="sh-form-label" for="regRole">Operational Identity Role <span class="required">*</span></label>
+                <select id="regRole" name="Role" class="sh-form-input" required>
+                    <option value="FrontDesk">FrontDesk — Reception & Check-In</option>
+                    <option value="Housekeeping">Housekeeping — Attendant & Rooms</option>
+                    <option value="FnbService">FnbService — In-Room Dining & Restaurant</option>
+                    <option value="KitchenChef">KitchenChef — KDS & Culinary</option>
+                    <option value="Concierge">Concierge — Guest Experience</option>
+                    <option value="Maintenance">Maintenance — Engineering & Repairs</option>
+                    <option value="Manager">Manager — Duty Manager & Approvals</option>
+                    <option value="Admin">Admin — Executive Governance Tier</option>
+                    <option value="Owner">Owner — Full Hotel Access</option>
+                    <option value="Accounts">Accounts — Finance &amp; Billing</option>
+                    <option value="Spa">Spa — Wellness Operations</option>
+                    <option value="Laundry">Laundry — Garment Care</option>
+                    <option value="Transport">Transport — Transfers &amp; Dispatch</option>
+                    <option value="Valet">Valet — Parking &amp; Key Custody</option>
+                </select>
+                <span class="sh-form-hint">Determines workspace access permissions throughout SharannOS.</span>
+            </div>
+
+            <div class="sh-form-group">
+                <label class="sh-form-label" for="regPassword">Initial Temporary Password <span class="required">*</span></label>
+                <input type="password" id="regPassword" name="Password" class="sh-form-input" placeholder="Min 8 chars, uppercase, digit" required minlength="8" />
+                <span class="sh-form-hint">Policy: Minimum 8 characters with at least one uppercase letter and digit.</span>
+            </div>
+
+            <div class="sh-form-group">
+                <label class="sh-form-label" for="regConfirmPassword">Confirm Temporary Password <span class="required">*</span></label>
+                <input type="password" id="regConfirmPassword" name="ConfirmPassword" class="sh-form-input" placeholder="Re-enter password to verify" required minlength="8" />
+            </div>
+        </div>
+        <div class="sh-drawer-footer">
+            <button type="button" class="sh-btn-cancel sh-drawer-close">Cancel</button>
+            <button type="submit" class="sh-btn-submit" id="btnSubmitRegister">
+                <i class="fa fa-check" aria-hidden="true"></i>
+                <span>Complete Registration</span>
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- 3. SLIDE-OVER EDIT STAFF DRAWER -->
+<div class="sh-drawer" id="shEditDrawer" aria-hidden="true">
+    <div class="sh-drawer-header">
+        <div class="sh-drawer-title-group">
+            <span class="sh-drawer-eyebrow">Personnel Modification</span>
+            <h3 class="sh-drawer-title">Edit Staff Details</h3>
+        </div>
+        <button type="button" class="sh-drawer-close" aria-label="Close Edit Drawer">&times;</button>
+    </div>
+    <form id="editStaffForm">
+        <input type="hidden" id="editStaffId" name="Id" />
+        <div class="sh-drawer-body">
+            <div id="editValidationAlert" style="display: none; padding: 0.75rem 1rem; border-radius: 8px; background: #FFEBEE; color: #C62828; font-size: 0.8rem; border: 1px solid #FFCDD2;"></div>
+
+            <div id="editLastAdminNotice" class="sh-governance-callout" style="display: none;">
+                <i class="fa fa-shield" aria-hidden="true"></i>
+                <span><strong>Governance Notice:</strong> This user is currently the sole active administrator. Role demotion away from Admin is restricted to prevent system lockout.</span>
+            </div>
+
+            <div class="sh-form-group">
+                <label class="sh-form-label" for="editName">Full Legal Name <span class="required">*</span></label>
+                <input type="text" id="editName" name="Name" class="sh-form-input" required maxlength="100" />
+            </div>
+
+            <div class="sh-form-group">
+                <label class="sh-form-label" for="editEmail">Work Email Address <span class="required">*</span></label>
+                <input type="email" id="editEmail" name="Email" class="sh-form-input" required />
+            </div>
+
+            <div class="sh-form-group">
+                <label class="sh-form-label" for="editMobile">Mobile Phone Number <span class="required">*</span></label>
+                <input type="tel" id="editMobile" name="MobileNo" class="sh-form-input" required />
+            </div>
+
+            <div class="sh-form-group">
+                <label class="sh-form-label" for="editRole">Assigned Role <span class="required">*</span></label>
+                <select id="editRole" name="Role" class="sh-form-input" required>
+                    <option value="Admin">Admin</option>
+                    <option value="Owner">Hotel Owner</option>
+                    <option value="Accounts">Accounts</option>
+                    <option value="Spa">Spa</option>
+                    <option value="Laundry">Laundry</option>
+                    <option value="Transport">Transport</option>
+                    <option value="Valet">Valet</option>
+                    <option value="Manager">Manager</option>
+                    <option value="FrontDesk">FrontDesk</option>
+                    <option value="Housekeeping">Housekeeping</option>
+                    <option value="FnbService">FnbService</option>
+                    <option value="KitchenChef">KitchenChef</option>
+                    <option value="Concierge">Concierge</option>
+                    <option value="Maintenance">Maintenance</option>
+                    <option value="User">User</option>
+                </select>
+            </div>
+        </div>
+        <div class="sh-drawer-footer">
+            <button type="button" class="sh-btn-cancel sh-drawer-close">Cancel</button>
+            <button type="submit" class="sh-btn-submit" id="btnSubmitEdit">
+                <i class="fa fa-save" aria-hidden="true"></i>
+                <span>Save Changes</span>
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- ==========================================================================
+     CONFIRMATION MODAL (Suspend / Restore)
+     ========================================================================== -->
+<div class="sh-modal-backdrop" id="shConfirmModal" aria-hidden="true">
+    <div class="sh-modal-dialog">
+        <div class="sh-modal-header">
+            <div class="sh-modal-icon danger" id="modalIcon">
+                <i class="fa fa-ban" aria-hidden="true"></i>
+            </div>
+            <h4 class="sh-modal-title" id="modalTitle">Confirm Status Change</h4>
+        </div>
+        <div class="sh-modal-body" id="modalBodyText">
+            Are you sure you want to change the status of this staff account?
+        </div>
+        <div class="sh-modal-footer">
+            <button type="button" class="sh-btn-cancel" id="btnCancelModal">Cancel</button>
+            <button type="button" class="sh-btn-confirm-danger" id="btnConfirmStatus">Confirm Action</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    (function () {
+        var pendingStatusUserId = null;
+        var pendingStatusValue = null;
+        var pendingStatusToggleEl = null;
+
+        // Anti-Forgery Token Helper
+        function getAntiForgeryToken() {
+            var tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+            return tokenInput ? tokenInput.value : '';
+        }
+
+        // Close all drawers and modal
+        function closeAllDrawers() {
+            document.querySelectorAll('.sh-drawer').forEach(function (d) {
+                d.classList.remove('active');
+                d.setAttribute('aria-hidden', 'true');
+            });
+            document.getElementById('shDrawerBackdrop').classList.remove('active');
+            document.getElementById('shConfirmModal').classList.remove('active');
+            document.getElementById('shConfirmModal').setAttribute('aria-hidden', 'true');
+        }
+
+        // Open specific drawer
+        function openDrawer(drawerId) {
+            closeAllDrawers();
+            var drawer = document.getElementById(drawerId);
+            if (drawer) {
+                drawer.classList.add('active');
+                drawer.setAttribute('aria-hidden', 'false');
+                document.getElementById('shDrawerBackdrop').classList.add('active');
+            }
+        }
+
+        // Drawer backdrop and close buttons
+        document.getElementById('shDrawerBackdrop').addEventListener('click', closeAllDrawers);
+        document.querySelectorAll('.sh-drawer-close, #btnCancelModal').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                if (pendingStatusToggleEl) {
+                    // Revert switch toggle
+                    pendingStatusToggleEl.checked = !pendingStatusToggleEl.checked;
+                    pendingStatusToggleEl = null;
+                }
+                closeAllDrawers();
+            });
+        });
+
+        // Register Staff Drawer
+        var btnRegister = document.getElementById('btnOpenRegisterDrawer');
+        if (btnRegister) {
+            btnRegister.addEventListener('click', function () {
+                document.getElementById('registerStaffForm').reset();
+                document.getElementById('registerValidationAlert').style.display = 'none';
+                openDrawer('shRegisterDrawer');
+            });
+        }
+
+        // Submit Register Form
+        document.getElementById('registerStaffForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var alertBox = document.getElementById('registerValidationAlert');
+            alertBox.style.display = 'none';
+
+            var submitBtn = document.getElementById('btnSubmitRegister');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Registering...';
+
+            var formData = new FormData(this);
+
+            fetch('/AdminAuth/Register', {
+                method: 'POST',
+                headers: {
+                    'RequestVerificationToken': getAntiForgeryToken()
+                },
+                body: formData
+            })
+            .then(function (res) { return res.json(); })
+            .then(function (data) {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fa fa-check"></i> Complete Registration';
+
+                if (data.status === 200 || data.success) {
+                    toastr.success(data.message || 'Staff member registered successfully.', 'Success');
+                    closeAllDrawers();
+                    setTimeout(function () { window.location.reload(); }, 600);
+                } else {
+                    alertBox.innerText = data.message || 'Failed to register staff member.';
+                    alertBox.style.display = 'block';
+                    toastr.error(data.message || 'Registration failed.', 'Validation Error');
+                }
+            })
+            .catch(function (err) {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fa fa-check"></i> Complete Registration';
+                alertBox.innerText = 'A network error occurred. Please try again.';
+                alertBox.style.display = 'block';
+                toastr.error('Network or server error.', 'Error');
+            });
+        });
+
+        // Open Edit Staff Drawer
+        document.querySelectorAll('.btn-edit-staff').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var id = this.getAttribute('data-staff-id');
+                var name = this.getAttribute('data-staff-name');
+                var email = this.getAttribute('data-staff-email');
+                var phone = this.getAttribute('data-staff-phone');
+                var role = this.getAttribute('data-staff-role');
+                var isLastAdmin = this.getAttribute('data-is-last-admin') === 'true';
+
+                document.getElementById('editStaffId').value = id;
+                document.getElementById('editName').value = name;
+                document.getElementById('editEmail').value = email;
+                document.getElementById('editMobile').value = phone;
+                document.getElementById('editRole').value = role;
+
+                var lastAdminNotice = document.getElementById('editLastAdminNotice');
+                var roleSelect = document.getElementById('editRole');
+                if (isLastAdmin) {
+                    lastAdminNotice.style.display = 'flex';
+                    // Restrict changing away from Admin
+                    Array.from(roleSelect.options).forEach(function (opt) {
+                        if (opt.value !== 'Admin') opt.disabled = true;
+                    });
+                } else {
+                    lastAdminNotice.style.display = 'none';
+                    Array.from(roleSelect.options).forEach(function (opt) {
+                        opt.disabled = false;
+                    });
+                }
+
+                document.getElementById('editValidationAlert').style.display = 'none';
+                openDrawer('shEditDrawer');
+            });
+        });
+
+        // Submit Edit Form
+        document.getElementById('editStaffForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var alertBox = document.getElementById('editValidationAlert');
+            alertBox.style.display = 'none';
+
+            var submitBtn = document.getElementById('btnSubmitEdit');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Saving...';
+
+            var formData = new FormData(this);
+
+            fetch('/AdminAuth/RegisterUpdate', {
+                method: 'POST',
+                headers: {
+                    'RequestVerificationToken': getAntiForgeryToken()
+                },
+                body: formData
+            })
+            .then(function (res) { return res.json(); })
+            .then(function (data) {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fa fa-save"></i> Save Changes';
+
+                if (data.status === 200 || data.success) {
+                    toastr.success(data.message || 'Staff member updated successfully.', 'Success');
+                    closeAllDrawers();
+                    setTimeout(function () { window.location.reload(); }, 600);
+                } else {
+                    alertBox.innerText = data.message || 'Failed to update staff member.';
+                    alertBox.style.display = 'block';
+                    toastr.error(data.message || 'Update failed.', 'Error');
+                }
+            })
+            .catch(function () {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fa fa-save"></i> Save Changes';
+                alertBox.innerText = 'A network error occurred. Please try again.';
+                alertBox.style.display = 'block';
+                toastr.error('Network or server error.', 'Error');
+            });
+        });
+
+        // View Profile Drawer
+        document.querySelectorAll('.btn-view-profile').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var staffId = this.getAttribute('data-staff-id');
+                var container = document.getElementById('profileDrawerContent');
+                container.innerHTML = '<div style="text-align:center; padding: 3rem; color: var(--sh-text-muted, #8B7D72);"><i class="fa fa-circle-o-notch fa-spin" style="font-size: 2rem;"></i><p style="margin-top: 0.75rem;">Loading profile & correlated operational duties...</p></div>';
+
+                openDrawer('shProfileDrawer');
+
+                fetch('/AdminAuth/StaffProfile?id=' + encodeURIComponent(staffId))
+                .then(function (res) { return res.json(); })
+                .then(function (data) {
+                    if (!data.success) {
+                        container.innerHTML = '<div class="alert alert-danger">' + (data.message || 'Failed to load profile.') + '</div>';
+                        return;
+                    }
+
+                    var p = data.data || data.profile;
+                    var s = p.staff;
+                    var roleClass = 'sh-role-' + s.role.toLowerCase();
+                    var statusClass = s.isActive ? 'active' : 'suspended';
+                    var statusText = s.isActive ? 'Active' : 'Suspended';
+
+                    var html = '';
+                    html += '<div class="sh-profile-hero">';
+                    html += '  <div class="sh-profile-monogram-lg">' + s.monogram + '</div>';
+                    html += '  <div class="sh-profile-info">';
+                    html += '    <h4 class="sh-profile-name">' + s.name + '</h4>';
+                    html += '    <div style="display:flex; align-items:center; gap: 0.5rem; flex-wrap:wrap; margin-top: 2px;">';
+                    html += '      <span class="sh-role-badge ' + roleClass + '">' + s.role + '</span>';
+                    html += '      <span class="sh-status-pill ' + statusClass + '"><span class="sh-status-dot"></span> ' + statusText + '</span>';
+                    html += '    </div>';
+                    html += '  </div>';
+                    html += '</div>';
+
+                    // Credential Details
+                    html += '<div>';
+                    html += '  <div class="sh-drawer-section-title"><i class="fa fa-id-card" aria-hidden="true"></i> Identity & Contact</div>';
+                    html += '  <div class="sh-detail-row"><span class="sh-detail-label">Work Email</span><span class="sh-detail-value">' + (s.email || '—') + '</span></div>';
+                    html += '  <div class="sh-detail-row"><span class="sh-detail-label">Mobile Phone</span><span class="sh-detail-value">' + (s.phoneNumber || '—') + '</span></div>';
+                    html += '  <div class="sh-detail-row"><span class="sh-detail-label">Security Lockout</span><span class="sh-detail-value">' + (s.isLockedOut ? '<span style="color:#C62828;">Locked Out</span>' : 'None') + '</span></div>';
+                    html += '</div>';
+
+                    // Correlated Housekeeping Duties
+                    html += '<div>';
+                    html += '  <div class="sh-drawer-section-title"><i class="fa fa-bed" aria-hidden="true"></i> Correlated Housekeeping Duties (' + p.housekeepingTasks.length + ')</div>';
+                    if (p.housekeepingTasks.length > 0) {
+                        p.housekeepingTasks.forEach(function (t) {
+                            html += '<div class="sh-duty-item">';
+                            html += '  <div class="sh-duty-info">';
+                            html += '    <span class="sh-duty-room">' + t.roomName + ' (' + t.taskType + ')</span>';
+                            html += '    <span class="sh-duty-desc">Priority: ' + t.priority + ' &bull; Status: ' + t.status + '</span>';
+                            html += '  </div>';
+                            html += '  <span style="font-size:0.75rem; color:var(--sh-text-muted,#8B7D72);">' + new Date(t.createdAt).toLocaleDateString() + '</span>';
+                            html += '</div>';
+                        });
+                    } else {
+                        html += '<p style="font-size:0.8rem; color:var(--sh-text-muted,#8B7D72); margin:0;">No active housekeeping duties correlated with this personnel name.</p>';
+                    }
+                    html += '</div>';
+
+                    // Correlated IRD Duties
+                    html += '<div>';
+                    html += '  <div class="sh-drawer-section-title"><i class="fa fa-cutlery" aria-hidden="true"></i> Correlated IRD Orders (' + p.irdOrders.length + ')</div>';
+                    if (p.irdOrders.length > 0) {
+                        p.irdOrders.forEach(function (o) {
+                            html += '<div class="sh-duty-item">';
+                            html += '  <div class="sh-duty-info">';
+                            html += '    <span class="sh-duty-room">' + o.roomName + ' &bull; ' + o.guestName + '</span>';
+                            html += '    <span class="sh-duty-desc">Total: ₹' + o.totalAmount + ' &bull; Status: ' + o.status + '</span>';
+                            html += '  </div>';
+                            html += '  <span style="font-size:0.75rem; color:var(--sh-text-muted,#8B7D72);">' + new Date(o.createdAt).toLocaleDateString() + '</span>';
+                            html += '</div>';
+                        });
+                    } else {
+                        html += '<p style="font-size:0.8rem; color:var(--sh-text-muted,#8B7D72); margin:0;">No active dining or runner orders assigned to this personnel name.</p>';
+                    }
+                    html += '</div>';
+
+                    // Attributable Audit Log
+                    html += '<div>';
+                    html += '  <div class="sh-drawer-section-title"><i class="fa fa-history" aria-hidden="true"></i> Attributable Audit Trail</div>';
+                    if (p.recentAuditLogs.length > 0) {
+                        p.recentAuditLogs.forEach(function (l) {
+                            html += '<div class="sh-audit-item">';
+                            html += '  <span class="sh-audit-action">' + l.action + ' on ' + l.entityName + ' #' + l.entityId + '</span>';
+                            html += '  <div class="sh-audit-meta"><span>Channel: ' + l.channel + '</span><span>' + l.timestamp + '</span></div>';
+                            html += '</div>';
+                        });
+                    } else {
+                        html += '<p style="font-size:0.8rem; color:var(--sh-text-muted,#8B7D72); margin:0;">No recent audit actions recorded for this account.</p>';
+                    }
+                    html += '</div>';
+
+                    container.innerHTML = html;
+                })
+                .catch(function () {
+                    container.innerHTML = '<div class="alert alert-danger">Error fetching profile data.</div>';
+                });
+            });
+        });
+
+        // Status Toggle Switch Click -> Confirmation Modal
+        document.querySelectorAll('.staff-status-toggle').forEach(function (toggle) {
+            toggle.addEventListener('change', function (e) {
+                var isChecked = this.checked;
+                var userId = this.getAttribute('data-user-id');
+                var staffName = this.getAttribute('data-staff-name');
+
+                pendingStatusUserId = userId;
+                pendingStatusValue = isChecked ? 1 : 0;
+                pendingStatusToggleEl = this;
+
+                var modal = document.getElementById('shConfirmModal');
+                var modalTitle = document.getElementById('modalTitle');
+                var modalBody = document.getElementById('modalBodyText');
+                var modalIcon = document.getElementById('modalIcon');
+                var confirmBtn = document.getElementById('btnConfirmStatus');
+
+                if (pendingStatusValue === 0) {
+                    modalTitle.innerText = 'Suspend Staff Access';
+                    modalBody.innerHTML = 'Are you sure you want to <strong>suspend</strong> the account of <strong>' + staffName + '</strong>?<br/><br/>The user will be immediately logged out of active sessions, and subsequent sign-in attempts will be rejected.';
+                    modalIcon.className = 'sh-modal-icon danger';
+                    modalIcon.innerHTML = '<i class="fa fa-ban" aria-hidden="true"></i>';
+                    confirmBtn.className = 'sh-btn-confirm-danger';
+                    confirmBtn.innerText = 'Suspend Account';
+                } else {
+                    modalTitle.innerText = 'Restore Staff Access';
+                    modalBody.innerHTML = 'Are you sure you want to <strong>restore active access</strong> for <strong>' + staffName + '</strong>?<br/><br/>The user will regain login access according to their assigned role.';
+                    modalIcon.className = 'sh-modal-icon restore';
+                    modalIcon.innerHTML = '<i class="fa fa-check" aria-hidden="true"></i>';
+                    confirmBtn.className = 'sh-btn-confirm-restore';
+                    confirmBtn.innerText = 'Restore Account';
+                }
+
+                modal.classList.add('active');
+                modal.setAttribute('aria-hidden', 'false');
+            });
+        });
+
+        // Confirm Status Action in Modal
+        document.getElementById('btnConfirmStatus').addEventListener('click', function () {
+            if (!pendingStatusUserId || pendingStatusValue === null) return;
+
+            var thisBtn = this;
+            thisBtn.disabled = true;
+            thisBtn.innerText = 'Updating...';
+
+            var formData = new FormData();
+            formData.append('userId', pendingStatusUserId);
+            formData.append('status', pendingStatusValue);
+
+            fetch('/AdminAuth/RegisterStatus', {
+                method: 'POST',
+                headers: {
+                    'RequestVerificationToken': getAntiForgeryToken()
+                },
+                body: formData
+            })
+            .then(function (res) { return res.json(); })
+            .then(function (data) {
+                thisBtn.disabled = false;
+                closeAllDrawers();
+
+                if (data.status === 200 || data.success) {
+                    toastr.success(data.message || 'Status updated successfully.', 'Success');
+                    setTimeout(function () { window.location.reload(); }, 600);
+                } else {
+                    // Revert checkbox
+                    if (pendingStatusToggleEl) {
+                        pendingStatusToggleEl.checked = !pendingStatusToggleEl.checked;
+                    }
+                    toastr.error(data.message || 'Failed to update status.', 'Governance Protection');
+                }
+                pendingStatusUserId = null;
+                pendingStatusValue = null;
+                pendingStatusToggleEl = null;
+            })
+            .catch(function () {
+                thisBtn.disabled = false;
+                if (pendingStatusToggleEl) {
+                    pendingStatusToggleEl.checked = !pendingStatusToggleEl.checked;
+                }
+                closeAllDrawers();
+                toastr.error('Network or server error updating account status.', 'Error');
+                pendingStatusUserId = null;
+                pendingStatusValue = null;
+                pendingStatusToggleEl = null;
+            });
+        });
+
+    })();
+</script>
+}

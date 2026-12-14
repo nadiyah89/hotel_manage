@@ -1,0 +1,888 @@
+@model IReadOnlyList<Dotnetdashboard.Domain.Operations.OperationalAttentionItem>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Operations Control Tower";
+
+    var selectedDept = (string)(ViewBag.SelectedDepartment ?? "All");
+    var selectedClassification = (string)(ViewBag.SelectedClassification ?? "All");
+    var selectedSeverity = (string)(ViewBag.SelectedSeverity ?? "All");
+    var selectedMode = ((string)(ViewBag.SelectedMode ?? "All")).ToLowerInvariant();
+    var tower = (Dotnetdashboard.ViewModels.Operations.ControlTowerSummaryViewModel?)ViewBag.ControlTower;
+
+    var deptSummaries = tower?.DepartmentSummaries ?? new List<Dotnetdashboard.ViewModels.Operations.DepartmentWorkloadSummary>();
+    var workItemMap = tower?.Items?
+        .GroupBy(i => i.Id)
+        .ToDictionary(g => g.Key, g => g.First())
+        ?? new Dictionary<int, Dotnetdashboard.ViewModels.Operations.ControlTowerWorkItemViewModel>();
+
+    // Classification filter helper
+    string GetItemClassification(Dotnetdashboard.Domain.Operations.OperationalAttentionItem item)
+    {
+        if (workItemMap.TryGetValue(item.Id, out var vm)) return vm.ActionClassification;
+        return item.Kind switch
+        {
+            Dotnetdashboard.Domain.Operations.OperationalAttentionKind.DepartureReadiness => Dotnetdashboard.ViewModels.Operations.ActionClassifications.Blocked,
+            Dotnetdashboard.Domain.Operations.OperationalAttentionKind.ArrivalReadiness => Dotnetdashboard.ViewModels.Operations.ActionClassifications.Blocked,
+            Dotnetdashboard.Domain.Operations.OperationalAttentionKind.MaintenanceBlocker => Dotnetdashboard.ViewModels.Operations.ActionClassifications.Blocked,
+            Dotnetdashboard.Domain.Operations.OperationalAttentionKind.NightAuditReadiness => Dotnetdashboard.ViewModels.Operations.ActionClassifications.ApprovalRequired,
+            Dotnetdashboard.Domain.Operations.OperationalAttentionKind.HousekeepingTurnover => Dotnetdashboard.ViewModels.Operations.ActionClassifications.ExternalPhysicalAction,
+            Dotnetdashboard.Domain.Operations.OperationalAttentionKind.DiningTrayClearance => Dotnetdashboard.ViewModels.Operations.ActionClassifications.ExternalPhysicalAction,
+            Dotnetdashboard.Domain.Operations.OperationalAttentionKind.LaundryCollection => Dotnetdashboard.ViewModels.Operations.ActionClassifications.ExternalPhysicalAction,
+            Dotnetdashboard.Domain.Operations.OperationalAttentionKind.LaundryDelivery => Dotnetdashboard.ViewModels.Operations.ActionClassifications.ExternalPhysicalAction,
+            Dotnetdashboard.Domain.Operations.OperationalAttentionKind.SupplierDue => Dotnetdashboard.ViewModels.Operations.ActionClassifications.ApprovalRequired,
+            _ => Dotnetdashboard.ViewModels.Operations.ActionClassifications.StaffActionRequired
+        };
+    }
+
+    var displayItems = Model.ToList();
+}
+
+<section class="tower-shell" aria-label="Hotel Operations Control Tower">
+    <!-- Header -->
+    <header class="tower-header">
+        <div class="tower-title-block">
+            <span class="tower-eyebrow"><i class="fa fa-crosshairs"></i> SharannOS Command Desk</span>
+            <h1 class="tower-title">Hotel Operations Control Tower</h1>
+            <p class="tower-subline">
+                Property-scoped central automation orchestration, real-time SLA monitors & departmental exception command.
+                <span class="tower-prop-pill"><i class="fa fa-building-o"></i> @(tower?.PropertyName ?? "Hotel Property")</span>
+                <span class="tower-clock-pill"><i class="fa fa-clock-o"></i> @(DateTime.UtcNow.ToString("HH:mm:ss")) UTC</span>
+            </p>
+        </div>
+        <div class="tower-actions">
+            <a class="sh-btn sh-btn-secondary" asp-controller="OperationalAttention" asp-action="Index"
+               asp-route-department="@(selectedDept == "All" ? null : selectedDept)"
+               asp-route-classification="@(selectedClassification == "All" ? null : selectedClassification)"
+               asp-route-severity="@(selectedSeverity == "All" ? null : selectedSeverity)"
+               asp-route-mode="@(selectedMode == "all" ? null : selectedMode)" id="btnTowerRefresh">
+                <i class="fa fa-refresh"></i> Live Refresh
+            </a>
+        </div>
+    </header>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="tower-alert tower-alert-success" role="alert">
+            <i class="fa fa-check-circle"></i> @TempData["SuccessMessage"]
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="tower-alert tower-alert-error" role="alert">
+            <i class="fa fa-exclamation-triangle"></i> @TempData["ErrorMessage"]
+        </div>
+    }
+
+    <!-- High-Level KPI Summary Ribbon -->
+    <section class="tower-kpi-grid" aria-label="Operations Overview Metrics">
+        <a class="tower-kpi-card @(selectedMode == "all" && selectedSeverity == "All" && selectedClassification == "All" && selectedDept == "All" ? "kpi-active" : "")"
+           asp-controller="OperationalAttention" asp-action="Index" id="kpiOpenWork">
+            <div class="kpi-icon-wrap kpi-icon-indigo"><i class="fa fa-tasks"></i></div>
+            <div class="kpi-data">
+                <span class="kpi-label">Open Work</span>
+                <span class="kpi-value">@(tower?.OpenWorkCount ?? Model.Count)</span>
+            </div>
+        </a>
+
+        <a class="tower-kpi-card @(selectedMode == "duesoon" ? "kpi-active" : "")"
+           asp-controller="OperationalAttention" asp-action="Index" asp-route-mode="duesoon" id="kpiDueSoon">
+            <div class="kpi-icon-wrap kpi-icon-amber"><i class="fa fa-hourglass-half"></i></div>
+            <div class="kpi-data">
+                <span class="kpi-label">Due Soon</span>
+                <span class="kpi-value">@(tower?.DueSoonCount ?? 0)</span>
+            </div>
+        </a>
+
+        <a class="tower-kpi-card @(selectedMode == "overdue" ? "kpi-active" : "")"
+           asp-controller="OperationalAttention" asp-action="Index" asp-route-mode="overdue" id="kpiOverdue">
+            <div class="kpi-icon-wrap kpi-icon-red"><i class="fa fa-exclamation-circle"></i></div>
+            <div class="kpi-data">
+                <span class="kpi-label">Overdue</span>
+                <span class="kpi-value text-danger">@(tower?.OverdueCount ?? 0)</span>
+            </div>
+        </a>
+
+        <a class="tower-kpi-card @(selectedSeverity == "Critical" ? "kpi-active" : "")"
+           asp-controller="OperationalAttention" asp-action="Index" asp-route-severity="Critical" id="kpiEscalated">
+            <div class="kpi-icon-wrap kpi-icon-crimson"><i class="fa fa-bell"></i></div>
+            <div class="kpi-data">
+                <span class="kpi-label">Escalated</span>
+                <span class="kpi-value text-crimson">@(tower?.EscalatedCount ?? 0)</span>
+            </div>
+        </a>
+
+        <a class="tower-kpi-card @(selectedClassification == Dotnetdashboard.ViewModels.Operations.ActionClassifications.Blocked ? "kpi-active" : "")"
+           asp-controller="OperationalAttention" asp-action="Index" asp-route-classification="@Dotnetdashboard.ViewModels.Operations.ActionClassifications.Blocked" id="kpiBlocked">
+            <div class="kpi-icon-wrap kpi-icon-dark"><i class="fa fa-ban"></i></div>
+            <div class="kpi-data">
+                <span class="kpi-label">Blocked</span>
+                <span class="kpi-value">@(tower?.BlockedCount ?? 0)</span>
+            </div>
+        </a>
+
+        <a class="tower-kpi-card @(selectedClassification == Dotnetdashboard.ViewModels.Operations.ActionClassifications.StaffActionRequired ? "kpi-active" : "")"
+           asp-controller="OperationalAttention" asp-action="Index" asp-route-classification="@Dotnetdashboard.ViewModels.Operations.ActionClassifications.StaffActionRequired" id="kpiAwaitingStaff">
+            <div class="kpi-icon-wrap kpi-icon-blue"><i class="fa fa-user-circle"></i></div>
+            <div class="kpi-data">
+                <span class="kpi-label">Awaiting Staff</span>
+                <span class="kpi-value">@(tower?.AwaitingStaffCount ?? 0)</span>
+            </div>
+        </a>
+
+        <a class="tower-kpi-card @(selectedClassification == Dotnetdashboard.ViewModels.Operations.ActionClassifications.ApprovalRequired ? "kpi-active" : "")"
+           asp-controller="OperationalAttention" asp-action="Index" asp-route-classification="@Dotnetdashboard.ViewModels.Operations.ActionClassifications.ApprovalRequired" id="kpiAwaitingApproval">
+            <div class="kpi-icon-wrap kpi-icon-purple"><i class="fa fa-shield"></i></div>
+            <div class="kpi-data">
+                <span class="kpi-label">Awaiting Approval</span>
+                <span class="kpi-value">@(tower?.AwaitingApprovalCount ?? 0)</span>
+            </div>
+        </a>
+
+        <div class="tower-kpi-card kpi-completed" id="kpiCompleted">
+            <div class="kpi-icon-wrap kpi-icon-green"><i class="fa fa-check"></i></div>
+            <div class="kpi-data">
+                <span class="kpi-label">Recently Done (2h)</span>
+                <span class="kpi-value text-success">@(tower?.RecentlyCompletedCount ?? 0)</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Operational Area Tabs (Respects Property Module Enablement) -->
+    <nav class="tower-dept-nav" aria-label="Department Areas">
+        <a class="tower-dept-tab @(selectedDept == "All" ? "tab-active" : "")"
+           asp-controller="OperationalAttention" asp-action="Index"
+           asp-route-department="" asp-route-classification="@(selectedClassification == "All" ? null : selectedClassification)"
+           asp-route-mode="@(selectedMode == "all" ? null : selectedMode)"
+           asp-route-severity="@(selectedSeverity == "All" ? null : selectedSeverity)">
+            <span class="tab-title">All Areas</span>
+            <span class="tab-badge">@(tower?.OpenWorkCount ?? Model.Count)</span>
+        </a>
+
+        @foreach (var dept in deptSummaries)
+        {
+            var isDeptActive = string.Equals(selectedDept, dept.DepartmentName, StringComparison.OrdinalIgnoreCase);
+            <a class="tower-dept-tab @(isDeptActive ? "tab-active" : "")"
+               asp-controller="OperationalAttention" asp-action="Index"
+               asp-route-department="@dept.DepartmentName"
+               asp-route-classification="@(selectedClassification == "All" ? null : selectedClassification)"
+               asp-route-mode="@(selectedMode == "all" ? null : selectedMode)"
+               asp-route-severity="@(selectedSeverity == "All" ? null : selectedSeverity)"
+               id="tab-dept-@dept.ModuleKey.ToLowerInvariant()">
+                <span class="tab-title">@dept.DepartmentName</span>
+                @if (dept.TotalOpen > 0)
+                {
+                    <span class="tab-badge @(dept.CriticalCount > 0 ? "tab-badge-critical" : "")">@dept.TotalOpen</span>
+                }
+            </a>
+        }
+    </nav>
+
+    <!-- Action Classification Filter Bar -->
+    <div class="tower-filter-bar">
+        <span class="filter-label"><i class="fa fa-filter"></i> Classification:</span>
+        <div class="filter-chips">
+            @{
+                var classifications = new[]
+                {
+                    "All",
+                    Dotnetdashboard.ViewModels.Operations.ActionClassifications.Automated,
+                    Dotnetdashboard.ViewModels.Operations.ActionClassifications.StaffActionRequired,
+                    Dotnetdashboard.ViewModels.Operations.ActionClassifications.ApprovalRequired,
+                    Dotnetdashboard.ViewModels.Operations.ActionClassifications.ExternalPhysicalAction,
+                    Dotnetdashboard.ViewModels.Operations.ActionClassifications.Blocked
+                };
+            }
+            @foreach (var cls in classifications)
+            {
+                var isClsActive = string.Equals(selectedClassification, cls, StringComparison.OrdinalIgnoreCase);
+                <a class="tower-chip @(isClsActive ? "chip-active" : "")"
+                   asp-controller="OperationalAttention" asp-action="Index"
+                   asp-route-department="@(selectedDept == "All" ? null : selectedDept)"
+                   asp-route-classification="@(cls == "All" ? null : cls)"
+                   asp-route-mode="@(selectedMode == "all" ? null : selectedMode)"
+                   asp-route-severity="@(selectedSeverity == "All" ? null : selectedSeverity)">
+                    @cls
+                </a>
+            }
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3" aria-live="polite">
+        <span><strong>@displayItems.Count</strong> work item(s) matching your filters</span>
+        <a asp-controller="OperationalAttention" asp-action="Index">Clear filters</a>
+    </div>
+
+    <!-- Active Work Item List -->
+    @if (!displayItems.Any())
+    {
+        <div class="tower-empty-state" id="towerEmptyState">
+            <div class="empty-icon"><i class="fa fa-check-circle-o"></i></div>
+            <h2>Authoritative Checks Clear</h2>
+            <p>No operational exceptions or blockers match the selected filters for this property.</p>
+            <a class="sh-btn sh-btn-secondary" asp-controller="OperationalAttention" asp-action="Index">
+                Reset All Filters
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="tower-work-list" id="towerWorkList">
+            @foreach (var item in displayItems)
+            {
+                var classification = GetItemClassification(item);
+                var age = DateTime.UtcNow - item.CreatedAt;
+                workItemMap.TryGetValue(item.Id, out var vm);
+
+                var isOverdue = item.DueAt.HasValue && item.DueAt.Value < DateTime.UtcNow;
+                var isDueSoon = item.DueAt.HasValue && !isOverdue && (item.DueAt.Value - DateTime.UtcNow).TotalMinutes <= 30;
+
+                var actionUrl = vm?.ActionUrl ?? (item.Department?.ToLowerInvariant() switch
+                {
+                    "housekeeping" => "/Housekeeping/Index",
+                    "maintenance" or "engineering" => "/Housekeeping/Index?filterTaskType=Maintenance",
+                    "frontdesk" => "/RoomService/CheckIn",
+                    "foodandbeverage" or "dining" => "/FoodOrders/Kds",
+                    "transport" => "/Transport/Index?tab=transport",
+                    "valet" => "/Transport/Index?tab=valet",
+                    "finance" => "/Accounts/Index",
+                    "night audit" => "/NightAudit/Index",
+                    _ => "/GuestServices/Index"
+                });
+
+                <article class="tower-card tower-severity-border-@item.Severity.ToLowerInvariant()" id="workitem-@item.Id">
+                    <div class="tower-card-main">
+                        <div class="tower-card-topline">
+                            <!-- Severity Pill -->
+                            <span class="tower-badge tower-badge-@item.Severity.ToLowerInvariant()">
+                                @item.Severity
+                            </span>
+
+                            <!-- Classification Pill -->
+                            <span class="tower-badge-classification @GetClassificationClass(classification)">
+                                @classification
+                            </span>
+
+                            <!-- Department & Kind -->
+                            <span class="tower-dept-tag"><i class="fa fa-tag"></i> @item.Department</span>
+                            <span class="tower-kind-tag">@item.Kind</span>
+
+                            @if (isOverdue)
+                            {
+                                <span class="tower-badge-sla-overdue"><i class="fa fa-clock-o"></i> OVERDUE</span>
+                            }
+                            else if (isDueSoon)
+                            {
+                                <span class="tower-badge-sla-duesoon"><i class="fa fa-clock-o"></i> DUE SOON</span>
+                            }
+                        </div>
+
+                        <h2 class="tower-card-title">@item.Reason</h2>
+
+                        <div class="tower-card-recommendation">
+                            <i class="fa fa-lightbulb-o"></i>
+                            <span><strong>Action:</strong> @item.RecommendedAction</span>
+                        </div>
+
+                        <div class="tower-card-meta">
+                            <span><i class="fa fa-link"></i> @item.EntityName #@item.EntityId</span>
+                            <span><i class="fa fa-history"></i> @Math.Max(0, (int)age.TotalMinutes)m open</span>
+                            @if (item.DueAt.HasValue)
+                            {
+                                <span><i class="fa fa-calendar"></i> Target: @item.DueAt.Value.ToString("dd MMM HH:mm")</span>
+                            }
+                            <span><i class="fa fa-dot-circle-o"></i> Status: @item.Status</span>
+                        </div>
+                    </div>
+
+                    <!-- Operational Action Buttons -->
+                    <div class="tower-card-actions">
+                        <a href="@actionUrl" class="sh-btn sh-btn-primary btn-sm" id="btnOpenLinked-@item.Id">
+                            <i class="fa fa-external-link"></i> Open Work
+                        </a>
+
+                        <form asp-controller="OperationalAttention" asp-action="Acknowledge" method="post" style="display:inline;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@item.Id" />
+                            <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                            <button type="submit" class="sh-btn sh-btn-secondary btn-sm" id="btnAck-@item.Id" title="Acknowledge work item">
+                                <i class="fa fa-check"></i> Ack
+                            </button>
+                        </form>
+
+                        @if (item.Severity != Dotnetdashboard.Domain.Operations.OperationalAttentionSeverity.Critical)
+                        {
+                            <form asp-controller="OperationalAttention" asp-action="Escalate" method="post" style="display:inline;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@item.Id" />
+                            <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                                <input type="hidden" name="reason" value="Staff manual escalation from Control Tower" />
+                                <button type="submit" class="sh-btn sh-btn-outline-danger btn-sm" id="btnEscalate-@item.Id" title="Escalate to Critical">
+                                    <i class="fa fa-level-up"></i> Escalate
+                                </button>
+                            </form>
+                        }
+
+                        <form asp-controller="OperationalAttention" asp-action="Resolve" method="post" style="display:inline;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@item.Id" />
+                            <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                            <button type="submit" class="sh-btn sh-btn-outline-success btn-sm" id="btnResolve-@item.Id" title="Mark Resolved">
+                                <i class="fa fa-check-square-o"></i> Resolve
+                            </button>
+                        </form>
+
+                        <button type="button" class="sh-btn sh-btn-text btn-sm" onclick="toggleTimeline(@item.Id)" id="btnTimeline-@item.Id">
+                            <i class="fa fa-list-ul"></i> Timeline
+                        </button>
+                    </div>
+
+                    <!-- Collapsible Audit / Timeline Drawer -->
+                    <div class="tower-timeline-drawer" id="timeline-@item.Id" style="display:none;">
+                        <div class="timeline-header"><i class="fa fa-clock-o"></i> System & Staff Automation Audit Timeline</div>
+                        <ul class="timeline-steps">
+                            @if (vm?.Timeline != null && vm.Timeline.Any())
+                            {
+                                @foreach (var t in vm.Timeline)
+                                {
+                                    <li class="timeline-step">
+                                        <span class="timeline-dot @(t.IsSystem ? "dot-system" : "dot-staff")"></span>
+                                        <div class="timeline-body">
+                                            <div class="timeline-top">
+                                                <strong>@t.Action</strong>
+                                                <span class="timeline-actor">[@(t.IsSystem ? "SYSTEM AUTOMATION" : "STAFF")]</span>
+                                                <span class="timeline-time">@t.Timestamp.ToString("HH:mm:ss")</span>
+                                            </div>
+                                            <p class="timeline-detail">@t.Details</p>
+                                        </div>
+                                    </li>
+                                }
+                            }
+                            else
+                            {
+                                <li class="timeline-step">
+                                    <span class="timeline-dot dot-system"></span>
+                                    <div class="timeline-body">
+                                        <div class="timeline-top">
+                                            <strong>Created</strong>
+                                            <span class="timeline-actor">[SYSTEM AUTOMATION]</span>
+                                            <span class="timeline-time">@item.CreatedAt.ToString("HH:mm:ss")</span>
+                                        </div>
+                                        <p class="timeline-detail">Authoritative operational event recorded.</p>
+                                    </div>
+                                </li>
+                                <li class="timeline-step">
+                                    <span class="timeline-dot dot-system"></span>
+                                    <div class="timeline-body">
+                                        <div class="timeline-top">
+                                            <strong>Auto-routed</strong>
+                                            <span class="timeline-actor">[SYSTEM AUTOMATION]</span>
+                                            <span class="timeline-time">@item.CreatedAt.AddSeconds(1).ToString("HH:mm:ss")</span>
+                                        </div>
+                                        <p class="timeline-detail">Deterministic routing dispatched to @item.Department.</p>
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@functions {
+    string GetClassificationClass(string cls)
+    {
+        return cls switch
+        {
+            Dotnetdashboard.ViewModels.Operations.ActionClassifications.Automated => "cls-automated",
+            Dotnetdashboard.ViewModels.Operations.ActionClassifications.StaffActionRequired => "cls-staff",
+            Dotnetdashboard.ViewModels.Operations.ActionClassifications.ApprovalRequired => "cls-approval",
+            Dotnetdashboard.ViewModels.Operations.ActionClassifications.ExternalPhysicalAction => "cls-physical",
+            Dotnetdashboard.ViewModels.Operations.ActionClassifications.Blocked => "cls-blocked",
+            _ => "cls-staff"
+        };
+    }
+}
+
+<script>
+    function toggleTimeline(id) {
+        var el = document.getElementById('timeline-' + id);
+        if (el) {
+            el.style.display = (el.style.display === 'none' || el.style.display === '') ? 'block' : 'none';
+        }
+    }
+</script>
+
+<style>
+    :root {
+        --tow-burgundy: #7a1020;
+        --tow-burgundy-dark: #580c17;
+        --tow-gold: #c59b27;
+        --tow-charcoal: #231815;
+        --tow-sand: #fbf8f5;
+        --tow-border: #eadfd3;
+        --tow-border-subtle: #f0e6dc;
+        --tow-text-muted: #6f6258;
+    }
+
+    .tower-shell {
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: 24px 20px 48px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        color: var(--tow-charcoal);
+    }
+
+    /* Header */
+    .tower-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 20px;
+        margin-bottom: 24px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid var(--tow-border);
+    }
+    .tower-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--tow-burgundy);
+        margin-bottom: 4px;
+    }
+    .tower-title {
+        margin: 4px 0 8px;
+        font-size: 2rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: #1a120f;
+    }
+    .tower-subline {
+        margin: 0;
+        font-size: 0.92rem;
+        color: var(--tow-text-muted);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+    }
+    .tower-prop-pill, .tower-clock-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        background: #f4ede4;
+        color: #4c3d36;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    /* Alerts */
+    .tower-alert {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 16px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        font-size: 0.92rem;
+    }
+    .tower-alert-success { background: #eaf6ed; color: #1e5a2d; border: 1px solid #bce2c7; }
+    .tower-alert-error { background: #faeaec; color: #8a1424; border: 1px solid #f2bcc4; }
+
+    /* KPI Summary Ribbon */
+    .tower-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 24px;
+    }
+    .tower-kpi-card {
+        background: #ffffff;
+        border: 1px solid var(--tow-border);
+        border-radius: 10px;
+        padding: 14px 12px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-decoration: none;
+        color: inherit;
+        transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+    .tower-kpi-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(122, 16, 32, 0.08);
+        border-color: #d8c3b0;
+    }
+    .tower-kpi-card.kpi-active {
+        border-color: var(--tow-burgundy);
+        background: #fdfaf8;
+        box-shadow: 0 0 0 2px rgba(122, 16, 32, 0.15);
+    }
+    .kpi-icon-wrap {
+        width: 38px;
+        height: 38px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+        flex-shrink: 0;
+    }
+    .kpi-icon-indigo { background: #eef2ff; color: #4338ca; }
+    .kpi-icon-amber { background: #fffbeb; color: #b45309; }
+    .kpi-icon-red { background: #fef2f2; color: #b91c1c; }
+    .kpi-icon-crimson { background: #7a1020; color: #ffffff; }
+    .kpi-icon-dark { background: #f3f4f6; color: #1f2937; }
+    .kpi-icon-blue { background: #eff6ff; color: #1d4ed8; }
+    .kpi-icon-purple { background: #faf5ff; color: #7e22ce; }
+    .kpi-icon-green { background: #f0fdf4; color: #15803d; }
+    .tower-kpi-card .kpi-data { display: flex; flex-direction: column; min-width: 0; }
+    .tower-kpi-card .kpi-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--tow-text-muted); font-weight: 700; white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
+    .kpi-value { font-size: 1.35rem; font-weight: 800; line-height: 1.2; margin-top: 2px; }
+    .text-crimson { color: #8a1424; }
+    .text-danger { color: #b91c1c; }
+    .text-success { color: #15803d; }
+
+    /* Department Area Navigation */
+    .tower-dept-nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 16px;
+        border-bottom: 2px solid var(--tow-border);
+        padding-bottom: 12px;
+    }
+    .tower-dept-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px;
+        border-radius: 6px;
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: #4a3b34;
+        text-decoration: none;
+        background: #f7f2ed;
+        border: 1px solid transparent;
+        transition: all 0.15s ease;
+    }
+    .tower-dept-tab:hover {
+        background: #eee5dc;
+        color: #1a120f;
+    }
+    .tower-dept-tab.tab-active {
+        background: var(--tow-burgundy);
+        color: #ffffff;
+        border-color: var(--tow-burgundy);
+    }
+    .tab-badge {
+        background: rgba(0,0,0,0.08);
+        padding: 2px 7px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 700;
+    }
+    .tower-dept-tab.tab-active .tab-badge {
+        background: rgba(255,255,255,0.25);
+        color: #ffffff;
+    }
+    .tab-badge-critical {
+        background: #8a1424 !important;
+        color: #ffffff !important;
+    }
+
+    /* Classification Filter Bar */
+    .tower-filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+    .filter-label { font-size: 0.82rem; font-weight: 700; text-transform: uppercase; color: var(--tow-text-muted); }
+    .filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tower-chip {
+        padding: 5px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--tow-border);
+        background: #ffffff;
+        font-size: 0.78rem;
+        font-weight: 600;
+        text-decoration: none;
+        color: #55443c;
+        transition: all 0.15s ease;
+    }
+    .tower-chip:hover {
+        border-color: #c9b3a0;
+        background: #fbf8f5;
+    }
+    .tower-chip.chip-active {
+        background: #231815;
+        color: #ffffff;
+        border-color: #231815;
+    }
+
+    /* Work Item List */
+    .tower-work-list {
+        display: grid;
+        gap: 14px;
+    }
+    .tower-card {
+        background: #ffffff;
+        border: 1px solid var(--tow-border);
+        border-left-width: 5px;
+        border-radius: 8px;
+        padding: 18px 20px;
+        box-shadow: 0 4px 12px rgba(35, 24, 21, 0.04);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+    .tower-severity-border-critical { border-left-color: #8a1424; }
+    .tower-severity-border-high { border-left-color: #c59b27; }
+    .tower-severity-border-normal { border-left-color: #2b7a3e; }
+
+    .tower-card-topline {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+    }
+    .tower-badge {
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+    .tower-badge-critical { background: #8a1424; color: #ffffff; }
+    .tower-badge-high { background: #fdf3e7; color: #8c5806; border: 1px solid #f6d8b3; }
+    .tower-badge-normal { background: #eaf6ed; color: #1e5a2d; border: 1px solid #bce2c7; }
+
+    .tower-badge-classification {
+        padding: 3px 9px;
+        border-radius: 4px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+    .cls-automated { background: #e0f2fe; color: #0369a1; }
+    .cls-staff { background: #fef3c7; color: #92400e; }
+    .cls-approval { background: #f3e8ff; color: #6b21a8; }
+    .cls-physical { background: #dcfce7; color: #166534; }
+    .cls-blocked { background: #fee2e2; color: #991b1b; font-weight: 900; }
+
+    .tower-dept-tag {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #4b3d36;
+        background: #f2eae1;
+        padding: 2px 8px;
+        border-radius: 4px;
+    }
+    .tower-kind-tag {
+        font-size: 0.78rem;
+        color: var(--tow-text-muted);
+        font-weight: 500;
+    }
+    .tower-badge-sla-overdue {
+        background: #fee2e2;
+        color: #b91c1c;
+        font-size: 0.72rem;
+        font-weight: 800;
+        padding: 2px 7px;
+        border-radius: 4px;
+    }
+    .tower-badge-sla-duesoon {
+        background: #fffbeb;
+        color: #b45309;
+        font-size: 0.72rem;
+        font-weight: 800;
+        padding: 2px 7px;
+        border-radius: 4px;
+    }
+
+    .tower-card-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #1a120f;
+        margin: 0 0 6px;
+        line-height: 1.35;
+    }
+
+    .tower-card-recommendation {
+        background: #fbf8f5;
+        border-left: 3px solid var(--tow-gold);
+        padding: 8px 12px;
+        border-radius: 0 4px 4px 0;
+        font-size: 0.88rem;
+        color: #4a3a31;
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+    }
+    .tower-card-recommendation i {
+        color: var(--tow-gold);
+        margin-top: 2px;
+    }
+
+    .tower-card-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        font-size: 0.8rem;
+        color: var(--tow-text-muted);
+        margin-top: 4px;
+    }
+    .tower-card-meta i { margin-right: 4px; }
+
+    .tower-card-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding-top: 10px;
+        border-top: 1px solid var(--tow-border-subtle);
+    }
+    .btn-sm {
+        min-height: 32px;
+        padding: 6px 12px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 6px;
+    }
+    .sh-btn-outline-danger {
+        background: #ffffff;
+        color: #8a1424;
+        border: 1px solid #e5b6bd;
+        cursor: pointer;
+    }
+    .sh-btn-outline-danger:hover { background: #faeaec; }
+    .sh-btn-outline-success {
+        background: #ffffff;
+        color: #1e5a2d;
+        border: 1px solid #bce2c7;
+        cursor: pointer;
+    }
+    .sh-btn-outline-success:hover { background: #eaf6ed; }
+    .sh-btn-text {
+        background: transparent;
+        color: var(--tow-text-muted);
+        border: none;
+        cursor: pointer;
+    }
+    .sh-btn-text:hover { color: var(--tow-charcoal); text-decoration: underline; }
+
+    /* Timeline Drawer */
+    .tower-timeline-drawer {
+        background: #faf6f2;
+        border: 1px solid var(--tow-border);
+        border-radius: 6px;
+        padding: 14px 16px;
+        margin-top: 6px;
+    }
+    .timeline-header {
+        font-size: 0.8rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        color: var(--tow-burgundy);
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .timeline-steps {
+        list-style: none;
+        margin: 0;
+        padding: 0 0 0 10px;
+        border-left: 2px solid #dfd2c4;
+    }
+    .timeline-step {
+        position: relative;
+        padding-left: 14px;
+        margin-bottom: 10px;
+    }
+    .timeline-step:last-child { margin-bottom: 0; }
+    .timeline-dot {
+        position: absolute;
+        left: -16px;
+        top: 4px;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+    }
+    .dot-system { background: #0284c7; }
+    .dot-staff { background: #16a34a; }
+    .timeline-top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.82rem;
+    }
+    .timeline-actor {
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: #6d5b51;
+    }
+    .timeline-time {
+        font-size: 0.75rem;
+        color: #8c7a6e;
+    }
+    .timeline-detail {
+        margin: 2px 0 0;
+        font-size: 0.8rem;
+        color: #4a3c35;
+    }
+
+    /* Empty state */
+    .tower-empty-state {
+        text-align: center;
+        background: #ffffff;
+        border: 1px solid var(--tow-border);
+        border-radius: 10px;
+        padding: 48px 24px;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.03);
+    }
+    .empty-icon {
+        font-size: 3rem;
+        color: #2b7a3e;
+        margin-bottom: 12px;
+    }
+    .tower-empty-state h2 { margin: 0 0 6px; font-size: 1.35rem; }
+    .tower-empty-state p { margin: 0 0 18px; color: var(--tow-text-muted); }
+
+    /* ======================================================== */
+    /* RESPONSIVE VIEWPORT BREAKPOINTS (390, 430, 768, 1024, 1366, 1440, 1920) */
+    /* ======================================================== */
+    @@media (max-width: 1280px) {
+        .tower-kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @@media (max-width: 900px) {
+        .tower-header { flex-direction: column; align-items: stretch; }
+        .tower-actions { align-self: flex-start; }
+        .tower-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @@media (max-width: 600px) {
+        .tower-shell { padding: 14px 10px 32px; }
+        .tower-title { font-size: 1.5rem; }
+        .tower-kpi-grid { grid-template-columns: 1fr; }
+        .tower-card { padding: 14px; }
+        .tower-card-actions { flex-direction: column; align-items: stretch; }
+        .tower-card-actions .sh-btn { width: 100%; justify-content: center; }
+        .tower-card-meta { flex-direction: column; gap: 4px; }
+    }
+</style>

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8f4ec"/>
+      <stop offset="1" stop-color="#ccc0a0"/>
+    </linearGradient>
+    <radialGradient id="plate" cx="50%" cy="44%" r="50%">
+      <stop offset="0" stop-color="#fffef8"/>
+      <stop offset=".65" stop-color="#fef5e8"/>
+      <stop offset="1" stop-color="#d8c89a"/>
+    </radialGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="20" stdDeviation="26" flood-color="#1a1204" flood-opacity=".22"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 622 C300 578 680 648 1200 604 L1200 750 L0 750 Z" fill="#1a1202" opacity=".10"/>
+  <circle cx="600" cy="345" r="228" fill="url(#plate)" stroke="#fdfaf2" stroke-width="16" filter="url(#shadow)"/>
+  <!-- pizza base -->
+  <circle cx="600" cy="348" r="166" fill="#d4985a"/>
+  <circle cx="600" cy="344" r="158" fill="#e8a868"/>
+  <circle cx="600" cy="340" r="148" fill="#f0b870"/>
+  <!-- crust ring -->
+  <circle cx="600" cy="344" r="160" fill="none" stroke="#c88040" stroke-width="18" opacity=".8"/>
+  <!-- San Marzano tomato sauce -->
+  <circle cx="600" cy="340" r="138" fill="#c03820" opacity=".88"/>
+  <circle cx="600" cy="336" r="128" fill="#d84428"/>
+  <!-- mozzarella chunks -->
+  <ellipse cx="548" cy="316" rx="28" ry="22" fill="#fffef8" opacity=".95"/>
+  <ellipse cx="650" cy="314" rx="26" ry="20" fill="#fffef8" opacity=".95"/>
+  <ellipse cx="598" cy="306" rx="24" ry="18" fill="#fffef8" opacity=".95"/>
+  <ellipse cx="548" cy="362" rx="22" ry="16" fill="#fffef8" opacity=".9"/>
+  <ellipse cx="652" cy="360" rx="22" ry="16" fill="#fffef8" opacity=".9"/>
+  <ellipse cx="598" cy="368" rx="24" ry="16" fill="#fffef8" opacity=".9"/>
+  <!-- fresh basil leaves -->
+  <ellipse cx="528" cy="344" rx="9" ry="18" fill="#1a4a10" opacity=".9" transform="rotate(-12 528 344)"/>
+  <ellipse cx="670" cy="342" rx="9" ry="17" fill="#204e14" opacity=".85" transform="rotate(15 670 342)"/>
+  <ellipse cx="600" cy="390" rx="8" ry="16" fill="#1a4a10" opacity=".88" transform="rotate(5 600 390)"/>
+  <ellipse cx="564" cy="388" rx="7" ry="14" fill="#204e14" opacity=".8" transform="rotate(-20 564 388)"/>
+  <!-- olive oil drizzle -->
+  <path d="M578 296 C590 288 612 288 624 296" fill="none" stroke="#d4a020" stroke-width="4" opacity=".6" stroke-linecap="round"/>
+  <text x="600" y="636" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="52" fill="#3a2008">Margherita Pizza</text>
+  <text x="600" y="688" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#7a5030">ALL-DAY DINING</text>
+</svg>

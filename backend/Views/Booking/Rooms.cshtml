@@ -1,0 +1,137 @@
+@model Dotnetdashboard.ViewModels.Booking.BookingCategorySelectionViewModel
+@{
+    Layout = "_PalaceLayout";
+    ViewData["Title"] = $"Select Your Suite · {Model.Search.PropertyName}";
+}
+
+<section class="booking-journey-container">
+    <div class="booking-stepper-header">
+        <div class="booking-stepper-brand">
+            <span class="booking-property-badge">@Model.Search.PropertyName · @Model.Search.PropertyCity</span>
+            <h1 class="booking-stepper-title">Select Your Sanctuary</h1>
+            <p class="booking-stepper-subtitle">
+                @Model.Search.CheckInDate.ToString("dd MMM yyyy") — @Model.Search.CheckOutDate.ToString("dd MMM yyyy")
+                (@Model.Search.Nights Night@(Model.Search.Nights > 1 ? "s" : "")) · @Model.Search.Adults Adult@(Model.Search.Adults > 1 ? "s" : "")@(Model.Search.Children > 0 ? $", {Model.Search.Children} Child(ren)" : "")
+            </p>
+        </div>
+
+        <div class="booking-stepper-nav" aria-label="Booking Progress">
+            <a asp-action="Index" asp-route-propertyId="@Model.Search.PropertyId" class="step-item completed">
+                <span class="step-num">✓</span>
+                <span class="step-label">Stay</span>
+            </a>
+            <div class="step-line active"></div>
+            <div class="step-item active">
+                <span class="step-num">2</span>
+                <span class="step-label">Suites</span>
+            </div>
+            <div class="step-line"></div>
+            <div class="step-item">
+                <span class="step-num">3</span>
+                <span class="step-label">Add-Ons</span>
+            </div>
+            <div class="step-line"></div>
+            <div class="step-item">
+                <span class="step-num">4</span>
+                <span class="step-label">Details</span>
+            </div>
+            <div class="step-line"></div>
+            <div class="step-item">
+                <span class="step-num">5</span>
+                <span class="step-label">Review</span>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.AvailableCategories == null || Model.AvailableCategories.Count == 0)
+    {
+        <div class="booking-empty-card">
+            <div class="empty-icon">🏛</div>
+            <h3 class="empty-title">No Suites Available For Selected Window</h3>
+            <p class="empty-desc">
+                We could not find available room inventory accommodating @Model.Search.Adults adult(s) for the selected dates.
+                Please modify your stay dates or contact our reservations desk directly.
+            </p>
+            <a asp-action="Index" asp-route-propertyId="@Model.Search.PropertyId" class="booking-outline-btn">
+                <span>Modify Search Dates</span>
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="booking-suites-grid">
+            @foreach (var item in Model.AvailableCategories)
+            {
+                var cat = item.Category;
+                var totalStayRoomTariff = cat.BasePrice * Model.Search.Nights;
+                var imagePath = !string.IsNullOrWhiteSpace(cat.HeroImage)
+                    ? cat.HeroImage.Trim()
+                    : "/uploads/brand/suite-fallback.jpg";
+
+                <div class="suite-card" data-category-id="@cat.Id">
+                    <div class="suite-card__image-wrap">
+                        <img src="@(string.IsNullOrWhiteSpace(imagePath) ? "/uploads/brand/suite-fallback.jpg" : imagePath)"
+                             alt="@cat.CategoryName"
+                             onerror="this.onerror=null; this.src='/uploads/brand/suite-fallback.jpg';"
+                             class="suite-card__img" />
+                        <span class="suite-card__inventory-badge">
+                            @(item.AvailableInventory <= 3 ? $"Only {item.AvailableInventory} Suite(s) Left" : $"{item.AvailableInventory} Available")
+                        </span>
+                    </div>
+
+                    <div class="suite-card__content">
+                        <div class="suite-card__header">
+                            <div>
+                                <h3 class="suite-card__name">@cat.CategoryName</h3>
+                                <span class="suite-card__meta">
+                                    Up to @cat.MaxAdults Adults · @(cat.BedType ?? "Royal King Bed") · @(cat.AreaSqFt > 0 ? $"{cat.AreaSqFt} sq.ft" : "Luxury Horizon View")
+                                </span>
+                            </div>
+                        </div>
+
+                        <p class="suite-card__desc">
+                            @(string.IsNullOrWhiteSpace(cat.Description) ? "Elegantly appointed royal suite offering artisanal comforts, curated bath amenities, and bespoke hospitality." : cat.Description)
+                        </p>
+
+                        <div class="suite-card__features">
+                            <span class="feature-tag">Complimentary High-Speed Wi-Fi</span>
+                            <span class="feature-tag">24h In-Room Dining</span>
+                            <span class="feature-tag">Daily Housekeeping &amp; Turndown</span>
+                        </div>
+
+                        <div class="suite-card__pricing-bar">
+                            <div class="suite-price-block">
+                                <span class="price-label">Starting from</span>
+                                <div class="price-value">
+                                    <span class="currency">₹</span><span class="amount">@cat.BasePrice.ToString("N0")</span>
+                                    <span class="per-night">/ night</span>
+                                </div>
+                                <span class="price-sub">₹@totalStayRoomTariff.ToString("N0") for @Model.Search.Nights Night@(Model.Search.Nights > 1 ? "s" : "") (excl. GST)</span>
+                            </div>
+
+                            <a asp-action="Enhancements"
+                               asp-route-propertyId="@Model.Search.PropertyId"
+                               asp-route-categoryId="@cat.Id"
+                               asp-route-checkIn="@Model.Search.CheckInDate.ToString("yyyy-MM-dd")"
+                               asp-route-checkOut="@Model.Search.CheckOutDate.ToString("yyyy-MM-dd")"
+                               asp-route-adults="@Model.Search.Adults"
+                               asp-route-children="@Model.Search.Children"
+                               class="booking-primary-btn select-suite-btn"
+                               id="selectSuite_@cat.Id">
+                                <span>Select Suite</span>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="booking-footer-actions">
+        <a asp-action="Index" asp-route-propertyId="@Model.Search.PropertyId" class="booking-back-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            <span>Change Dates &amp; Guests</span>
+        </a>
+    </div>
+</section>

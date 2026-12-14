@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>@ViewData["Title"]</title>
+    @await Html.PartialAsync("_SeoHead")
+
+    <!-- Premium Google Fonts: Cormorant Garamond, Plus Jakarta Sans, Cinzel -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/sharann-public-site.css" asp-append-version="true" />
+</head>
+<body class="palace-site-body">
+    <!-- Restrained Luxury Header -->
+    <header class="palace-site-header" id="palaceHeader">
+        <a asp-controller="Palace" asp-action="Index" class="palace-wordmark palace-logo-link" aria-label="Sharann Home">
+            <img src="/uploads/brand/sharannos-logo-transparent.png" alt="Sharann" />
+            <div class="palace-wordmark__text">
+                <span class="palace-wordmark__title">SHARANN</span>
+                <span class="palace-wordmark__subtitle">HOSPITALITY &bull; UDAIPUR</span>
+            </div>
+        </a>
+
+        <div class="palace-site-header__right">
+            <nav class="palace-nav-desktop" aria-label="Primary Navigation">
+                <a asp-controller="Palace" asp-action="Index" class="palace-nav-link">Home</a>
+                <a asp-controller="Palace" asp-action="Suites" class="palace-nav-link">Rooms &amp; Suites</a>
+                <a asp-controller="Palace" asp-action="Dining" class="palace-nav-link">Dining</a>
+                <a asp-controller="Palace" asp-action="Wellness" class="palace-nav-link">Wellness</a>
+                <a asp-controller="Palace" asp-action="Experiences" class="palace-nav-link">Experiences</a>
+                <a asp-controller="Palace" asp-action="Events" class="palace-nav-link">Meetings &amp; Events</a>
+                <a asp-controller="Palace" asp-action="Gallery" class="palace-nav-link">Gallery</a>
+                <a asp-controller="Palace" asp-action="About" class="palace-nav-link">About</a>
+                <a asp-controller="Palace" asp-action="Contact" class="palace-nav-link">Contact</a>
+            </nav>
+
+            <div class="palace-header__actions">
+                <a asp-controller="Booking" asp-action="Index" class="palace-btn-reserve">
+                    <span>Book Your Stay</span>
+                </a>
+
+                <button type="button" class="palace-mobile-nav-toggle" id="palaceMobileNavBtn" aria-label="Open navigation menu" aria-expanded="false">
+                    <span class="bar"></span>
+                    <span class="bar"></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Slideout Navigation -->
+    <div class="palace-mobile-drawer" id="palaceMobileDrawer" aria-hidden="true">
+        <div class="palace-mobile-drawer__inner">
+            <div class="palace-mobile-drawer__head">
+                <span class="palace-mobile-drawer__title">Sharann &bull; Udaipur</span>
+                <button type="button" class="palace-mobile-drawer__close" id="palaceMobileDrawerClose" aria-label="Close menu">&times;</button>
+            </div>
+            <nav class="palace-mobile-drawer__nav">
+                <a asp-controller="Palace" asp-action="Index">Home</a>
+                <a asp-controller="Palace" asp-action="Suites">Rooms &amp; Suites</a>
+                <a asp-controller="Palace" asp-action="Room">Room Exploration</a>
+                <a asp-controller="Palace" asp-action="Dining">Dining</a>
+                <a asp-controller="Palace" asp-action="Wellness">Wellness</a>
+                <a asp-controller="Palace" asp-action="Experiences">Experiences</a>
+                <a asp-controller="Palace" asp-action="Events">Meetings &amp; Events</a>
+                <a asp-controller="Palace" asp-action="Gallery">Gallery</a>
+                <a asp-controller="Palace" asp-action="About">About Sharann</a>
+                <a asp-controller="Booking" asp-action="Index" class="highlight">Book Your Stay</a>
+            </nav>
+            <div class="palace-mobile-drawer__footer">
+                <p>Udaipur, Rajasthan, India</p>
+                <a asp-controller="AdminAuth" asp-action="Loginview" class="palace-staff-link">Staff Portal</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    @RenderBody()
+
+    <!-- Photo Lightbox Dialog -->
+    <dialog class="sp-lightbox" id="palaceLightbox">
+        <button type="button" class="sp-lightbox__close" id="palaceLightboxClose" aria-label="Close view">&times;</button>
+        <div class="sp-lightbox__frame">
+            <img src="" alt="" id="palaceLightboxImg" />
+            <div class="sp-lightbox__caption" id="palaceLightboxCaption"></div>
+        </div>
+        <button type="button" class="sp-lightbox__nav prev" id="palaceLightboxPrev" aria-label="Previous">&lsaquo;</button>
+        <button type="button" class="sp-lightbox__nav next" id="palaceLightboxNext" aria-label="Next">&rsaquo;</button>
+    </dialog>
+
+    <script src="~/js/sharann-public-site.js" asp-append-version="true"></script>
+</body>
+</html>

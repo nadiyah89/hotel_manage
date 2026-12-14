@@ -1,0 +1,487 @@
+@model Dotnetdashboard.Models.CompanyProfile
+@{
+    ViewData["Title"] = "Property Settings & Configuration";
+    ViewData["Description"] = "SharannOS property profile, legal tax identification, physical address, active operational capabilities, and brand identity.";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var featureSettings = ViewBag.FeatureSettings as Dotnetdashboard.Domain.Configuration.PropertyFeatureSettings;
+    var activeLogoPath = string.IsNullOrWhiteSpace(Model.LogoPath) ? "/uploads/brand/sharannos-logo-transparent.png" : Model.LogoPath;
+    var canConfigureModules = User.IsInRole("SharannOSSuperAdmin")
+        || User.IsInRole("ClientAdmin")
+        || User.IsInRole("TenantAdmin")
+        || User.IsInRole("PropertyManager")
+        || User.IsInRole("Admin")
+        || User.IsInRole("Manager");
+    var fs = featureSettings ?? new Dotnetdashboard.Domain.Configuration.PropertyFeatureSettings();
+
+    var diningEnabled = fs.EnableRestaurantPos || fs.EnableRoomService;
+    bool[] visibleCapabilities = {
+        fs.EnablePmsCore, fs.EnableHousekeeping, diningEnabled,
+        fs.EnableGuestRequests, fs.EnableFolioLedger, fs.EnableValetParking, fs.EnableSpaModule
+    };
+    int activeModulesCount = visibleCapabilities.Count(enabled => enabled);
+    int disabledModulesCount = visibleCapabilities.Length - activeModulesCount;
+    var isSharannFlagship = Model.PropertyId == 1;
+}
+
+<!-- Property Settings Dedicated Stylesheet -->
+<link rel="stylesheet" href="~/css/sharannos-settings.css" asp-append-version="true" />
+
+<div class="sh-settings-workspace">
+    <!-- Success Feedback Alert -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="sh-alert-success" role="alert" id="shSettingsSuccessAlert">
+            <i class="fa fa-check-circle-o" aria-hidden="true"></i>
+            <span>@TempData["SuccessMessage"]</span>
+        </div>
+    }
+
+    <!-- 1. COMPACT EXECUTIVE SETTINGS HEADER -->
+    <header class="sh-settings-header">
+        <div class="sh-settings-title-group">
+            <div class="sh-settings-crest" aria-hidden="true">
+                <i class="fa fa-sliders"></i>
+            </div>
+            <div class="sh-settings-title-text">
+                <h1 class="sh-settings-title">Property Settings &amp; Configuration</h1>
+                <div class="sh-settings-meta">
+                    <span class="sh-settings-property-tag">@(string.IsNullOrWhiteSpace(Model.HotelName) ? "Sharann Luxury Palace" : Model.HotelName)</span>
+                    <span class="sh-settings-sep">•</span>
+                    <span>Hotel Business Date: <strong>@DateTime.Today.ToString("dd-MMM-yyyy")</strong></span>
+                    <span class="sh-settings-sep">•</span>
+                    <span class="sh-settings-status-tag">Authoritative Master Record</span>
+                </div>
+            </div>
+        </div>
+        <div class="sh-settings-header-actions">
+            <button type="submit" form="shProfileForm" class="sh-btn-save" id="btnSavePropertyTop" title="Save Property Profile">
+                <i class="fa fa-check-circle" aria-hidden="true"></i>
+                <span>Save Changes</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 2. IN-PAGE NAVIGATION RIBBON -->
+    <nav class="sh-settings-nav" aria-label="Settings Section Anchors">
+        <a href="#sec-profile" class="sh-settings-tab active" title="Basic Hospitality Details">
+            <i class="fa fa-hotel" aria-hidden="true"></i>
+            <span>Property Profile</span>
+        </a>
+        <a href="#sec-brand" class="sh-settings-tab" title="Brand Crest &amp; Logo Asset">
+            <i class="fa fa-picture-o" aria-hidden="true"></i>
+            <span>Brand Identity</span>
+        </a>
+        <a href="#sec-address" class="sh-settings-tab" title="Physical Address &amp; Coordinates">
+            <i class="fa fa-map-marker" aria-hidden="true"></i>
+            <span>Address &amp; Location</span>
+        </a>
+        <a href="#sec-legal" class="sh-settings-tab" title="Registration, PAN &amp; GSTIN">
+            <i class="fa fa-file-text-o" aria-hidden="true"></i>
+            <span>Tax &amp; Legal</span>
+        </a>
+        <a href="#sec-operations" class="sh-settings-tab" title="Active Operational Capabilities">
+            <i class="fa fa-sliders" aria-hidden="true"></i>
+            <span>Operations</span>
+        </a>
+        <a href="#sec-policies" class="sh-settings-tab" title="Guest Stay Guidelines &amp; Policies">
+            <i class="fa fa-shield" aria-hidden="true"></i>
+            <span>Stay Policies</span>
+        </a>
+    </nav>
+
+    <!-- MAIN SETTINGS FORM -->
+    <form asp-action="Index" method="post" enctype="multipart/form-data" id="shProfileForm" class="d-flex flex-column gap-4">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+
+        <!-- Validation Summary -->
+        <div asp-validation-summary="ModelOnly" class="sh-field-validation" role="alert"></div>
+
+        <!-- CARD 1: BASIC DETAILS & CONTACT PROFILE -->
+        <section class="sh-settings-card" id="sec-profile">
+            <div class="sh-settings-card-header">
+                <h2 class="sh-settings-card-title">
+                    <i class="fa fa-hotel sh-settings-card-icon" aria-hidden="true"></i>
+                    <span>Basic Details &amp; Contact Profile</span>
+                </h2>
+                <span class="sh-settings-badge">Core Identity</span>
+            </div>
+            <div class="sh-settings-card-body">
+                <div class="sh-field-grid">
+                    <div class="sh-col-6 sh-field-group">
+                        <label asp-for="HotelName" class="sh-field-label">
+                            <span>Property / Hotel Name</span>
+                            <span class="sh-req-star" title="Required field">*</span>
+                        </label>
+                        @if (isSharannFlagship)
+                        {
+                            <input type="hidden" asp-for="HotelName" value="@(string.IsNullOrWhiteSpace(Model.HotelName) ? "Sharann Luxury Palace" : Model.HotelName)" />
+                            <div class="sh-input d-flex align-items-center justify-content-between" style="background: #F4EFEB; border-color: #E4D3B2; cursor: not-allowed;">
+                                <span style="font-weight: 700; color: #590817;">@(string.IsNullOrWhiteSpace(Model.HotelName) ? "Sharann Luxury Palace" : Model.HotelName)</span>
+                                <span class="badge" style="background: #590817; color: #fff; font-size: 0.72rem; padding: 4px 8px;"><i class="fa fa-lock me-1"></i>Permanent Flagship Property</span>
+                            </div>
+                            <span class="sh-field-hint" style="color: #590817; font-weight: 500;">Sharann is the permanent master flagship hotel and cannot be renamed. Multiple client hotels are onboarded as distinct tenant properties.</span>
+                        }
+                        else
+                        {
+                            <input asp-for="HotelName" class="sh-input" placeholder="e.g. Grand Horizon Hotel &amp; Resorts" required />
+                            <span asp-validation-for="HotelName" class="sh-field-validation"></span>
+                            <span class="sh-field-hint">Primary trade name displayed on folios, registration cards, and guest portals.</span>
+                        }
+                    </div>
+
+                    <div class="sh-col-6 sh-field-group">
+                        <label asp-for="Email" class="sh-field-label">
+                            <span>Official Hospitality Email</span>
+                        </label>
+                        <input asp-for="Email" type="email" class="sh-input" placeholder="e.g. concierge@sharannpalace.com" />
+                        <span asp-validation-for="Email" class="sh-field-validation"></span>
+                        <span class="sh-field-hint">Used for guest correspondence, booking confirmations, and e-folios.</span>
+                    </div>
+
+                    <div class="sh-col-6 sh-field-group">
+                        <label asp-for="ContactNo" class="sh-field-label">
+                            <span>Front Office Contact No</span>
+                        </label>
+                        <input asp-for="ContactNo" class="sh-input" placeholder="e.g. +91 294 242 8800" />
+                        <span asp-validation-for="ContactNo" class="sh-field-validation"></span>
+                        <span class="sh-field-hint">Direct telephone line for reservations and guest reception desk.</span>
+                    </div>
+
+                    <div class="sh-col-6 sh-field-group">
+                        <label asp-for="AlternateContactNo" class="sh-field-label">
+                            <span>Alternate / Duty Manager Line</span>
+                        </label>
+                        <input asp-for="AlternateContactNo" class="sh-input" placeholder="e.g. +91 294 242 8801" />
+                        <span asp-validation-for="AlternateContactNo" class="sh-field-validation"></span>
+                        <span class="sh-field-hint">Secondary emergency contact line for night audit and shift operations.</span>
+                    </div>
+
+                    <div class="sh-col-12 sh-field-group">
+                        <label asp-for="Web" class="sh-field-label">
+                            <span>Official Web Portal URL</span>
+                        </label>
+                        <input asp-for="Web" class="sh-input" placeholder="e.g. https://www.sharannpalace.com" />
+                        <span asp-validation-for="Web" class="sh-field-validation"></span>
+                        <span class="sh-field-hint">Public domain printed on guest receipts, tax invoices, and keycard sleeves.</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CARD 2: BRAND IDENTITY & ACTIVE LOGO ASSET -->
+        <section class="sh-settings-card" id="sec-brand">
+            <div class="sh-settings-card-header">
+                <h2 class="sh-settings-card-title">
+                    <i class="fa fa-picture-o sh-settings-card-icon" aria-hidden="true"></i>
+                    <span>Brand Identity &amp; Active Crest</span>
+                </h2>
+                <span class="sh-settings-badge">Current Hotel Logo</span>
+            </div>
+            <div class="sh-settings-card-body">
+                <div class="sh-brand-preview-wrap">
+                    <div class="sh-brand-logo-frame">
+                        <img src="@activeLogoPath" alt="Current hotel logo" class="sh-brand-logo-preview" id="shBrandLogoPreview" />
+                    </div>
+                    <div class="sh-brand-info">
+                        <div class="sh-brand-info-title">Hotel logo</div>
+                        <div class="sh-brand-info-desc">
+                            This is the logo currently saved for this hotel.
+                        </div>
+                        <div class="sh-brand-path-chip" id="shBrandPathDisplay">
+                            <i class="fa fa-check-circle text-success" aria-hidden="true"></i> Stored Asset Path: @activeLogoPath
+                        </div>
+                        <a asp-controller="PropertySetup" asp-action="Index" asp-route-propertyId="@Model.PropertyId" asp-route-step="3" class="btn btn-sm btn-outline-secondary mt-2">Change logo in Property Setup</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CARD 3: PHYSICAL ADDRESS & GEOGRAPHIC LOCATION -->
+        <section class="sh-settings-card" id="sec-address">
+            <div class="sh-settings-card-header">
+                <h2 class="sh-settings-card-title">
+                    <i class="fa fa-map-marker sh-settings-card-icon" aria-hidden="true"></i>
+                    <span>Physical Address &amp; Geographic Location</span>
+                </h2>
+                <span class="sh-settings-badge">Official Property Location</span>
+            </div>
+            <div class="sh-settings-card-body">
+                <div class="sh-field-grid">
+                    <div class="sh-col-12 sh-field-group">
+                        <label asp-for="Address" class="sh-field-label">
+                            <span>Street Address / Estate Location</span>
+                            <span class="sh-req-star" title="Required field">*</span>
+                        </label>
+                        <textarea asp-for="Address" class="sh-input sh-textarea" rows="2" placeholder="e.g. Palace Road, Lake Pichola Waterfront Estate" required></textarea>
+                        <span asp-validation-for="Address" class="sh-field-validation"></span>
+                        <span class="sh-field-hint">Physical property address used on police verification rosters, guest folios, and GST vouchers.</span>
+                    </div>
+
+                    <div class="sh-col-3 sh-field-group">
+                        <label asp-for="City" class="sh-field-label">City</label>
+                        <input asp-for="City" class="sh-input" placeholder="e.g. Udaipur" />
+                        <span asp-validation-for="City" class="sh-field-validation"></span>
+                    </div>
+
+                    <div class="sh-col-3 sh-field-group">
+                        <label asp-for="District" class="sh-field-label">District</label>
+                        <input asp-for="District" class="sh-input" placeholder="e.g. Udaipur" />
+                        <span asp-validation-for="District" class="sh-field-validation"></span>
+                    </div>
+
+                    <div class="sh-col-3 sh-field-group">
+                        <label asp-for="State" class="sh-field-label">State / Region</label>
+                        <input asp-for="State" class="sh-input" placeholder="e.g. Rajasthan" />
+                        <span asp-validation-for="State" class="sh-field-validation"></span>
+                    </div>
+
+                    <div class="sh-col-3 sh-field-group">
+                        <label asp-for="Pincode" class="sh-field-label">Postal / PIN Code</label>
+                        <input asp-for="Pincode" class="sh-input" placeholder="e.g. 313001" />
+                        <span asp-validation-for="Pincode" class="sh-field-validation"></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CARD 4: TAX, LEGAL & REGULATORY IDENTIFICATION -->
+        <section class="sh-settings-card" id="sec-legal">
+            <div class="sh-settings-card-header">
+                <h2 class="sh-settings-card-title">
+                    <i class="fa fa-file-text-o sh-settings-card-icon" aria-hidden="true"></i>
+                    <span>Tax, Legal &amp; Financial Identification</span>
+                </h2>
+                <span class="sh-settings-badge">Statutory Compliance</span>
+            </div>
+            <div class="sh-settings-card-body">
+                <div class="sh-field-grid">
+                    <div class="sh-col-4 sh-field-group">
+                        <label asp-for="RegdNo" class="sh-field-label">
+                            <span>Company / Property Registration No</span>
+                        </label>
+                        <input asp-for="RegdNo" class="sh-input" placeholder="e.g. RJ-UD-2024-HOTEL-001" />
+                        <span asp-validation-for="RegdNo" class="sh-field-validation"></span>
+                        <span class="sh-field-hint">Corporate registration or municipal hospitality license identifier.</span>
+                    </div>
+
+                    <div class="sh-col-4 sh-field-group">
+                        <label asp-for="PanNo" class="sh-field-label">
+                            <span>Income Tax PAN No</span>
+                        </label>
+                        <input asp-for="PanNo" class="sh-input" placeholder="e.g. AABCS1234F" />
+                        <span asp-validation-for="PanNo" class="sh-field-validation"></span>
+                        <span class="sh-field-hint">Permanent Account Number printed on statutory accounts statements.</span>
+                    </div>
+
+                    <div class="sh-col-4 sh-field-group">
+                        <label asp-for="GstNo" class="sh-field-label">
+                            <span>GSTIN Identification Number</span>
+                        </label>
+                        <input asp-for="GstNo" class="sh-input" placeholder="e.g. 08AABCS1234F1Z5" />
+                        <span asp-validation-for="GstNo" class="sh-field-validation"></span>
+                        <span class="sh-field-hint">15-digit GST identification printed on guest checkout invoices.</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CARD 5: OPERATIONAL CAPABILITIES (Backed by PropertyFeatureSettings) -->
+        <section class="sh-settings-card" id="sec-operations">
+            <div class="sh-settings-card-header">
+                <div class="d-flex align-items-center gap-3">
+                    <h2 class="sh-settings-card-title m-0">
+                        <i class="fa fa-sliders sh-settings-card-icon" aria-hidden="true"></i>
+                        <span>Operational Capabilities</span>
+                    </h2>
+                    <span class="sh-badge-counter" id="shModuleCounterBadge">
+                        @activeModulesCount Active &middot; @disabledModulesCount Disabled
+                    </span>
+                </div>
+                @if (canConfigureModules)
+                {
+                    <a asp-controller="PropertySetup" asp-action="Index" asp-route-propertyId="@Model.PropertyId" asp-route-step="6" class="sh-btn-configure-modules" title="Configure hotel capabilities in Property Setup">
+                        <i class="fa fa-sliders" aria-hidden="true"></i>
+                        <span>Configure Modules</span>
+                    </a>
+                }
+                else
+                {
+                    <span class="sh-settings-badge text-muted">
+                        <i class="fa fa-lock" aria-hidden="true"></i>
+                        <span>Configuration restricted to authorized administration</span>
+                    </span>
+                }
+            </div>
+            <div class="sh-settings-card-body">
+                <p class="text-muted font-12 m-0 mb-3">
+                    Seven key capabilities for this hotel. The count matches the cards below.
+                </p>
+                <div class="sh-modules-grid mt-2" id="shModulesDisplayGrid">
+                    <div class="sh-module-chip">
+                        <div class="sh-module-main">
+                            <i class="fa fa-bed sh-module-icon" aria-hidden="true"></i>
+                            <span class="sh-module-name">PMS Core &amp; Reservations</span>
+                        </div>
+                        <span class="sh-module-status @(fs.EnablePmsCore ? "status-enabled" : "status-disabled")">@(fs.EnablePmsCore ? "Active" : "Disabled")</span>
+                    </div>
+
+                    <div class="sh-module-chip">
+                        <div class="sh-module-main">
+                            <i class="fa fa-clock-o sh-module-icon" aria-hidden="true"></i>
+                            <span class="sh-module-name">Housekeeping &amp; Turndown</span>
+                        </div>
+                        <span class="sh-module-status @(fs.EnableHousekeeping ? "status-enabled" : "status-disabled")">@(fs.EnableHousekeeping ? "Active" : "Disabled")</span>
+                    </div>
+
+                    <div class="sh-module-chip">
+                        <div class="sh-module-main">
+                            <i class="fa fa-cutlery sh-module-icon" aria-hidden="true"></i>
+                            <span class="sh-module-name">Dining Services</span>
+                        </div>
+                        <span class="sh-module-status @(diningEnabled ? "status-enabled" : "status-disabled")">@(diningEnabled ? "Active" : "Disabled")</span>
+                    </div>
+
+                    <div class="sh-module-chip">
+                        <div class="sh-module-main">
+                            <i class="fa fa-bell-o sh-module-icon" aria-hidden="true"></i>
+                            <span class="sh-module-name">Guest Requests &amp; SLA</span>
+                        </div>
+                        <span class="sh-module-status @(fs.EnableGuestRequests ? "status-enabled" : "status-disabled")">
+                            @(fs.EnableGuestRequests ? "Active" : "Disabled")
+                        </span>
+                    </div>
+
+                    <div class="sh-module-chip">
+                        <div class="sh-module-main">
+                            <i class="fa fa-credit-card sh-module-icon" aria-hidden="true"></i>
+                            <span class="sh-module-name">Guest Folio &amp; Night Audit</span>
+                        </div>
+                        <span class="sh-module-status @(fs.EnableFolioLedger ? "status-enabled" : "status-disabled")">@(fs.EnableFolioLedger ? "Active" : "Disabled")</span>
+                    </div>
+
+                    <div class="sh-module-chip">
+                        <div class="sh-module-main">
+                            <i class="fa fa-car sh-module-icon" aria-hidden="true"></i>
+                            <span class="sh-module-name">Valet Parking</span>
+                        </div>
+                        <span class="sh-module-status @(fs.EnableValetParking ? "status-enabled" : "status-disabled")">
+                            @(fs.EnableValetParking ? "Active" : "Disabled")
+                        </span>
+                    </div>
+
+                    <div class="sh-module-chip">
+                        <div class="sh-module-main">
+                            <i class="fa fa-heartbeat sh-module-icon" aria-hidden="true"></i>
+                            <span class="sh-module-name">Spa &amp; Wellness</span>
+                        </div>
+                        <span class="sh-module-status @(fs.EnableSpaModule ? "status-enabled" : "status-disabled")">
+                            @(fs.EnableSpaModule ? "Active" : "Disabled")
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CARD 6: PROPERTY STAY GUIDELINES & POLICIES -->
+        <section class="sh-settings-card" id="sec-policies">
+            <div class="sh-settings-card-header">
+                <h2 class="sh-settings-card-title">
+                    <i class="fa fa-shield sh-settings-card-icon" aria-hidden="true"></i>
+                    <span>Property Stay Guidelines &amp; Policies</span>
+                </h2>
+                <span class="sh-settings-badge">Configured in Property Setup</span>
+            </div>
+            <div class="sh-settings-card-body">
+                <p class="text-muted font-12 m-0 mb-3">These are the current arrival and departure times for this hotel.</p>
+                <div class="sh-policy-list">
+                    <div class="sh-policy-item">
+                        <i class="fa fa-clock-o sh-policy-icon" aria-hidden="true"></i>
+                        <div class="sh-policy-content">
+                            <div class="sh-policy-title">Standard Check-In &amp; Check-Out Hours</div>
+                            <div class="sh-policy-text">Check-in: <strong>@Model.CheckInTime</strong> · Check-out: <strong>@Model.CheckOutTime</strong></div>
+                        </div>
+                    </div>
+
+                </div>
+                <a asp-controller="PropertySetup" asp-action="Index" asp-route-propertyId="@Model.PropertyId" asp-route-step="4" class="btn btn-sm btn-outline-secondary mt-3">Edit stay times in Property Setup</a>
+            </div>
+        </section>
+
+        <!-- FOOTER SAVE ACTIONS -->
+        <div class="sh-settings-footer-actions">
+            <div class="sh-footer-meta">
+                <span>Changes to this profile are saved for the selected hotel.</span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <a asp-controller="Management" asp-action="Index" class="btn btn-sm btn-outline-secondary" id="btnCancelProfile" title="Discard changes and return to Management Overview">Cancel</a>
+                <button type="submit" class="sh-btn-save" id="btnSavePropertyBottom" title="Save Property Profile">
+                    <i class="fa fa-check-circle" aria-hidden="true"></i>
+                    <span>Save Changes</span>
+                </button>
+            </div>
+        </div>
+    </form>
+
+
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function() {
+            function initSettingsTabs() {
+                const navTabs = document.querySelectorAll('.sh-settings-tab');
+                const sections = document.querySelectorAll('.sh-settings-card');
+                const scrollContainer = document.querySelector('.sh-main-content');
+
+                // Interactive Tab Navigation: Click to scroll smoothly
+                navTabs.forEach(function(tab) {
+                    tab.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        const targetId = this.getAttribute('href');
+                        const targetEl = document.querySelector(targetId);
+                        if (targetEl && scrollContainer) {
+                            navTabs.forEach(t => t.classList.remove('active'));
+                            this.classList.add('active');
+                            const containerRect = scrollContainer.getBoundingClientRect();
+                            const targetRect = targetEl.getBoundingClientRect();
+                            const offset = targetRect.top - containerRect.top + scrollContainer.scrollTop - 16;
+                            scrollContainer.scrollTop = offset;
+                        }
+                    });
+                });
+
+                // Scrollspy: update active tab when scrolling main workspace
+                if (scrollContainer) {
+                    scrollContainer.addEventListener('scroll', function() {
+                        let current = '';
+                        sections.forEach(function(sec) {
+                            const top = sec.getBoundingClientRect().top;
+                            if (top <= 200) {
+                                current = sec.getAttribute('id');
+                            }
+                        });
+
+                        if (current) {
+                            navTabs.forEach(function(tab) {
+                                tab.classList.remove('active');
+                                if (tab.getAttribute('href') === '#' + current) {
+                                    tab.classList.add('active');
+                                }
+                            });
+                        }
+                    }, { passive: true });
+                }
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', function() {
+                    initSettingsTabs();
+                });
+            } else {
+                initSettingsTabs();
+            }
+        })();
+    </script>
+}

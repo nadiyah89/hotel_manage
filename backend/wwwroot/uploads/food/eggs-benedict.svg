@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff3e8"/>
+      <stop offset="1" stop-color="#d4a860"/>
+    </linearGradient>
+    <radialGradient id="plate" cx="50%" cy="44%" r="50%">
+      <stop offset="0" stop-color="#fffef8"/>
+      <stop offset=".65" stop-color="#fdf0e0"/>
+      <stop offset="1" stop-color="#d5b880"/>
+    </radialGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="20" stdDeviation="26" flood-color="#2a1004" flood-opacity=".22"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 622 C300 578 680 648 1200 604 L1200 750 L0 750 Z" fill="#1a0804" opacity=".10"/>
+  <circle cx="600" cy="345" r="228" fill="url(#plate)" stroke="#fdfaf2" stroke-width="16" filter="url(#shadow)"/>
+  <!-- english muffin base -->
+  <ellipse cx="600" cy="388" rx="88" ry="32" fill="#c8a462"/>
+  <ellipse cx="600" cy="376" rx="82" ry="26" fill="#dbb872"/>
+  <!-- canadian bacon / ham -->
+  <ellipse cx="600" cy="368" rx="74" ry="22" fill="#a84232"/>
+  <ellipse cx="600" cy="362" rx="66" ry="18" fill="#c25040"/>
+  <!-- poached egg white -->
+  <ellipse cx="600" cy="346" rx="72" ry="52" fill="#f8f4ee"/>
+  <ellipse cx="600" cy="340" rx="64" ry="44" fill="#fffdf8"/>
+  <!-- egg yolk -->
+  <circle cx="602" cy="336" r="26" fill="#f0a820"/>
+  <circle cx="598" cy="332" r="20" fill="#f8c030"/>
+  <circle cx="594" cy="328" r="8" fill="#ffe060" opacity=".7"/>
+  <!-- hollandaise sauce dripping -->
+  <path d="M554 340 C530 354 520 380 528 408" fill="none" stroke="#e8c050" stroke-width="14" stroke-linecap="round" opacity=".8"/>
+  <path d="M648 342 C672 356 680 382 672 410" fill="none" stroke="#e8c050" stroke-width="12" stroke-linecap="round" opacity=".8"/>
+  <path d="M574 286 C560 296 556 316 566 332" fill="none" stroke="#e8c050" stroke-width="10" stroke-linecap="round" opacity=".7"/>
+  <!-- paprika dust -->
+  <circle cx="590" cy="318" r="3" fill="#c84020" opacity=".8"/>
+  <circle cx="614" cy="322" r="2.5" fill="#c84020" opacity=".7"/>
+  <circle cx="604" cy="312" r="2" fill="#c84020" opacity=".6"/>
+  <!-- breakfast potatoes -->
+  <rect x="440" y="360" width="88" height="56" rx="8" fill="#c89040" opacity=".9"/>
+  <rect x="444" y="356" width="80" height="48" rx="6" fill="#daa852"/>
+  <circle cx="464" cy="370" r="6" fill="#b87830" opacity=".6"/>
+  <circle cx="484" cy="378" r="5" fill="#b87830" opacity=".5"/>
+  <circle cx="504" cy="371" r="6" fill="#b87830" opacity=".6"/>
+  <!-- chive garnish -->
+  <path d="M596 282 L594 258" stroke="#4a8a3a" stroke-width="3" stroke-linecap="round"/>
+  <path d="M606 285 L608 260" stroke="#4a8a3a" stroke-width="3" stroke-linecap="round"/>
+  <text x="600" y="636" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="52" fill="#3a2008">Eggs Benedict</text>
+  <text x="600" y="688" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#7a6040">MORNING KITCHEN</text>
+</svg>

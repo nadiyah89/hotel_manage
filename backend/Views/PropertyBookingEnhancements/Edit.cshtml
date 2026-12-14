@@ -1,0 +1,192 @@
+@model Dotnetdashboard.Domain.Configuration.PropertyBookingEnhancement
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = $"{(Model.Id == 0 ? "Add" : "Edit")} Booking Enhancement";
+    var propertyId = (int)ViewBag.PropertyId;
+}
+
+<div class="sh-mgmt-workspace" style="max-width: 960px;">
+    <!-- Breadcrumb & Header -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-2" style="font-size: 0.8rem;">
+            <li class="breadcrumb-item"><a asp-controller="Management" asp-action="Index">Management</a></li>
+            <li class="breadcrumb-item"><a asp-action="Index" asp-route-propertyId="@propertyId">Booking Enhancements</a></li>
+            <li class="breadcrumb-item active" aria-current="page">@(Model.Id == 0 ? "New Enhancement" : "Edit Enhancement")</li>
+        </ol>
+    </nav>
+
+    <header class="sh-mgmt-header">
+        <div class="sh-mgmt-title-group">
+            <div class="sh-mgmt-crest" aria-hidden="true">
+                <i class="fa fa-sliders"></i>
+            </div>
+            <div class="sh-mgmt-title-text">
+                <span class="sh-mgmt-eyebrow">Booking Add-On Configuration</span>
+                <h1 class="sh-mgmt-title">@(Model.Id == 0 ? "Configure New Enhancement" : $"Edit '{Model.DisplayName}'")</h1>
+                <div class="sh-mgmt-meta">
+                    <span>Define pricing behavior, guest commitment guarantee, and departmental operational handoffs.</span>
+                </div>
+            </div>
+        </div>
+        <div class="sh-mgmt-header-actions">
+            <a asp-action="Index" asp-route-propertyId="@propertyId" class="sh-mgmt-btn-secondary">
+                <i class="fa fa-arrow-left"></i>
+                <span>Back to Enhancements</span>
+            </a>
+        </div>
+    </header>
+
+    <div class="sh-mgmt-panel">
+        <div class="sh-mgmt-panel-header">
+            <h2 class="sh-mgmt-panel-title">
+                <i class="fa fa-edit text-muted"></i>
+                <span>Add-On Parameters &amp; Business Rules</span>
+            </h2>
+            <span class="sh-mgmt-badge sh-mgmt-badge-neutral">Property ID: @propertyId</span>
+        </div>
+        <div class="sh-mgmt-panel-body p-4">
+            <form asp-action="Save" method="post">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+                <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="PropertyId" value="@propertyId" />
+                <input type="hidden" asp-for="TenantId" />
+
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label asp-for="DisplayName" class="sh-mgmt-stat-label">Display Name *</label>
+                        <input asp-for="DisplayName" class="sh-mgmt-input w-100" placeholder="e.g. Royal Gourmet Buffet Breakfast" required />
+                        <span asp-validation-for="DisplayName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="Code" class="sh-mgmt-stat-label">Identifier Code *</label>
+                        <input asp-for="Code" class="sh-mgmt-input w-100 font-monospace" placeholder="e.g. BREAKFAST_PKG" readonly="@(Model.Id > 0 ? "readonly" : null)" required />
+                        @if (Model.Id > 0)
+                        {
+                            <small class="text-muted">Identifier is fixed after creation.</small>
+                        }
+                        <span asp-validation-for="Code" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="Description" class="sh-mgmt-stat-label">Guest Description</label>
+                        <textarea asp-for="Description" class="sh-mgmt-input w-100" rows="2" placeholder="Describe the inclusions and experiential details..."></textarea>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="Category" class="sh-mgmt-stat-label">Category</label>
+                        <select asp-for="Category" class="sh-mgmt-select w-100">
+                            <option value="General">General</option>
+                            <option value="Dining">Dining</option>
+                            <option value="Transport">Transport</option>
+                            <option value="Wellness">Wellness / Spa</option>
+                            <option value="Celebration">Celebration / Occasion</option>
+                            <option value="StayPreferences">Stay Preferences</option>
+                            <option value="EarlyLate">Early / Late Stay</option>
+                            <option value="Bedding">Bedding</option>
+                            <option value="Parking">Parking</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="PricingType" class="sh-mgmt-stat-label">Pricing Model *</label>
+                        <select asp-for="PricingType" class="sh-mgmt-select w-100">
+                            <option value="FixedPerBooking">Fixed Per Booking</option>
+                            <option value="PerNight">Per Night</option>
+                            <option value="PerGuest">Per Guest</option>
+                            <option value="PerGuestPerNight">Per Guest Per Night</option>
+                            <option value="ComplimentaryOrRequest">Complimentary / Request Only</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="Price" class="sh-mgmt-stat-label">Configured Unit Price (₹)</label>
+                        <input asp-for="Price" type="number" step="1" class="sh-mgmt-input w-100" min="0" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="TaxRate" class="sh-mgmt-stat-label">GST Rate (Fraction)</label>
+                        <input asp-for="TaxRate" type="number" step="0.01" class="sh-mgmt-input w-100" placeholder="0.18" />
+                        <small class="text-muted" style="font-size: 0.72rem;">e.g. 0.18 for 18% GST</small>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="OperationalHandoffType" class="sh-mgmt-stat-label">Operational Handoff</label>
+                        <select asp-for="OperationalHandoffType" class="sh-mgmt-select w-100">
+                            <option value="None">None (Front Office Ledger Only)</option>
+                            <option value="Transport">Transport Concierge (Airport Transfer)</option>
+                            <option value="Spa">Spa &amp; Wellness Concierge</option>
+                            <option value="SpecialOccasion">Guest Experience (Celebration setup)</option>
+                            <option value="Valet">Valet Parking</option>
+                            <option value="FrontDeskAttention">Front Desk Operational Attention</option>
+                            <option value="HousekeepingAttention">Housekeeping Operational Attention</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="DependentFeatureFlag" class="sh-mgmt-stat-label">Module Dependency</label>
+                        <select asp-for="DependentFeatureFlag" class="sh-mgmt-select w-100">
+                            <option value="">No Dependency (Always Allowed)</option>
+                            <option value="EnableRoomService">Dining (Room Service / POS)</option>
+                            <option value="EnableRestaurantPos">Restaurant POS</option>
+                            <option value="EnableTransportService">Transport Service</option>
+                            <option value="EnableSpaModule">Spa &amp; Wellness</option>
+                            <option value="EnableSpecialOccasions">Special Occasions</option>
+                            <option value="EnableValetParking">Valet Parking</option>
+                            <option value="EnableConcierge">Concierge</option>
+                            <option value="EnableLaundryService">Laundry</option>
+                            <option value="EnableMinibar">Minibar</option>
+                            <option value="EnableWakeUpCalls">Wake-up Calls</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="SortOrder" class="sh-mgmt-stat-label">Display Sort Order</label>
+                        <input asp-for="SortOrder" type="number" class="sh-mgmt-input w-100" />
+                    </div>
+
+                    <div class="col-md-8">
+                        <label asp-for="TermsAndNotes" class="sh-mgmt-stat-label">Terms / Guest Disclaimers</label>
+                        <input asp-for="TermsAndNotes" class="sh-mgmt-input w-100" placeholder="e.g. Subject to slot availability; served 07:00 - 10:30" />
+                    </div>
+
+                    <div class="col-12">
+                        <hr class="my-2" style="border-color: var(--sh-bg-subtle, #EDE6DC);" />
+                        <div class="d-flex flex-wrap gap-4 pt-2">
+                            <div class="form-check form-switch">
+                                <input asp-for="IsGuaranteed" class="form-check-input" type="checkbox" id="isGuaranteedSwitch">
+                                <label class="form-check-label fw-bold" for="isGuaranteedSwitch" style="font-size: 0.82rem;">
+                                    Guaranteed Inclusion
+                                    <small class="d-block text-muted" style="font-size: 0.72rem;">When checked, item is confirmed upon booking. Uncheck for 'Request Only'.</small>
+                                </label>
+                            </div>
+
+                            <div class="form-check form-switch">
+                                <input asp-for="BookingVisible" class="form-check-input" type="checkbox" id="bookingVisibleSwitch">
+                                <label class="form-check-label fw-bold" for="bookingVisibleSwitch" style="font-size: 0.82rem;">
+                                    Visible on Guest Booking Stepper
+                                </label>
+                            </div>
+
+                            <div class="form-check form-switch">
+                                <input asp-for="IsEnabled" class="form-check-input" type="checkbox" id="isEnabledSwitch">
+                                <label class="form-check-label fw-bold" for="isEnabledSwitch" style="font-size: 0.82rem;">
+                                    Enabled / Active
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 d-flex justify-content-end gap-2 pt-3">
+                        <a asp-action="Index" asp-route-propertyId="@propertyId" class="sh-mgmt-btn-secondary">Cancel</a>
+                        <button type="submit" class="sh-mgmt-btn-primary" id="saveEnhancementBtn">
+                            <i class="fa fa-check"></i>
+                            <span>Save Enhancement</span>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

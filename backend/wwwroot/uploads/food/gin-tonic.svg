@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f4f8f0"/>
+      <stop offset="1" stop-color="#b4c8a0"/>
+    </linearGradient>
+    <linearGradient id="gin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e0f0e8"/>
+      <stop offset="1" stop-color="#c0dcc8"/>
+    </linearGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#0a1a04" flood-opacity=".18"/></filter>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <path d="M0 618 C300 572 680 642 1200 598 L1200 750 L0 750 Z" fill="#0a1a04" opacity=".08"/>
+  <!-- Copa G&T glass (large balloon glass) -->
+  <!-- bowl -->
+  <ellipse cx="600" cy="330" rx="110" ry="88" fill="#e8f4e8" opacity=".25"/>
+  <ellipse cx="600" cy="330" rx="104" ry="84" fill="url(#gin)" opacity=".75"/>
+  <!-- tonic/liquid surface -->
+  <ellipse cx="600" cy="250" rx="100" ry="22" fill="#d8eee4" opacity=".7"/>
+  <ellipse cx="600" cy="246" rx="94" ry="18" fill="#e8f4ec"/>
+  <!-- ice in glass -->
+  <rect x="558" y="290" width="40" height="40" rx="8" fill="#d8f0f8" opacity=".7" transform="rotate(10 578 310)"/>
+  <rect x="598" y="298" width="40" height="40" rx="8" fill="#d8f0f8" opacity=".7" transform="rotate(-8 618 318)"/>
+  <rect x="560" y="340" width="36" height="36" rx="8" fill="#d8f0f8" opacity=".65" transform="rotate(5 578 358)"/>
+  <!-- juniper berries floating -->
+  <circle cx="548" cy="280" r="7" fill="#4a3a6a" opacity=".75"/>
+  <circle cx="560" cy="268" r="7" fill="#5a4a7a" opacity=".75"/>
+  <circle cx="570" cy="282" r="6" fill="#4a3a6a" opacity=".7"/>
+  <circle cx="638" cy="276" r="7" fill="#4a3a6a" opacity=".75"/>
+  <circle cx="648" cy="288" r="7" fill="#5a4a7a" opacity=".7"/>
+  <!-- lime slice -->
+  <circle cx="644" cy="258" r="28" fill="#b8d820" opacity=".9"/>
+  <circle cx="644" cy="258" r="20" fill="#d0e830"/>
+  <path d="M644 230 L644 286" stroke="#a0c018" stroke-width="2" opacity=".6"/>
+  <path d="M616 258 L672 258" stroke="#a0c018" stroke-width="2" opacity=".6"/>
+  <path d="M624 238 L664 278" stroke="#a0c018" stroke-width="1.5" opacity=".5"/>
+  <path d="M664 238 L624 278" stroke="#a0c018" stroke-width="1.5" opacity=".5"/>
+  <!-- bubbles in tonic -->
+  <circle cx="576" cy="320" r="4" fill="#ffffff" opacity=".45"/>
+  <circle cx="600" cy="306" r="3.5" fill="#ffffff" opacity=".4"/>
+  <circle cx="624" cy="318" r="4" fill="#ffffff" opacity=".45"/>
+  <circle cx="580" cy="340" r="3" fill="#ffffff" opacity=".38"/>
+  <circle cx="618" cy="350" r="3" fill="#ffffff" opacity=".38"/>
+  <!-- glass stem -->
+  <rect x="596" y="414" width="8" height="44" rx="4" fill="#d8e8d8" opacity=".7"/>
+  <ellipse cx="600" cy="458" rx="44" ry="10" fill="#b4c8a0" opacity=".8" filter="url(#shadow)"/>
+  <!-- glass highlight -->
+  <path d="M504 310 L504 380" stroke="#ffffff" stroke-width="4" opacity=".2"/>
+  <text x="600" y="628" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="52" fill="#1a3a0c">Gin &amp; Tonic</text>
+  <text x="600" y="680" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="6" fill="#3a5820">BAR &amp; BEVERAGE</text>
+</svg>
