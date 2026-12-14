@@ -57,6 +57,19 @@ public static class DevelopmentDemoHost
         services.AddHttpContextAccessor();
         if (services.Any(d => d.ServiceType == typeof(Microsoft.AspNetCore.Hosting.IWebHostEnvironment)))
         {
+            services.AddEndpointsApiExplorer();
+            services.AddSwaggerGen(options =>
+            {
+                options.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo
+                {
+                    Title = "SharannOS Development Demo API",
+                    Version = "v1",
+                    Description = "In-memory Development Demo only. Records are lost when the backend restarts; payments are simulated."
+                });
+                options.DocInclusionPredicate((_, api) =>
+                    api.RelativePath is "health" ||
+                    (api.RelativePath?.StartsWith("demo/api/", StringComparison.OrdinalIgnoreCase) ?? false));
+            });
             services.AddSingleton<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider, Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider>();
             services.AddControllersWithViews(options =>
             {
@@ -91,6 +104,8 @@ public static class DevelopmentDemoHost
 
     public static void Configure(WebApplication app)
     {
+        app.UseSwagger();
+        app.UseSwaggerUI(options => options.SwaggerEndpoint("/swagger/v1/swagger.json", "SharannOS Development Demo API v1"));
         app.Use(async (context, next) =>
         {
             context.Response.Headers["X-Content-Type-Options"] = "nosniff";

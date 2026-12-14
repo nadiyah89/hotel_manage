@@ -59,6 +59,8 @@ public static class DemoEndpoints
             Results.Json(state.UpdateCustomerProfile(Customer(c, sessions).Customer, input.DisplayName, input.Email, input.Phone)));
         app.MapDelete("/demo/api/session", (HttpContext c, DemoSessions s) => { s.Revoke(Customer(c, s).Token); return Results.NoContent(); });
         app.MapGet("/demo/api/properties", (IDemoBookingLifecycle state, DemoScenarioOptions rules) => Results.Json(new { items = state.Properties(), businessDate = state.Today(), cancellationTerms = rules.CancellationTerms, label = "ILLUSTRATIVE DEMO PROPERTIES" }));
+        app.MapGet("/demo/api/qr/context", (HttpContext c, DemoSessions sessions, DemoWorkspace state,
+            string code, string? bookingId) => Results.Json(state.QrContext(Customer(c, sessions).Customer, code, bookingId)));
         app.MapPost("/demo/api/availability", (DemoStayInput input, IDemoBookingLifecycle state) => Results.Json(new { available = state.Availability(input) }));
         app.MapPost("/demo/api/quotes", (HttpContext c, DemoStayInput input, DemoSessions s, IDemoBookingLifecycle state) => Results.Json(state.Quote(Customer(c, s).Customer, input)));
         app.MapPost("/demo/api/holds", (HttpContext c, DemoHoldInput input, DemoSessions s, IDemoBookingLifecycle state) => Results.Json(state.Hold(Customer(c, s).Customer, input.QuoteId, input.RequestKey)));

@@ -392,6 +392,11 @@ class DevelopmentDemoRepository extends DemoRepository {
   Future<DemoJson> loadDocumentInfo(String bookingId) =>
       call('GET', '/demo/api/bookings/$bookingId/documents');
   Future<DemoJson> loadDiningMenu() => call('GET', '/demo/api/dining/menu');
+  Future<DemoJson> loadQrContext(String code, {String? bookingId}) {
+    final query = <String, String>{'code': code};
+    if (bookingId != null) query['bookingId'] = bookingId;
+    return call('GET', '/demo/api/qr/context?${Uri(queryParameters: query).query}');
+  }
   Future<DemoJson> loadDiningOrders() => call('GET', '/demo/api/dining/orders');
   Future<DemoJson> placeRoomServiceOrder(String bookingId, int quantity) =>
       call('POST', '/demo/api/dining/orders',

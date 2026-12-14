@@ -153,10 +153,26 @@ class SharedStayScreen extends StatefulWidget {
 class _SharedStayScreenState extends State<SharedStayScreen> {
   String? selected;
   Future<List<DemoJson>>? detail;
+  final qrCode = TextEditingController();
+  Future<DemoJson>? qrContext;
+
+  @override
+  void dispose() {
+    qrCode.dispose();
+    super.dispose();
+  }
+
+  void openQrContext(String code) {
+    if (code.trim().isEmpty) return;
+    setState(() {
+      qrContext = widget.repo.loadQrContext(code.trim(), bookingId: selected);
+    });
+  }
 
   void select(String id) {
     setState(() {
       selected = id;
+      qrContext = null;
       detail = Future.wait([
         widget.repo.loadStayInfo(id),
         widget.repo.loadFolioInfo(id),
@@ -174,6 +190,33 @@ class _SharedStayScreenState extends State<SharedStayScreen> {
     builder: (context, _) => AppPage(
       title: 'My stay · DEMO',
       children: [
+        const Icon(Icons.qr_code_scanner, size: 75),
+        const Section('Guest QR portal · DEMO',
+            subtitle: 'Enter a simulated hotel or room code. The code grants no booking access; the backend checks your signed-in account and assigned, checked-in room.'),
+        TextField(
+          controller: qrCode,
+          decoration: const InputDecoration(labelText: 'Demo QR context code'),
+          onSubmitted: openQrContext,
+        ),
+        FilledButton(onPressed: widget.repo.signedIn ? () => openQrContext(qrCode.text) : null,
+            child: const Text('Open Demo QR context')),
+        if (qrContext != null) FutureBuilder<DemoJson>(
+          future: qrContext,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) return Text('QR access unavailable: ${snapshot.error}');
+            if (!snapshot.hasData) return const CircularProgressIndicator();
+            final contextData = snapshot.data!;
+            final property = contextData['property'] as DemoJson;
+            return InfoCard(children: [
+              Text('${property['name']} · ${contextData['context']}'),
+              Text(property['description'] as String),
+              Text(contextData['label'] as String),
+              Text(contextData['inStayServicesAvailable'] == true
+                  ? 'Your owned stay is checked in. Dining and service requests are below.'
+                  : 'Explore hotel details and book through the backend. In-stay services require Front Desk check-in.'),
+            ]);
+          },
+        ),
         const Section('Backend stay and folio',
             subtitle: 'Front Desk and customer app read the same in-memory Demo workspace.'),
         TextButton(onPressed: () async {

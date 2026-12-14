@@ -72,6 +72,8 @@ void main() {
         password: 'fictional-password',
         create: true,
       );
+      expect((await repo.loadQrContext('DEMO-HOTEL'))['context'],
+          'Hotel information and booking');
       final d = repo.draft(repo.hotels.first);
       d.room = d.hotel.rooms.first;
       d.plan = d.room!.plans.single;
@@ -88,6 +90,8 @@ void main() {
       expect(booking.id, startsWith('DEMO-'));
       expect(booking.payment, PaymentState.dueAtHotel);
       expect((await repo.submitCore(d)).id, booking.id);
+      await expectLater(repo.loadQrContext('DEMO-ROOM-101', bookingId: booking.id),
+          throwsA(isA<DemoApiError>()));
       await repo.signOut();
       await repo.enterDemoAccount('', 'demo@example.invalid', '',
           password: 'fictional-password');
@@ -158,6 +162,8 @@ void main() {
       await op('checkin');
       await repo.refreshCore();
       expect(repo.booking(booking.id).state, BookingState.checkedIn);
+      expect((await repo.loadQrContext('DEMO-ROOM-101', bookingId: booking.id))
+          ['inStayServicesAvailable'], isTrue);
       final guestRequest = await repo.placeGuestRequest(booking.id, 'Extra pillow');
       expect((await repo.loadGuestRequests())['items'], isNotEmpty);
       final concierge = await login('Concierge');

@@ -59,7 +59,18 @@ class DevelopmentDemoApi implements DemoApiTransport {
     DemoJson? body,
     String? token,
   }) async {
-    if (!RegExp(r'^/demo/api/[A-Za-z0-9/-]+$').hasMatch(path)) {
+    final route = Uri.tryParse(path);
+    final qrQuery = route?.path == '/demo/api/qr/context' &&
+        route!.queryParametersAll.containsKey('code') &&
+        route.queryParametersAll.keys.every((key) =>
+            const {'code', 'bookingId'}.contains(key) &&
+            route.queryParametersAll[key]!.length == 1);
+    if (route == null ||
+        route.hasScheme ||
+        route.hasAuthority ||
+        route.hasFragment ||
+        !RegExp(r'^/demo/api/[A-Za-z0-9/-]+$').hasMatch(route.path) ||
+        (route.hasQuery && !qrQuery)) {
       throw const DemoApiError('Invalid demo route.');
     }
     final client = HttpClient()

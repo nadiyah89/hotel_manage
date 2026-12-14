@@ -29,6 +29,25 @@ public class DevelopmentDemoLifecycleTests
     { var q = w.Quote(owner, stay); var h = w.Hold(owner, q.Id, Guid.NewGuid().ToString()); return w.Submit(owner, h.Id, method); }
 
     [Fact]
+    public void SimulatedQrContextRequiresOwnedCheckedInAssignedRoom()
+    {
+        var clock = new Clock(); var workspace = new DemoWorkspace(clock);
+        var booking = Book(workspace, "customer-one", Stay(clock));
+        Assert.False(workspace.QrContext("customer-one", "DEMO-HOTEL", null).InStayServicesAvailable);
+        Assert.Equal(404, Assert.Throws<DemoFault>(() =>
+            workspace.QrContext("customer-two", "DEMO-ROOM-101", booking.Id)).Status);
+        Assert.Equal(403, Assert.Throws<DemoFault>(() =>
+            workspace.QrContext("customer-one", "DEMO-ROOM-101", booking.Id)).Status);
+        workspace.StaffOperation("DEMO-PROPERTY-1", booking.Id, "assign", ["DEMO-ROOM-101"], "", 0, "");
+        workspace.StaffOperation("DEMO-PROPERTY-1", booking.Id, "checkin", [], "", 0, "");
+        var context = workspace.QrContext("customer-one", "DEMO-ROOM-101", booking.Id);
+        Assert.True(context.InStayServicesAvailable);
+        Assert.Equal(booking.Id, context.BookingId);
+        Assert.Equal(404, Assert.Throws<DemoFault>(() =>
+            workspace.QrContext("customer-one", "EXPIRED", booking.Id)).Status);
+    }
+
+    [Fact]
     public void AuthoritativeQuoteOwnershipAndScopedWrites()
     {
         var clock = new Clock(); var w = new DemoWorkspace(clock); var stay = Stay(clock);
